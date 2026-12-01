@@ -18,6 +18,7 @@ import {
   ReceiptText,
   Scale,
   ShieldAlert,
+  Repeat2,
   Smartphone,
   Sparkles,
   Sun,
@@ -166,6 +167,9 @@ export function AvatarDropdown({
             onClick={() => navigateAndClose('budgets')}
           >
             {t('nav.budgets')}
+          </MenuButton>
+          <MenuButton icon={Repeat2} active={currentSection === 'recurring'} onClick={() => navigateAndClose('recurring')}>
+            {t('nav.recurring')}
           </MenuButton>
           <MenuButton
             icon={BookOpen}
