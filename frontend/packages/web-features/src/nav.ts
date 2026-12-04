@@ -28,6 +28,13 @@ export type AppSection =
   | 'sean-actual-spend'
   | 'sean-cashflow-calendar'
   | 'sean-anomaly-detection'
+  | 'sean-reimbursements'
+  | 'sean-monthly-review'
+  | 'sean-term-deposit-summary'
+  | 'sean-term-deposits'
+  | 'sean-investment-summary'
+  | 'sean-investment-positions'
+  | 'sean-investment-trades'
   | 'sean-account-reconciliation'
 
 export type NavItem = {

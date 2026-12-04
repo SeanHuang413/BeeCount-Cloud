@@ -1,4 +1,18 @@
 const en = {
+  'nav.group.seanInvestments': 'Investments',
+  'nav.seanInvestmentSummary': 'Investment overview',
+  'nav.seanInvestmentPositions': 'Holdings',
+  'nav.seanInvestmentTrades': 'Trade records',
+  'nav.group.seanTermDeposits': 'Term deposit management',
+  'nav.seanTermDepositSummary': 'Deposit summary',
+  'nav.seanTermDeposits': 'Deposit list',
+
+  'nav.group.seanReports': 'Reports and insights',
+  'nav.group.seanAssets': 'Assets',
+  'nav.group.seanChecking': 'Spending and checks',
+
+  'nav.seanReimbursements': 'Reimbursements',
+  'nav.seanMonthlyReview': 'Monthly review',
   'categories.presets.title': 'Extended icons',
   'categories.presets.styleHint': 'Original pastel artwork with theme-colored income +, expense − and transfer ⇄ badges. Select and save again to update an existing category image.',
   'categories.presets.group.all': 'All',

@@ -1,4 +1,18 @@
 const zhCN = {
+  'nav.group.seanInvestments': '投资管理',
+  'nav.seanInvestmentSummary': '投资总览',
+  'nav.seanInvestmentPositions': '持仓管理',
+  'nav.seanInvestmentTrades': '交易记录',
+  'nav.group.seanTermDeposits': '定期管理',
+  'nav.seanTermDepositSummary': '定期汇总',
+  'nav.seanTermDeposits': '存单列表',
+
+  'nav.group.seanReports': '报表分析',
+  'nav.group.seanAssets': '资产管理',
+  'nav.group.seanChecking': '收支与核对',
+
+  'nav.seanReimbursements': '报销待收清单',
+  'nav.seanMonthlyReview': '月度复盘',
   'categories.presets.title': '扩展图标',
   'categories.presets.styleHint': '柔彩主体保留原色，角标按系统配色区分收入＋、支出－和转账⇄。已有分类需重新选择并保存后更新图片。',
   'categories.presets.group.all': '全部',

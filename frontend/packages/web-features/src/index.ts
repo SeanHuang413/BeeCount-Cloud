@@ -53,3 +53,14 @@ export * from './permissions'
 
 export { uploadTransactionImage } from './lib/transactionAttachments'
 export { prepareReportTransactions, reportAmount, localReportDay } from './features/sean_shared/reportData'
+
+export * from './features/sean_finance/SeanAssetAudit'
+
+export * from './features/sean_finance/SeanReimbursementsPanel'
+export * from './features/sean_finance/SeanMonthlyReviewPanel'
+
+export { SeanCustomFeatureMenu } from './features/sean_navigation/SeanCustomFeatureMenu'
+
+export { SeanTermDepositsPanel } from './features/sean_term-deposits/SeanTermDepositsPanel'
+
+export { SeanInvestmentPanel } from './features/sean_investment/SeanInvestmentPanel'

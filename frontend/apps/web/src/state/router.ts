@@ -39,6 +39,13 @@ export const APP_SECTIONS: AppSection[] = [
   'sean-actual-spend',
   'sean-cashflow-calendar',
   'sean-anomaly-detection',
+  'sean-reimbursements',
+  'sean-monthly-review',
+  'sean-term-deposit-summary',
+  'sean-term-deposits',
+  'sean-investment-summary',
+  'sean-investment-positions',
+  'sean-investment-trades',
   'sean-account-reconciliation',
 ]
 
@@ -125,6 +132,20 @@ function parseRootSection(parts: string[]): AppSection {
       return 'sean-cashflow-calendar'
     case 'sean-anomaly-detection':
       return 'sean-anomaly-detection'
+    case 'sean-reimbursements':
+      return 'sean-reimbursements'
+    case 'sean-monthly-review':
+      return 'sean-monthly-review'
+    case 'sean-term-deposit-summary':
+      return 'sean-term-deposit-summary'
+    case 'sean-term-deposits':
+      return 'sean-term-deposits'
+    case 'sean-investment-summary':
+      return 'sean-investment-summary'
+    case 'sean-investment-positions':
+      return 'sean-investment-positions'
+    case 'sean-investment-trades':
+      return 'sean-investment-trades'
     case 'sean-account-reconciliation':
       return 'sean-account-reconciliation'
     case 'admin/users':
@@ -231,6 +252,13 @@ export function parseRoute(pathname: string): AppRoute {
     || parts[1] === 'sean-actual-spend'
     || parts[1] === 'sean-cashflow-calendar'
     || parts[1] === 'sean-anomaly-detection'
+    || parts[1] === 'sean-reimbursements'
+    || parts[1] === 'sean-monthly-review'
+    || parts[1] === 'sean-term-deposit-summary'
+    || parts[1] === 'sean-term-deposits'
+    || parts[1] === 'sean-investment-summary'
+    || parts[1] === 'sean-investment-positions'
+    || parts[1] === 'sean-investment-trades'
     || parts[1] === 'sean-account-reconciliation'
   ) {
     return { kind: 'app', ledgerId: '', section: parseRootSection(parts.slice(1)) }
@@ -290,6 +318,20 @@ export function routePath(route: AppRoute): string {
       return '/app/sean-cashflow-calendar'
     case 'sean-anomaly-detection':
       return '/app/sean-anomaly-detection'
+    case 'sean-reimbursements':
+      return '/app/sean-reimbursements'
+    case 'sean-monthly-review':
+      return '/app/sean-monthly-review'
+    case 'sean-term-deposit-summary':
+      return '/app/sean-term-deposit-summary'
+    case 'sean-term-deposits':
+      return '/app/sean-term-deposits'
+    case 'sean-investment-summary':
+      return '/app/sean-investment-summary'
+    case 'sean-investment-positions':
+      return '/app/sean-investment-positions'
+    case 'sean-investment-trades':
+      return '/app/sean-investment-trades'
     case 'sean-account-reconciliation':
       return '/app/sean-account-reconciliation'
     case 'settings-profile':

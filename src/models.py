@@ -929,3 +929,7 @@ class WebSocketFrame(Base):
     user_id: Mapped[str] = mapped_column(String(36))
     payload: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+# Register isolated cloud extension tables in the shared metadata.
+from .sean_finance import models as _sean_finance_models  # noqa: E402,F401
+from .sean_investment import models as _sean_investment_models  # noqa: E402,F401

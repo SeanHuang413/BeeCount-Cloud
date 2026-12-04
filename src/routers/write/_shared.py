@@ -547,6 +547,7 @@ async def _commit_create_tx_fast(
     device_id: str,
     audit_action: str,
     mutate_payload: dict,
+    before_commit: Callable[[WriteCommitMeta], None] | None = None,
 ) -> WriteCommitMeta:
     """Fast path:新建单笔 tx,跳过全量 snapshot build(issue #31 A1b)。
 
@@ -628,6 +629,10 @@ async def _commit_create_tx_fast(
             )
 
         try:
+            # Extensions can persist related records in this same transaction;
+            # notification remains strictly after the combined commit.
+            if before_commit is not None:
+                before_commit(response)
             db.commit()
         except IntegrityError:
             db.rollback()
@@ -641,6 +646,9 @@ async def _commit_create_tx_fast(
                 )
                 if replay is not None:
                     return replay, True
+            raise
+        except Exception:
+            db.rollback()
             raise
         return response, False
 

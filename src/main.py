@@ -33,6 +33,8 @@ from .routers import member_stats as member_stats_router
 from .routers import shared_resources as shared_resources_router
 from .mcp import server as mcp_server
 from .websocket_manager import WSConnectionManager
+from .sean_finance.lifecycle import install as install_sean_finance  # noqa: E402 — bootstrap JWT before importing routers
+from .sean_investment.router import router as sean_investment_router  # noqa: E402
 
 # 日志配置提前 —— stdout handler 必须在 ensure_admin() 之前就绪,
 # 否则 bootstrap 打印的"自动创建管理员账号"banner 只进 ring buffer,
@@ -214,6 +216,8 @@ app.include_router(attachments.router, prefix=f"{settings.api_prefix}/attachment
 app.include_router(profile.router, prefix=f"{settings.api_prefix}/profile", tags=["profile"])
 app.include_router(recurring.router, prefix=settings.api_prefix, tags=["recurring-rules"])
 app.include_router(notifications.router, prefix=f"{settings.api_prefix}/notifications", tags=["notifications"])
+install_sean_finance(app, settings.api_prefix)
+app.include_router(sean_investment_router, prefix=settings.api_prefix)
 app.include_router(pats.router, prefix=f"{settings.api_prefix}/profile/pats", tags=["pats"])
 app.include_router(
     mcp_calls.router,

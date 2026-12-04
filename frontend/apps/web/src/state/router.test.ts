@@ -3,6 +3,12 @@ import { describe, expect, it } from 'vitest'
 import { parseRoute, routePath } from './router'
 
 describe('router path mapping', () => {
+  it('round-trips cloud reimbursement and monthly review pages', () => {
+    for (const section of ['sean-reimbursements', 'sean-monthly-review', 'sean-term-deposits', 'sean-term-deposit-summary', 'sean-investment-summary', 'sean-investment-positions', 'sean-investment-trades'] as const) {
+      const route = { kind: 'app' as const, ledgerId: '', section }
+      expect(parseRoute(routePath(route))).toEqual(route)
+    }
+  })
   it('round-trips the category spending trends route', () => {
     const route = { kind: 'app' as const, ledgerId: '', section: 'sean-category-trends' as const }
     expect(routePath(route)).toBe('/app/sean-category-trends')

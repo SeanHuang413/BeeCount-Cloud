@@ -5,33 +5,23 @@ import {
   BookOpen,
   Bot,
   Brush,
-  CalendarRange,
-  CalendarClock,
-  ChartNoAxesCombined,
   Info,
   Key,
   Languages,
-  ListChecks,
   LogOut,
   Moon,
-  PiggyBank,
-  ReceiptText,
-  Scale,
-  ShieldAlert,
   Repeat2,
   Smartphone,
   Sparkles,
   Sun,
-  TrendingUp,
   User,
   Users,
   Wallet,
-  WalletCards,
   type LucideIcon,
 } from 'lucide-react'
 import { useState } from 'react'
 
-import type { AppSection, NavItem } from '@beecount/web-features'
+import { SeanCustomFeatureMenu, type AppSection, type NavItem } from '@beecount/web-features'
 import { useLocale, useT, useTheme } from '@beecount/ui'
 
 // Settings 子项的 key → icon 映射。avatarMenuItems 动态传入,根据 item.key
@@ -186,36 +176,7 @@ export function AvatarDropdown({
           <Divider />
 
           <GroupLabel>{t('nav.group.seanCustom')}</GroupLabel>
-          <MenuButton icon={WalletCards} active={currentSection === 'sean-assets'} onClick={() => navigateAndClose('sean-assets')}>
-            {t('nav.seanAssets')}
-          </MenuButton>
-          <MenuButton icon={Scale} active={currentSection === 'sean-actual-spend'} onClick={() => navigateAndClose('sean-actual-spend')}>
-            {t('nav.seanActualSpend')}
-          </MenuButton>
-          <MenuButton icon={CalendarClock} active={currentSection === 'sean-cashflow-calendar'} onClick={() => navigateAndClose('sean-cashflow-calendar')}>
-            {t('nav.seanCashflowCalendar')}
-          </MenuButton>
-          <MenuButton icon={CalendarRange} active={currentSection === 'sean-monthly-comparison'} onClick={() => navigateAndClose('sean-monthly-comparison')}>
-            {t('nav.seanMonthlyComparison')}
-          </MenuButton>
-          <MenuButton icon={ShieldAlert} active={currentSection === 'sean-anomaly-detection'} onClick={() => navigateAndClose('sean-anomaly-detection')}>
-            {t('nav.seanAnomalyDetection')}
-          </MenuButton>
-          <MenuButton icon={ChartNoAxesCombined} active={currentSection === 'sean-category-trends'} onClick={() => navigateAndClose('sean-category-trends')}>
-            {t('nav.seanCategoryTrends')}
-          </MenuButton>
-          <MenuButton icon={PiggyBank} active={currentSection === 'sean-spend-insights'} onClick={() => navigateAndClose('sean-spend-insights')}>
-            {t('nav.seanSpendInsights')}
-          </MenuButton>
-          <MenuButton icon={ChartNoAxesCombined} active={currentSection === 'sean-reports'} onClick={() => navigateAndClose('sean-reports')}>
-            {t('nav.seanReports')}
-          </MenuButton>
-          <MenuButton icon={TrendingUp} active={currentSection === 'sean-asset-trends'} onClick={() => navigateAndClose('sean-asset-trends')}>
-            {t('nav.seanAssetTrends')}
-          </MenuButton>
-          <MenuButton icon={ListChecks} active={currentSection === 'sean-account-reconciliation'} onClick={() => navigateAndClose('sean-account-reconciliation')}>
-            {t('nav.seanAccountReconciliation')}
-          </MenuButton>
+          <SeanCustomFeatureMenu currentSection={currentSection} onNavigate={navigateAndClose} />
 
           <Divider />
 

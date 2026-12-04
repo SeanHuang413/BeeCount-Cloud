@@ -1,0 +1,84 @@
+import { useEffect, useState } from 'react'
+import { ChartNoAxesCombined, ChevronDown, ChevronRight, Landmark, ListChecks, WalletCards } from 'lucide-react'
+import { useT } from '@beecount/ui'
+import type { AppSection } from '../../nav'
+
+const GROUPS = [
+  {
+    id: 'reports', label: 'nav.group.seanReports', icon: ChartNoAxesCombined,
+    items: [
+      ['sean-monthly-review', 'nav.seanMonthlyReview'],
+      ['sean-reports', 'nav.seanReports'],
+      ['sean-monthly-comparison', 'nav.seanMonthlyComparison'],
+      ['sean-category-trends', 'nav.seanCategoryTrends'],
+      ['sean-spend-insights', 'nav.seanSpendInsights'],
+    ],
+  },
+  {
+    id: 'assets', label: 'nav.group.seanAssets', icon: WalletCards,
+    items: [
+      ['sean-assets', 'nav.seanAssets'],
+      ['sean-asset-trends', 'nav.seanAssetTrends'],
+    ],
+  },
+  {
+    id: 'checking', label: 'nav.group.seanChecking', icon: ListChecks,
+    items: [
+      ['sean-actual-spend', 'nav.seanActualSpend'],
+      ['sean-cashflow-calendar', 'nav.seanCashflowCalendar'],
+      ['sean-reimbursements', 'nav.seanReimbursements'],
+      ['sean-anomaly-detection', 'nav.seanAnomalyDetection'],
+      ['sean-account-reconciliation', 'nav.seanAccountReconciliation'],
+    ],
+  },
+  {
+    id: 'investments', label: 'nav.group.seanInvestments', icon: ChartNoAxesCombined,
+    items: [
+      ['sean-investment-summary', 'nav.seanInvestmentSummary'],
+      ['sean-investment-positions', 'nav.seanInvestmentPositions'],
+      ['sean-investment-trades', 'nav.seanInvestmentTrades'],
+    ],
+  },
+  {
+    id: 'term-deposits', label: 'nav.group.seanTermDeposits', icon: Landmark,
+    items: [
+      ['sean-term-deposit-summary', 'nav.seanTermDepositSummary'],
+      ['sean-term-deposits', 'nav.seanTermDeposits'],
+    ],
+  },
+] as const
+
+type GroupId = typeof GROUPS[number]['id']
+const activeGroup = (section: AppSection) => GROUPS.find(group => group.items.some(([key]) => key === section))?.id ?? null
+
+export function SeanCustomFeatureMenu({ currentSection, onNavigate }: {
+  currentSection: AppSection
+  onNavigate: (section: AppSection) => void
+}) {
+  const t = useT()
+  const [expanded, setExpanded] = useState<GroupId | null>(() => activeGroup(currentSection))
+  useEffect(() => { setExpanded(activeGroup(currentSection)) }, [currentSection])
+
+  return <div>
+    {GROUPS.map(group => {
+      const Icon = group.icon
+      const open = expanded === group.id
+      const active = activeGroup(currentSection) === group.id
+      return <div key={group.id}>
+        <button type="button" aria-expanded={open} aria-controls={`sean-menu-${group.id}`}
+          className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12px] hover:bg-muted/60 ${active ? 'font-medium text-primary' : 'text-foreground'}`}
+          onClick={() => setExpanded(open ? null : group.id)}>
+          <Icon className="h-3.5 w-3.5 shrink-0" />
+          <span className="min-w-0 flex-1">{t(group.label)}</span>
+          {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+        </button>
+        <div id={`sean-menu-${group.id}`} hidden={!open} className="ml-4 border-l border-border/60 pl-1">
+          {group.items.map(([section, label]) => <button key={section} type="button"
+            aria-current={currentSection === section ? 'page' : undefined}
+            className={`block w-full rounded-lg px-3 py-2 text-left text-[12px] hover:bg-muted/60 ${currentSection === section ? 'bg-primary/10 font-medium text-primary' : 'text-muted-foreground'}`}
+            onClick={() => onNavigate(section)}>{t(label)}</button>)}
+        </div>
+      </div>
+    })}
+  </div>
+}
