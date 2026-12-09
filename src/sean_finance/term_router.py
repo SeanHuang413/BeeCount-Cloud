@@ -134,6 +134,9 @@ def replay(db: Session, user: User, body, action: str) -> dict | None:
 def finish(db: Session, user: User, body, action: str, row: TermDeposit, before: dict | None = None,
            extra: dict | None = None, *, commit: bool = True) -> dict:
     result = record(row)
+    if extra and "actual_interest" in extra:
+        extra = {**extra, "interest_date": (body.interest_date or today()).isoformat(),
+                 "interest_action": body.interest_action}
     db.add(TermDepositEvent(id=str(uuid4()), user_id=user.id, deposit_id=row.id,
                            request_id=body.request_id, request_hash=fingerprint(action, body), action=action.split(":")[0],
                            payload={"before": before, "after": result, **(extra or {})},

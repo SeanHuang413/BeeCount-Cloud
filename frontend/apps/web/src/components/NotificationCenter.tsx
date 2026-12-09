@@ -58,10 +58,12 @@ function PersonalNotifications() {
     // Missed cron deadlines and sync failures may have no WebSocket event.
     const timer = window.setInterval(() => { if (!document.hidden) void refresh() }, 60_000)
     window.addEventListener('focus', onFocus)
+    window.addEventListener('sean-term-changed', onFocus)
     return () => {
       latestRequest.current++
       window.clearInterval(timer)
       window.removeEventListener('focus', onFocus)
+      window.removeEventListener('sean-term-changed', onFocus)
     }
   }, [refresh])
 

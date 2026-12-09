@@ -4,9 +4,13 @@ import { financeMoney } from '../sean_finance/format'
 export const amount = (value: number | null | undefined, currency: string) => value == null ? '待核对' : financeMoney(value, currency)
 export const units = (value: number | null | undefined) => value == null ? '—' : value.toLocaleString('zh-CN', { maximumFractionDigits: 8 })
 export const gainColor = (value: number | null | undefined) => value == null || value === 0 ? '' : value > 0 ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'
-export const kindNames = { stock: '股票', etf: 'ETF', fund: '基金', bond: '债券', other: '其他' }
-export const actionNames = { buy: '买入', sell: '卖出', dividend: '分红', fee: '独立费用' }
+export { kindNames } from './kinds'
+export const actionNames = { buy: '买入', sell: '卖出', dividend: '分红', fee: '独立费用', bonus: '送股', split: '拆股／合股', rights: '配股', reinvest: '红利再投' }
 export const tradeActionColors = {
+  bonus: 'bg-violet-50 text-violet-700 dark:bg-violet-950/40 dark:text-violet-400',
+  split: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
+  rights: 'bg-violet-50 text-violet-700 dark:bg-violet-950/40 dark:text-violet-400',
+  reinvest: 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-400',
   buy: 'bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-400',
   sell: 'bg-green-50 text-green-700 dark:bg-green-950/40 dark:text-green-400',
   dividend: 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-400',

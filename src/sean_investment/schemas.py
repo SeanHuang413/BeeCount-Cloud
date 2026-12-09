@@ -4,6 +4,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from .kinds import InvestmentKind
+
 
 class Command(BaseModel):
     request_id: str = Field(min_length=1, max_length=64)
@@ -32,7 +34,7 @@ class PositionFields(InvestmentGoals):
     account_link_id: str = Field(min_length=1, max_length=36)
     name: str = Field(min_length=1, max_length=120)
     code: str = Field(default="", max_length=40)
-    kind: Literal["stock", "etf", "fund", "bond", "other"] = "stock"
+    kind: InvestmentKind = "stock"
     label: str = Field(default="", max_length=80)
     current_price: Decimal | None = Field(default=None, ge=0, max_digits=24, decimal_places=8)
     price_date: date | None = None
@@ -49,7 +51,7 @@ class PositionUpdate(PositionDetails):
 class TradeDetails(Command):
     position_id: str | None = Field(default=None, min_length=1, max_length=36)
     new_position: PositionFields | None = None
-    action: Literal["buy", "sell", "dividend", "fee"]
+    action: Literal["buy", "sell", "dividend", "fee", "bonus", "split", "rights", "reinvest"]
     happened_at: datetime
     quantity: Decimal = Field(default=Decimal(0), ge=0, max_digits=24, decimal_places=8)
     unit_price: Decimal = Field(default=Decimal(0), ge=0, max_digits=24, decimal_places=8)
@@ -64,3 +66,14 @@ class TradeUpdate(TradeDetails):
 
 class TradeDelete(Command):
     revision: int = Field(ge=1)
+
+
+class PriceUpdate(BaseModel):
+    position_id: str = Field(min_length=1, max_length=36)
+    revision: int = Field(ge=1)
+    current_price: Decimal = Field(ge=0, max_digits=24, decimal_places=8)
+    price_date: date
+
+
+class BatchPrices(Command):
+    items: list[PriceUpdate] = Field(min_length=1, max_length=200)

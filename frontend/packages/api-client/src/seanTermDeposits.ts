@@ -43,3 +43,8 @@ export const closeSeanTermDeposit = (token: string, id: string, body: SeanTermCl
 export const fetchSeanTermEvents = (token: string, id: string) => authedGet<SeanTermEvent[]>(`${base}/${encodeURIComponent(id)}/events`, token)
 export const createSeanTermLabel = (token: string, name: string) => authedPost<SeanTermLabel>(`${base}/labels`, token, { name })
 export const renameSeanTermLabel = (token: string, id: string, name: string, revision: number) => authedPut<SeanTermLabel>(`${base}/labels/${encodeURIComponent(id)}`, token, { name, revision })
+
+export type SeanTermInterest = { id: string; deposit_id: string; title: string; bank_name: string; account_name: string; label_name: string | null; label_id: string | null; currency: string; amount: number; date: string | null; status: 'matched' | 'manual' | 'modified' | 'deleted' | 'unavailable'; reasons: string[]; transaction_id: string | null; ledger_id: string | null }
+export type SeanTermNotification = { id: string; title: string; bank_name: string; maturity_date: string; days_remaining: number; principal: number; currency: string }
+export const fetchSeanTermInterest = (token: string) => authedGet<{ items: SeanTermInterest[]; as_of: string }>('/sean-finance/term-reports/interest', token)
+export const fetchSeanTermNotifications = (token: string) => authedGet<{ items: SeanTermNotification[]; as_of: string; today: string; timezone: string }>('/sean-finance/term-reports/notifications', token)

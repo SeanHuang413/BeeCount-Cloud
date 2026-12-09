@@ -14,7 +14,7 @@ def goal_body(**extra):
     return {"request_id": "goals", "revision": 1, "target_amount": "2000", "target_quantity": "200", **extra}
 
 
-def test_both_targets_and_progress_survive_selling_without_modifying_accounts(investment):  # noqa: F811
+def test_targets_reduce_on_partial_sales_and_reset_on_full_sale_without_modifying_accounts(investment):  # noqa: F811
     client, sessions, headers, uid, _ = investment
     linked = link(client, headers)
     first = buy(client, headers, linked["id"])
@@ -23,15 +23,19 @@ def test_both_targets_and_progress_survive_selling_without_modifying_accounts(in
     response = client.put(url, headers=headers, json=goal_body())
     assert response.status_code == 200, response.text
     assert client.put(url, headers=headers, json=goal_body()).json() == response.json()
-    assert trade(client, headers, pid, quantity="100").status_code == 200
+    assert trade(client, headers, pid, quantity="50").status_code == 200
+    row = client.get(ROOT, headers=headers).json()["positions"][0]
+    assert row["goal_progress"]["amount"] == {"target": 2000, "completed": 502.5, "remaining": 1497.5, "percent": 25.13, "met": False}
+    assert row["goal_progress"]["quantity"] == {"target": 200, "completed": 50, "remaining": 150, "percent": 25, "met": False}
+    assert trade(client, headers, pid, request_id="sell-rest", quantity="50").status_code == 200
     row = client.get(ROOT, headers=headers).json()["positions"][0]
     assert row["quantity"] == 0 and row["buy_quantity"] == 100
-    assert row["goal_progress"]["amount"] == {"target": 2000, "completed": 1005, "remaining": 995, "percent": 50.25, "met": False}
-    assert row["goal_progress"]["quantity"] == {"target": 200, "completed": 100, "remaining": 100, "percent": 50, "met": False}
+    assert row["goal_progress"]["amount"] == {"target": 2000, "completed": 0, "remaining": 2000, "percent": 0, "met": False}
+    assert row["goal_progress"]["quantity"] == {"target": 200, "completed": 0, "remaining": 200, "percent": 0, "met": False}
     with sessions() as db:
         assert db.get(UserAccountProjection, (uid, "bank")).initial_balance == 19950
         assert db.scalar(select(func.count()).select_from(SyncChange)) == 0
-        assert db.scalar(select(func.count()).select_from(InvestmentOperation)) == 4
+        assert db.scalar(select(func.count()).select_from(InvestmentOperation)) == 5
 
 
 def test_single_targets_can_be_removed_or_partially_changed(investment):  # noqa: F811
@@ -115,3 +119,51 @@ def test_rounding_cannot_mark_an_unfinished_goal_complete():
     result = goal_progress(Decimal("99.99999999"), Decimal("100"))
     assert result["percent"] == 99.99 and not result["met"] and result["remaining"] > 0
     assert goal_progress(Decimal("110"), Decimal("100"))["percent"] == 110
+
+
+def test_sale_edits_deletions_and_rebuy_recalculate_holding_goals(investment):  # noqa: F811
+    client, _, headers, _, _ = investment
+    linked = link(client, headers)
+    first = buy(client, headers, linked["id"], quantity="200", fee="0",
+                new_position=instrument(linked["id"], target_amount="2000", target_quantity="200"))
+    pid = first["position_id"]
+    sold = trade(client, headers, pid, quantity="50", unit_price="1000", fee="100").json()
+    row = client.get(ROOT, headers=headers).json()["positions"][0]
+    assert row["goal_progress"]["amount"]["completed"] == 1500 and row["goal_progress"]["amount"]["percent"] == 75
+    assert row["goal_progress"]["quantity"]["completed"] == 150 and not row["goal_progress"]["quantity"]["met"]
+    edited = client.put(ROOT + f"/trades/{sold['id']}", headers=headers, json={
+        "request_id": "edit-sale", "revision": 1, "position_id": pid, "action": "sell",
+        "happened_at": sold["happened_at"], "quantity": "100", "unit_price": "1000", "fee": "100",
+    })
+    assert edited.status_code == 200
+    row = client.get(ROOT, headers=headers).json()["positions"][0]
+    assert row["goal_progress"]["amount"]["percent"] == 50 and row["goal_progress"]["quantity"]["percent"] == 50
+    assert client.request("DELETE", ROOT + f"/trades/{sold['id']}", headers=headers,
+                          json={"request_id": "delete-sale", "revision": 2}).status_code == 200
+    row = client.get(ROOT, headers=headers).json()["positions"][0]
+    assert row["goal_progress"]["amount"]["met"] and row["goal_progress"]["quantity"]["met"]
+    assert trade(client, headers, pid, request_id="close-position", quantity="200", fee="0").status_code == 200
+    assert trade(client, headers, pid, request_id="rebuy", action="buy", quantity="20", unit_price="5", fee="0",
+                 happened_at="2026-01-21T10:00:00Z").status_code == 200
+    row = client.get(ROOT, headers=headers).json()["positions"][0]
+    assert row["goal_progress"]["amount"]["completed"] == 100 and row["goal_progress"]["quantity"]["completed"] == 20
+
+
+def test_fractional_sale_and_dividend_corrections_do_not_inflate_goals(investment):  # noqa: F811
+    client, _, headers, _, _ = investment
+    linked = link(client, headers)
+    first = buy(client, headers, linked["id"], quantity="0.3", unit_price="10", fee="0.02",
+                new_position=instrument(linked["id"], target_amount="3.02", target_quantity="0.3"))
+    pid = first["position_id"]
+    dividend = trade(client, headers, pid, request_id="dividend", action="dividend", quantity="0", unit_price="0", cash_amount="100", fee="2").json()
+    assert trade(client, headers, pid, request_id="fractional-sale", quantity="0.1", fee="0").status_code == 200
+    row = client.get(ROOT, headers=headers).json()["positions"][0]
+    assert row["dividends"] == 98
+    assert row["goal_progress"]["amount"]["completed"] == 2.01 and row["goal_progress"]["amount"]["percent"] == 66.56
+    assert row["goal_progress"]["quantity"]["completed"] == 0.2 and row["goal_progress"]["quantity"]["percent"] == 66.67
+    assert client.put(ROOT + f"/trades/{dividend['id']}", headers=headers, json={
+        "request_id": "edit-dividend", "revision": 1, "position_id": pid, "action": "dividend",
+        "happened_at": dividend["happened_at"], "cash_amount": "50", "fee": "1",
+    }).status_code == 200
+    updated = client.get(ROOT, headers=headers).json()["positions"][0]
+    assert updated["dividends"] == 49 and updated["goal_progress"] == row["goal_progress"]

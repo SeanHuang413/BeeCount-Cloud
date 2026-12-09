@@ -1,0 +1,7 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>投资与定期 · 本地测试演示</title><body><p>正在打开本地演示账户…</p><script type="module">
+import { login, API_BASE } from '@beecount/api-client';
+const session = await login('layout-demo@beecount.local', 'LayoutDemo-2026-local');
+localStorage.setItem('beecount.token.' + API_BASE, session.access_token);
+localStorage.setItem('beecount.theme', 'dark');
+location.replace('/app/sean-term-deposits');
+</script></body></html>

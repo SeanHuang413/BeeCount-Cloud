@@ -16,10 +16,12 @@ from .assets import capture, capture_json, month_trace
 from .locking import lock_user
 from .models import AssetCapture, ReimbursementClaim, ReimbursementReceipt
 from .schemas import CaptureRequest, ClaimRequest, ReceiptRequest
+from .term_reports import router as term_reports_router
 from .term_router import router as term_router
 
 router = APIRouter(prefix="/sean-finance", tags=["Sean finance"])
 router.include_router(term_router)
+router.include_router(term_reports_router)
 READ = Depends(require_scopes(SCOPE_WEB_READ))
 WRITE = Depends(require_scopes(SCOPE_WEB_WRITE))
 

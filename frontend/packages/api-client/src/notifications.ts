@@ -27,6 +27,16 @@ type NotificationPayloads = {
     at: string
   }
   device_sync_failure: DeviceSyncHealth
+  term_deposit_maturity: {
+    deposit_id: string
+    title: string
+    bank_name: string
+    maturity_date: string
+    days_remaining: number
+    principal: number
+    currency: string
+    timezone: string
+  }
 }
 
 export type NotificationKind = keyof NotificationPayloads

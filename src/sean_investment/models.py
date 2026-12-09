@@ -83,3 +83,16 @@ class InvestmentOperation(Base):
     response: Mapped[dict] = mapped_column(JSON)
     before: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class InvestmentCapture(Base):
+    __tablename__ = "sean_investment_captures"
+    __table_args__ = (UniqueConstraint("user_id", "request_key"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    request_key: Mapped[str] = mapped_column(String(80))
+    month: Mapped[str] = mapped_column(String(7), index=True)
+    captured_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    timezone: Mapped[str] = mapped_column(String(80))
+    payload: Mapped[dict] = mapped_column(JSON)

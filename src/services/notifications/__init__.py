@@ -8,10 +8,13 @@ from ...models import User
 from .backup import backup_notices
 from .category import category_notices
 from .device import device_notices
+from .term_deposit import term_maturity_notices
 from .types import CloudNotice
 
 NoticeProvider = Callable[[Session, User], Sequence[CloudNotice]]
-PROVIDERS: tuple[NoticeProvider, ...] = (backup_notices, device_notices, category_notices)
+PROVIDERS: tuple[NoticeProvider, ...] = (
+    backup_notices, device_notices, category_notices, term_maturity_notices,
+)
 
 
 def active_notices(db: Session, user: User) -> list[CloudNotice]:

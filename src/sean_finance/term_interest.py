@@ -23,6 +23,11 @@ def creates_income(body) -> bool:
 
 async def settle_interest(*, request: Request, db: Session, user: User, row: TermDeposit,
                           body: InterestSettlement, account: dict | None, persist: Callable) -> dict:
+    local_date = body.interest_date or datetime.now(timezone.utc).astimezone(observation_zone()).date()
+    if body.actual_interest > 0 and (
+        local_date < row.start_date or local_date > datetime.now(timezone.utc).astimezone(observation_zone()).date()
+    ):
+        raise HTTPException(422, "利息到账日须介于起息日与今天之间")
     if not creates_income(body):
         return persist(None)
     if not body.ledger_id or not account:

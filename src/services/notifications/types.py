@@ -1,6 +1,6 @@
 import hashlib
 import json
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
@@ -54,6 +54,19 @@ class DeviceSyncNotice(Notice):
     failures: list[SyncFailureDetail]
 
 
+class TermMaturityNotice(Notice):
+    type: Literal["term_deposit_maturity"] = "term_deposit_maturity"
+    deposit_id: str
+    title: str
+    bank_name: str
+    maturity_date: date
+    days_remaining: int
+    principal: float
+    currency: str
+    timezone: str
+
+
 CloudNotice = Annotated[
-    CategoryParentNotice | BackupNotice | DeviceSyncNotice, Field(discriminator="type")
+    CategoryParentNotice | BackupNotice | DeviceSyncNotice | TermMaturityNotice,
+    Field(discriminator="type"),
 ]

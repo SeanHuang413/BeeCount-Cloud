@@ -13,7 +13,10 @@ from ..sean_finance.assets import observation_zone
 from ..security import SCOPE_WEB_READ, SCOPE_WEB_WRITE
 from . import service as svc
 from .calculations import calculate
+from .extensions import router as extensions_router
+from .kinds import InvestmentKind
 from .models import InvestmentAccount, InvestmentPosition, InvestmentTrade
+from .pricing import validate_price_date
 from .schemas import (
     CashBasis,
     GoalsUpdate,
@@ -26,6 +29,7 @@ from .schemas import (
 )
 
 router = APIRouter(prefix="/sean-investments")
+router.include_router(extensions_router)
 READ = Depends(require_scopes(SCOPE_WEB_READ))
 WRITE = Depends(require_scopes(SCOPE_WEB_WRITE))
 
@@ -74,13 +78,15 @@ def cash_basis(link_id: str, body: CashBasis, user: User = Depends(get_current_u
 
 def apply_position(db, user, row, body):
     name, code = body.name.strip(), body.code.strip().upper()
+    kind = svc.resolve_kind(db, user, body.kind)
     if not name:
         raise HTTPException(422, "投资名称不能为空")
     if (body.current_price is None) != (body.price_date is None):
         raise HTTPException(422, "现价与价格日期需要一起填写或一起清空")
     if body.price_date and body.price_date > svc.now().astimezone(observation_zone()).date():
         raise HTTPException(422, "价格日期不能在未来")
-    identity = hashlib.sha256(f"{body.kind}:{'code:' + code if code else 'name:' + name.casefold()}".encode()).hexdigest()
+    validate_price_date(db, user, row.id, body.price_date)
+    identity = hashlib.sha256(f"{kind}:{'code:' + code if code else 'name:' + name.casefold()}".encode()).hexdigest()
     duplicate = db.scalar(select(InvestmentPosition.id).where(
         InvestmentPosition.account_link_id == body.account_link_id, InvestmentPosition.identity_key == identity,
         InvestmentPosition.id != row.id,
@@ -90,7 +96,7 @@ def apply_position(db, user, row, body):
     label = body.label.strip()
     labels = db.scalars(select(InvestmentPosition.label).where(InvestmentPosition.user_id == user.id))
     label = next((existing for existing in labels if existing and existing.casefold() == label.casefold()), label)
-    row.name, row.code, row.kind, row.label = name, code, body.kind, label
+    row.name, row.code, row.kind, row.label = name, code, kind, label
     row.identity_key, row.current_price, row.price_date = identity, body.current_price, body.price_date
     for field in ("target_amount", "target_quantity"):
         if field in body.model_fields_set:
@@ -150,13 +156,29 @@ def update_goals(position_id: str, body: GoalsUpdate, user: User = Depends(get_c
 def apply_trade(row, body):
     if body.happened_at.tzinfo is None or body.happened_at.astimezone(timezone.utc) > svc.now():
         raise HTTPException(422, "成交时间需要包含时区，且不能在未来")
-    if body.action in {"buy", "sell"}:
-        if body.quantity <= 0 or (body.action == "buy" and body.unit_price <= 0) or body.cash_amount != 0:
-            raise HTTPException(422, "买卖须填写正数数量和买入价格，现金金额由价格乘数量计算")
+    if body.action in {"bonus", "split"}:
+        if body.quantity <= 0 or body.unit_price or body.fee or body.cash_amount:
+            raise HTTPException(422, "送股填写增加份额，拆合股填写变动后总份额；均不填写价格、费用或现金")
+    elif body.action == "reinvest":
+        if body.quantity <= 0 or body.unit_price or body.cash_amount <= body.fee:
+            raise HTTPException(422, "红利再投填写新增份额和分红总额，扣费须小于分红，不填写成交单价")
+    elif body.action in {"buy", "sell", "rights"}:
+        if body.action in {"buy", "rights"} and "unit_price" not in body.model_fields_set:
+            raise HTTPException(422, "请填写买入单价，可填写 0")
+        if body.quantity <= 0 or body.cash_amount != 0:
+            raise HTTPException(422, "买卖须填写正数数量，单价可为 0；现金金额由价格乘数量计算")
     elif body.quantity or body.unit_price or body.cash_amount <= 0 or (body.action == "fee" and body.fee):
         raise HTTPException(422, "分红和独立费用只填写正数现金金额，分红可填写扣费")
     row.action, row.happened_at = body.action, body.happened_at.astimezone(timezone.utc)
     row.quantity, row.unit_price, row.fee, row.cash_amount, row.note = body.quantity, body.unit_price, body.fee, body.cash_amount, body.note
+
+
+def invalidate_pre_adjustment_price(position, row):
+    if row.action in {"bonus", "split"} and position.price_date and (
+        position.price_date <= row.happened_at.astimezone(observation_zone()).date()
+    ):
+        position.current_price, position.price_date = None, None
+        position.revision += 1
 
 
 @router.post("/trades", dependencies=[WRITE])
@@ -183,6 +205,7 @@ def create_trade(body: TradeDetails, user: User = Depends(get_current_user), db:
     apply_trade(row, body)
     history = svc.position_trades(db, user, position.id)
     calculate([*history, row], position.current_price)
+    invalidate_pre_adjustment_price(position, row)
     db.add(row)
     db.flush()
     return svc.finish(db, user, action, body, row.id, svc.trade_record(row))
@@ -203,6 +226,7 @@ def update_trade(trade_id: str, body: TradeUpdate, user: User = Depends(get_curr
     before = svc.trade_record(row)
     apply_trade(row, body)
     calculate(svc.position_trades(db, user, position.id), position.current_price)
+    invalidate_pre_adjustment_price(position, row)
     row.revision += 1
     return svc.finish(db, user, action, body, row.id, svc.trade_record(row), before)
 
@@ -227,6 +251,7 @@ def delete_trade(trade_id: str, body: TradeDelete, user: User = Depends(get_curr
 
 @router.get("/trades", dependencies=[READ])
 def list_trades(account_link_id: str | None = None, position_id: str | None = None, label: str | None = None,
+                kind: InvestmentKind | None = None,
                 date_from: datetime | None = None, date_to: datetime | None = None,
                 offset: int = Query(default=0, ge=0), limit: int = Query(default=100, ge=1, le=200),
                 user: User = Depends(get_current_user), db: Session = Depends(get_db)):
@@ -245,6 +270,8 @@ def list_trades(account_link_id: str | None = None, position_id: str | None = No
         query = query.where(InvestmentTrade.position_id == position_id)
     if label is not None:
         query = query.where(InvestmentPosition.label == label)
+    if kind is not None:
+        query = query.where(InvestmentPosition.kind == svc.resolve_kind(db, user, kind))
     if date_from:
         query = query.where(InvestmentTrade.happened_at >= date_from.astimezone(timezone.utc))
     if date_to:

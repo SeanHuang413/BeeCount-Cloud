@@ -1,0 +1,166 @@
+<div id="sean-term-deposit-mock" class="viz-dotted-background">
+  <style>
+    #sean-term-deposit-mock { --td-bg:light-dark(#f6f7fa,#101216); --td-panel:light-dark(#ffffff,#191c21); --td-soft:light-dark(#f1f3f6,#22262d); --td-text:light-dark(#18202d,#eceef2); --td-muted:light-dark(#626c7b,#a6aebb); --td-line:light-dark(#e1e5eb,#303640); --td-brand:light-dark(#6b5300,#f4d34d); --td-button:#f1ce37; --td-button-text:#24200c; --td-cash:light-dark(#9ba9bb,#8796ad); --td-term:light-dark(#d5ad2c,#d6b544); padding:20px 0; color:var(--td-text); font:14px/1.5 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif; }
+    #sean-term-deposit-mock * { box-sizing:border-box; }
+    #sean-term-deposit-mock .td-window { max-width:680px; margin:auto; background:var(--td-bg); border:1px solid var(--td-line); border-radius:20px; overflow:hidden; box-shadow:0 12px 32px light-dark(#17223b10,#00000020); }
+    #sean-term-deposit-mock .td-header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 22px; border-bottom:1px solid var(--td-line); background:var(--td-panel); }
+    #sean-term-deposit-mock .td-logo { display:flex; align-items:center; gap:9px; font-weight:600; }
+    #sean-term-deposit-mock .td-logo i { color:var(--td-brand); }
+    #sean-term-deposit-mock .td-demo { font-size:12px; color:var(--td-muted); }
+    #sean-term-deposit-mock .td-content { padding:22px; }
+    #sean-term-deposit-mock .td-crumb { margin-bottom:16px; color:var(--td-muted); font-size:12px; }
+    #sean-term-deposit-mock .td-account { padding:20px; background:var(--td-panel); border:1px solid var(--td-line); border-radius:16px; }
+    #sean-term-deposit-mock .td-bank-heading { display:flex; align-items:center; gap:12px; }
+    #sean-term-deposit-mock .td-bank-icon { width:44px; height:44px; display:grid; place-items:center; background:var(--td-soft); border-radius:13px; }
+    #sean-term-deposit-mock h2,#sean-term-deposit-mock h3,#sean-term-deposit-mock p { margin:0; }
+    #sean-term-deposit-mock h2 { font-size:18px; font-weight:600; }
+    #sean-term-deposit-mock h3 { font-size:14px; font-weight:600; }
+    #sean-term-deposit-mock .td-sub { font-size:12px; color:var(--td-muted); margin-top:3px; }
+    #sean-term-deposit-mock .td-total { margin-top:23px; }
+    #sean-term-deposit-mock .td-value { margin-top:3px; font-size:32px; font-weight:600; letter-spacing:-1px; font-variant-numeric:tabular-nums; }
+    #sean-term-deposit-mock .td-account-note { margin-top:7px; font-size:12px; color:var(--td-muted); }
+    #sean-term-deposit-mock .td-allocation { display:flex; height:8px; border-radius:6px; overflow:hidden; gap:3px; margin:20px 0 14px; }
+    #sean-term-deposit-mock .td-allocation span { transition:width .25s ease; }
+    #sean-term-deposit-mock .td-cash-bar { background:var(--td-cash); width:50%; }
+    #sean-term-deposit-mock .td-term-bar { background:var(--td-term); width:50%; }
+    #sean-term-deposit-mock .td-breakdown { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    #sean-term-deposit-mock .td-metric-label { display:flex; align-items:center; gap:7px; color:var(--td-muted); font-size:12px; }
+    #sean-term-deposit-mock .td-dot { width:7px; height:7px; border-radius:50%; background:var(--td-cash); }
+    #sean-term-deposit-mock .td-dot.term { background:var(--td-term); }
+    #sean-term-deposit-mock .td-metric-value { font-size:21px; font-weight:500; margin-top:4px; font-variant-numeric:tabular-nums; }
+    #sean-term-deposit-mock button { font:inherit; cursor:pointer; }
+    #sean-term-deposit-mock button:focus-visible { outline:2px solid var(--td-brand); outline-offset:3px; }
+    #sean-term-deposit-mock .td-disclosure { width:100%; margin-top:18px; padding:14px 0 0; border:0; border-top:1px solid var(--td-line); display:flex; align-items:center; justify-content:space-between; background:transparent; color:var(--td-text); text-align:left; }
+    #sean-term-deposit-mock .td-disclosure span { display:flex; align-items:center; gap:8px; }
+    #sean-term-deposit-mock .td-count { font-size:12px; color:var(--td-muted); }
+    #sean-term-deposit-mock .td-list { margin-top:17px; }
+    #sean-term-deposit-mock .td-list-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:7px; }
+    #sean-term-deposit-mock .td-text-button { border:0; background:transparent; color:var(--td-brand); padding:7px 0; font-size:13px; }
+    #sean-term-deposit-mock .td-deposit { display:flex; width:100%; align-items:center; justify-content:space-between; gap:12px; padding:17px 0; color:var(--td-text); background:transparent; border:0; border-bottom:1px solid var(--td-line); text-align:left; }
+    #sean-term-deposit-mock .td-deposit strong { font-weight:500; }
+    #sean-term-deposit-mock .td-deposit > span:first-child { min-width:0; overflow-wrap:anywhere; }
+    #sean-term-deposit-mock .td-right { text-align:right; flex-shrink:0; font-variant-numeric:tabular-nums; }
+    #sean-term-deposit-mock .td-right strong { font-size:17px; }
+    #sean-term-deposit-mock .td-tag { display:inline-block; color:var(--td-muted); background:var(--td-soft); border:1px solid var(--td-line); border-radius:5px; padding:1px 6px; font-size:11px; margin-left:6px; vertical-align:middle; }
+    #sean-term-deposit-mock .td-detail { margin-top:14px; border-radius:12px; padding:15px; background:var(--td-soft); }
+    #sean-term-deposit-mock .td-detail-top { display:flex; justify-content:space-between; gap:12px; align-items:center; }
+    #sean-term-deposit-mock .td-close { border:0; background:transparent; padding:5px; color:var(--td-muted); display:flex; }
+    #sean-term-deposit-mock .td-fields { display:grid; grid-template-columns:1fr 1fr; gap:15px 20px; margin-top:15px; }
+    #sean-term-deposit-mock .td-field dt { font-size:12px; color:var(--td-muted); }
+    #sean-term-deposit-mock .td-field dd { margin:4px 0 0; font-variant-numeric:tabular-nums; }
+    #sean-term-deposit-mock .td-field.td-maturity { grid-column:1 / -1; padding-top:13px; border-top:1px solid var(--td-line); }
+    #sean-term-deposit-mock .td-field.td-maturity dd { font-size:24px; font-weight:600; }
+    #sean-term-deposit-mock .td-detail-footer { margin-top:16px; padding-top:13px; border-top:1px solid var(--td-line); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:9px; }
+    #sean-term-deposit-mock .td-secondary { padding:7px 11px; background:var(--td-panel); border:1px solid var(--td-line); border-radius:7px; color:var(--td-text); font-size:12px; }
+    #sean-term-deposit-mock .td-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
+    #sean-term-deposit-mock .td-primary { border:0; border-radius:8px; padding:10px 15px; background:var(--td-button); color:var(--td-button-text); font-weight:500; }
+    #sean-term-deposit-mock .td-bottom { margin:16px 3px 0; display:flex; gap:7px; align-items:flex-start; color:var(--td-muted); font-size:12px; }
+    #sean-term-deposit-mock i { width:17px; height:17px; flex-shrink:0; }
+    #sean-term-deposit-mock .td-new { margin-top:15px; border-top:1px solid var(--td-line); padding-top:15px; }
+    #sean-term-deposit-mock .td-inputs { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; }
+    #sean-term-deposit-mock label { display:block; font-size:12px; color:var(--td-muted); }
+    #sean-term-deposit-mock input { display:block; width:100%; margin-top:5px; background:var(--td-panel); border:1px solid var(--td-line); color:var(--td-text); border-radius:7px; padding:9px 10px; font:inherit; }
+    #sean-term-deposit-mock .td-feedback { margin-top:12px; font-size:12px; color:var(--td-muted); }
+    #sean-term-deposit-mock [hidden] { display:none !important; }
+    @media(max-width:420px) { #sean-term-deposit-mock .td-content { padding:14px; } #sean-term-deposit-mock .td-account { padding:16px; } #sean-term-deposit-mock .td-header { padding:14px 16px; } #sean-term-deposit-mock .td-value { font-size:29px; } #sean-term-deposit-mock .td-metric-value { font-size:18px; } #sean-term-deposit-mock .td-fields { gap:12px; } #sean-term-deposit-mock .td-inputs { grid-template-columns:1fr; } }
+    @media(prefers-reduced-motion:reduce) { #sean-term-deposit-mock .td-allocation span { transition:none; } }
+  </style>
+  <section class="td-window" aria-label="招商银行活期与定期合并账户界面示意">
+    <header class="td-header"><div class="td-logo"><i data-lucide="flower-2" aria-hidden="true"></i>蜜蜂记账</div><span class="td-demo">界面示意 · 示例金额</span></header>
+    <div class="td-content">
+      <div class="td-crumb">资产中心 / 账户详情</div>
+      <article class="td-account">
+        <div class="td-bank-heading"><div class="td-bank-icon"><i data-lucide="landmark" aria-hidden="true"></i></div><div><h2>招商银行</h2><p class="td-sub">同一账户 · 活期＋定期</p></div></div>
+        <div class="td-total"><p class="td-sub">账户总余额</p><div class="td-value">¥100,000.00</div><p class="td-account-note">已包含下方定期本金，资产总额只计算一次</p></div>
+        <div class="td-allocation" role="img" aria-label="活期五万元，定期五万元，合计十万元"><span class="td-cash-bar"></span><span class="td-term-bar"></span></div>
+        <div class="td-breakdown" aria-live="polite"><div><div class="td-metric-label"><span class="td-dot"></span>活期余额</div><p class="td-metric-value" data-cash>¥50,000.00</p></div><div><div class="td-metric-label"><span class="td-dot term"></span>其中定期本金</div><p class="td-metric-value" data-term>¥50,000.00</p></div></div>
+        <button class="td-disclosure" type="button" aria-expanded="true" aria-controls="td-deposit-list"><span><i data-lucide="files" aria-hidden="true"></i>定期存单 <small class="td-count" data-count>2 笔存续中</small></span><span data-expand-label>收起</span></button>
+        <div class="td-list" id="td-deposit-list">
+          <div class="td-list-heading"><h3>这个账户里的定期</h3><button class="td-text-button" type="button" data-add>＋ 登记已有定期</button></div>
+          <div data-deposit-rows>
+            <button class="td-deposit" type="button" data-deposit="a" aria-expanded="false"><span><strong>存单 A<span class="td-tag">存续中</span></strong><small class="td-sub" style="display:block">2027-02-10 到期 · 1 年期</small></span><span class="td-right"><strong>¥30,000.00</strong><small class="td-sub" style="display:block">年利率 1.50%</small></span></button>
+            <button class="td-deposit" type="button" data-deposit="b" aria-expanded="false"><span><strong>存单 B<span class="td-tag">存续中</span></strong><small class="td-sub" style="display:block">2028-09-01 到期 · 2 年期</small></span><span class="td-right"><strong>¥20,000.00</strong><small class="td-sub" style="display:block">年利率 1.80%</small></span></button>
+          </div>
+          <div class="td-detail" data-detail aria-label="选中存单详情">
+            <div class="td-detail-top"><h3 data-detail-title>存单 A</h3><button class="td-close" type="button" aria-label="关闭存单详情" data-close><i data-lucide="x" aria-hidden="true"></i></button></div>
+            <dl class="td-fields"><div class="td-field"><dt>存款本金</dt><dd data-principal>¥30,000.00</dd></div><div class="td-field"><dt>年利率 / 存期</dt><dd data-rate>1.50% / 1 年</dd></div><div class="td-field"><dt>定期日期（起息日）</dt><dd data-start>2026-02-10</dd></div><div class="td-field"><dt>到期日期</dt><dd data-end>2027-02-10</dd></div><div class="td-field"><dt>预计到期利息</dt><dd data-interest>¥450.00</dd></div><div class="td-field"><dt>结息方式</dt><dd>到期一次付息</dd></div><div class="td-field td-maturity"><dt>预计到期本息合计</dt><dd data-maturity-total>¥30,450.00</dd><p class="td-sub">本金＋预计利息；示意估算，实际以银行存单及到账为准</p></div></dl>
+            <div class="td-detail-footer"><span class="td-sub">利息尚未到账，不计入当前账户总余额</span><button class="td-secondary" type="button" data-mature>演示本金转回活期</button></div>
+          </div>
+          <form class="td-new" data-new-form hidden><h3>登记这个账户已有的定期</h3><div class="td-inputs"><label>存单名称<input name="name" value="存单 C" required maxlength="24"></label><label>定期本金（元）<input name="amount" type="number" min="0.01" step="0.01" value="10000" required></label><label>定期日期（起息日）<input name="start" type="date" value="2026-12-03" required></label><label>存期（月）<input name="months" type="number" min="1" max="120" step="1" value="12" required></label><label>到期日期<input name="end" type="date" value="2027-12-03" readonly></label><label>年利率（%）<input name="rate" type="number" min="0" max="100" step="0.001" value="1.5" required></label></div><p class="td-feedback" data-form-estimate>预计利息 ¥150.00 · 到期本息 ¥10,150.00</p><div class="td-actions"><button class="td-primary" type="submit">确认拆分</button><button class="td-secondary" type="button" data-cancel>取消</button></div></form>
+          <p class="td-feedback" data-feedback aria-live="polite" hidden></p>
+        </div>
+      </article>
+      <div class="td-bottom"><i data-lucide="smartphone" aria-hidden="true"></i><p>手机 App 仍显示招商银行总余额；云端展开查看活期与各张存单。</p></div>
+    </div>
+  </section>
+  <script>
+    (() => {
+      const root = document.getElementById('sean-term-deposit-mock');
+      const find = selector => root.querySelector(selector);
+      const initial = [
+        {id:'a',name:'存单 A',principal:30000,rate:1.5,years:1,start:'2026-02-10',end:'2027-02-10',active:true},
+        {id:'b',name:'存单 B',principal:20000,rate:1.8,years:2,start:'2026-09-01',end:'2028-09-01',active:true}
+      ];
+      let deposits = initial.map(row => ({...row}));
+      let selected = 'a';
+      const currency = amount => new Intl.NumberFormat('zh-CN',{style:'currency',currency:'CNY'}).format(amount);
+      const termLabel = row => Number.isInteger(row.years) ? row.years+' 年' : Math.round(row.years*12)+' 个月';
+      const interestOf = row => Math.round(row.principal*row.rate/100*row.years*100)/100;
+      function formValues() {
+        const controls=find('[data-new-form]').elements;
+        const amount=Number(controls.amount.value), months=Number(controls.months.value), rate=Number(controls.rate.value);
+        const start=controls.start.value;
+        const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(start);
+        if(!match || !Number.isFinite(amount) || !Number.isInteger(months) || months<1 || months>120 || !Number.isFinite(rate) || rate<0 || rate>100)return null;
+        const year=Number(match[1]), month=Number(match[2])-1, day=Number(match[3]);
+        const date=new Date(Date.UTC(year,month+months,1));
+        const lastDay=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0)).getUTCDate();
+        date.setUTCDate(Math.min(day,lastDay));
+        return {principal:Math.round(amount*100)/100,rate,years:months/12,start,end:date.toISOString().slice(0,10)};
+      }
+      function estimateForm() {
+        const value=formValues();
+        if(!value){find('[data-form-estimate]').textContent='请填写完整的本金、日期、存期和利率';return;}
+        find('[data-new-form]').elements.end.value=value.end;
+        find('[data-form-estimate]').textContent='预计利息 '+currency(interestOf(value))+' · 到期本息 '+currency(value.principal+interestOf(value));
+      }
+      function remember() {
+        if (window.openai?.setWidgetState) window.openai.setWidgetState({modelContent:{view:'招商银行同一账户拆分活期与定期',total:100000,termPrincipal:deposits.filter(d=>d.active).reduce((s,d)=>s+d.principal,0)},privateContent:{deposits,selected,expanded:!find('#td-deposit-list').hidden}}).catch(()=>{});
+      }
+      function feedback(text) { find('[data-feedback]').textContent=text; find('[data-feedback]').hidden=false; }
+      function render() {
+        const active = deposits.filter(d=>d.active);
+        const term = active.reduce((sum,row)=>sum+row.principal,0);
+        find('[data-cash]').textContent=currency(100000-term); find('[data-term]').textContent=currency(term);
+        find('.td-cash-bar').style.width=(100000-term)/1000+'%'; find('.td-term-bar').style.width=term/1000+'%';
+        find('.td-allocation').setAttribute('aria-label',`活期 ${currency(100000-term)}，定期 ${currency(term)}，合计 ${currency(100000)}`);
+        find('[data-count]').textContent=active.length+' 笔存续中';
+        const holder=find('[data-deposit-rows]'); holder.replaceChildren();
+        deposits.forEach(row=>{
+          const button=document.createElement('button'); button.type='button'; button.className='td-deposit'; button.dataset.deposit=row.id; button.setAttribute('aria-expanded',String(selected===row.id));
+          const left=document.createElement('span'), title=document.createElement('strong'), tag=document.createElement('span'), sub=document.createElement('small');
+          title.textContent=row.name;tag.className='td-tag';tag.textContent=row.active?'存续中':'已转活期';title.append(tag);sub.className='td-sub';sub.style.display='block';sub.textContent=row.start+' → '+row.end;left.append(title,sub);
+          const right=document.createElement('span'), amount=document.createElement('strong'), rate=document.createElement('small');right.className='td-right';amount.textContent=currency(row.principal);rate.className='td-sub';rate.style.display='block';rate.textContent='年利率 '+row.rate.toFixed(2)+'%';right.append(amount,rate);button.append(left,right);holder.append(button);
+        });
+        const row=deposits.find(d=>d.id===selected);
+        find('[data-detail]').hidden=!row;
+        if(row){find('[data-detail-title]').textContent=row.name;find('[data-principal]').textContent=currency(row.principal);find('[data-rate]').textContent=new Intl.NumberFormat('zh-CN',{maximumFractionDigits:3,minimumFractionDigits:2}).format(row.rate)+'% / '+termLabel(row);find('[data-start]').textContent=row.start;find('[data-end]').textContent=row.end;find('[data-interest]').textContent=currency(interestOf(row));find('[data-maturity-total]').textContent=currency(row.principal+interestOf(row));find('[data-mature]').disabled=!row.active;find('[data-mature]').textContent=row.active?'演示本金转回活期':'本金已转回';}
+      }
+      function restore(saved) {
+        const state=saved?.privateContent;
+        if(state && Array.isArray(state.deposits) && state.deposits.length<=12 && state.deposits.every(d=>typeof d.id==='string'&&typeof d.name==='string'&&Number.isFinite(d.principal)&&d.principal>0&&Number.isFinite(d.rate)&&Number.isFinite(d.years)&&typeof d.active==='boolean'&&typeof d.start==='string'&&typeof d.end==='string') && state.deposits.filter(d=>d.active).reduce((s,d)=>s+d.principal,0)<=100000){deposits=state.deposits;selected=state.selected||deposits[0]?.id;find('#td-deposit-list').hidden=state.expanded===false;find('.td-disclosure').setAttribute('aria-expanded',String(!find('#td-deposit-list').hidden));find('[data-expand-label]').textContent=find('#td-deposit-list').hidden?'展开':'收起';}
+        render();
+      }
+      find('.td-disclosure').addEventListener('click',()=>{const list=find('#td-deposit-list');list.hidden=!list.hidden;find('.td-disclosure').setAttribute('aria-expanded',String(!list.hidden));find('[data-expand-label]').textContent=list.hidden?'展开':'收起';remember();});
+      find('[data-deposit-rows]').addEventListener('click',event=>{const button=event.target.closest('[data-deposit]');if(!button)return;selected=selected===button.dataset.deposit?null:button.dataset.deposit;render();remember();});
+      find('[data-close]').addEventListener('click',()=>{selected=null;render();remember();});
+      find('[data-add]').addEventListener('click',()=>{find('[data-new-form]').hidden=false;estimateForm();});
+      find('[data-cancel]').addEventListener('click',()=>{find('[data-new-form]').hidden=true;});
+      find('[data-new-form]').addEventListener('input',estimateForm);
+      find('[data-new-form]').addEventListener('submit',event=>{event.preventDefault();const form=event.currentTarget;const value=formValues();const term=deposits.filter(d=>d.active).reduce((s,d)=>s+d.principal,0);if(!value || value.principal<=0 || value.principal>100000-term){feedback('请核对日期、存期、利率及本金；本金不能超过活期余额。');return;}if(deposits.length>=12){feedback('示意最多展示 12 张存单。');return;}const row={id:'demo-'+Date.now(),name:form.elements.name.value.trim()||'新存单',...value,active:true};deposits.push(row);selected=row.id;form.hidden=true;render();feedback('已从活期中划分定期，账户总余额仍为 ¥100,000.00。');remember();});
+      find('[data-mature]').addEventListener('click',()=>{const row=deposits.find(d=>d.id===selected);if(!row?.active)return;row.active=false;render();feedback('本金回到活期部分，账户总余额不变；利息尚未登记。');remember();});
+      restore(window.openai?.widgetState);
+      window.addEventListener('openai:set_globals',event=>{if(event.detail?.globals?.widgetState)restore(event.detail.globals.widgetState);});
+    })();
+  </script>
+</div>

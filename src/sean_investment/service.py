@@ -77,6 +77,12 @@ def revision(row, expected: int):
         raise HTTPException(409, "记录已被修改，请刷新后重试")
 
 
+def resolve_kind(db: Session, user: User, kind: str) -> str:
+    existing = db.scalars(select(InvestmentPosition.kind).where(InvestmentPosition.user_id == user.id)
+                          .order_by(InvestmentPosition.created_at, InvestmentPosition.id))
+    return next((name for name in existing if name.casefold() == kind.casefold()), kind)
+
+
 def account_record(row: InvestmentAccount):
     return {"id": row.id, "account_id": row.account_id, "name": row.account_name, "currency": row.currency,
             "cash_basis": float(row.cash_basis) if row.cash_basis is not None else None,

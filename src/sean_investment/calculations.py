@@ -33,13 +33,27 @@ def calculate(trades: list, current_price: Decimal | None, target_amount: Decima
             gross = money(trade.quantity * trade.unit_price)
             if gross > Decimal("999999999999999999.99"):
                 raise HTTPException(422, "成交金额过大，请核对价格和数量")
-            if trade.action == "buy":
+            if trade.action in {"buy", "rights"}:
                 outflow = gross + trade.fee
                 quantity += trade.quantity
                 cost += outflow
                 buy_outflow += outflow
                 buy_quantity += trade.quantity
                 cash = -outflow
+            elif trade.action in {"bonus", "split", "reinvest"}:
+                if quantity <= 0:
+                    raise HTTPException(409, "特殊份额变动之前必须有持仓，请先补录买入")
+                if trade.action == "split":
+                    quantity = trade.quantity
+                else:
+                    quantity += trade.quantity
+                if quantity > Decimal("9999999999999999.99999999"):
+                    raise HTTPException(422, "变动后的份额过大")
+                if trade.action == "reinvest":
+                    net = trade.cash_amount - trade.fee
+                    dividends += net
+                    cost += net
+                cash = Decimal(0)
             elif trade.action == "sell":
                 if trade.quantity > quantity:
                     raise HTTPException(409, "卖出数量超过此前持仓，请先补录更早的买入记录；修改或删除也不能使历史持仓为负")
@@ -67,7 +81,7 @@ def calculate(trades: list, current_price: Decimal | None, target_amount: Decima
                 "realized_gain": float(realized), "dividends": float(dividends), "extra_fees": float(extra_fees),
                 "buy_outflow": float(buy_outflow),
                 "buy_quantity": float(buy_quantity),
-                "goal_progress": {"amount": goal_progress(buy_outflow, target_amount),
-                                  "quantity": goal_progress(buy_quantity, target_quantity)},
+                "goal_progress": {"amount": goal_progress(cost, target_amount),
+                                  "quantity": goal_progress(quantity, target_quantity)},
                 "total_gain": float(unrealized + realized + dividends - extra_fees) if unrealized is not None else None,
                 "cash_flows": cash_flows}

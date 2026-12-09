@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import type { CloudNotification, NotificationKind } from '@beecount/api-client'
 import { DialogClose, useT } from '@beecount/ui'
 import { routePath } from '../state/router'
+import { termMaturityPresentation } from './SeanTermMaturityNotification'
 
 type Context = { t: ReturnType<typeof useT>; admin: boolean | null }
 type Presentation = {
@@ -18,6 +19,7 @@ type Presentation = {
 type Presenters = { [K in NotificationKind]: (item: CloudNotification<K>, ctx: Context) => Presentation }
 
 const presenters: Presenters = {
+  term_deposit_maturity: (item, { t }) => termMaturityPresentation(item, t),
   category_missing_parent: (item, { t, admin }) => ({
     icon: AlertTriangle,
     title: t('notifications.categoryTitle'),

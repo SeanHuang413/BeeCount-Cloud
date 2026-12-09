@@ -1,6 +1,6 @@
 import { authedDelete, authedGet, authedPost, authedPut } from './http'
 
-export type InvestmentKind = 'stock' | 'etf' | 'fund' | 'bond' | 'other'
+export type InvestmentKind = string
 export type InvestmentPositionDraft = {
   account_link_id: string; name: string; code: string; kind: InvestmentKind; label: string
   current_price: string | null; price_date: string | null
@@ -25,7 +25,7 @@ export type InvestmentAccount = {
 }
 export type InvestmentTradeDraft = {
   position_id: string | null; new_position?: InvestmentPositionDraft | null
-  action: 'buy' | 'sell' | 'dividend' | 'fee'; happened_at: string; quantity: string; unit_price: string
+  action: 'buy' | 'sell' | 'dividend' | 'fee' | 'bonus' | 'split' | 'rights' | 'reinvest'; happened_at: string; quantity: string; unit_price: string
   fee: string; cash_amount: string; note: string
 }
 export type InvestmentTrade = Omit<InvestmentTradeDraft, 'quantity' | 'unit_price' | 'fee' | 'cash_amount' | 'new_position' | 'position_id'> & {
@@ -44,7 +44,13 @@ export const setInvestmentGoals = (token: string, id: string, body: { request_id
 export const createInvestmentTrade = (token: string, body: InvestmentTradeDraft & { request_id: string }) => authedPost<InvestmentTrade>(`${base}/trades`, token, body)
 export const updateInvestmentTrade = (token: string, id: string, body: InvestmentTradeDraft & { request_id: string; revision: number }) => authedPut<InvestmentTrade>(`${base}/trades/${encodeURIComponent(id)}`, token, body)
 export const deleteInvestmentTrade = (token: string, id: string, body: { request_id: string; revision: number }) => authedDelete<InvestmentTrade>(`${base}/trades/${encodeURIComponent(id)}`, token, body)
-export const fetchInvestmentTrades = (token: string, query: { account_link_id?: string; position_id?: string; label?: string; date_from?: string; date_to?: string; offset?: number }) => {
+export const fetchInvestmentTrades = (token: string, query: { account_link_id?: string; position_id?: string; label?: string; kind?: InvestmentKind; date_from?: string; date_to?: string; offset?: number }) => {
   const params = new URLSearchParams(); for (const [key, value] of Object.entries(query)) if (value !== undefined) params.set(key, String(value))
   return authedGet<InvestmentTradePage>(`${base}/trades?${params}`, token)
 }
+
+export type InvestmentPriceUpdate = { position_id: string; revision: number; current_price: string; price_date: string }
+export type InvestmentCapture = { id: string; month: string; captured_at: string; timezone: string; source: 'manual' | 'automatic'; data: InvestmentData }
+export const updateInvestmentPrices = (token: string, body: { request_id: string; items: InvestmentPriceUpdate[] }) => authedPut<{ items: InvestmentPosition[] }>(`${base}/prices`, token, body)
+export const captureInvestments = (token: string, request_id: string) => authedPost<InvestmentCapture>(`${base}/captures`, token, { request_id })
+export const fetchInvestmentCaptures = (token: string, months = 12) => authedGet<{ items: InvestmentCapture[]; as_of: string; first_month: string; current_month: string; timezone: string }>(`${base}/captures?months=${months}`, token)

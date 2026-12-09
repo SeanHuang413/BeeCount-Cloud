@@ -236,6 +236,35 @@ def test_transaction_pagination_and_tag_filters_are_applied_before_count(investm
     assert page["items"][0]["action"] == "buy"
 
 
+def test_kind_filter_combines_with_account_label_dates_and_pagination(investment):
+    client, sessions, headers, uid, _ = investment
+    linked = link(client, headers)
+    first = buy(client, headers, linked["id"])
+    assert trade(client, headers, first["position_id"]).status_code == 200
+    for kind in ["etf", "fund", "bond", "other"]:
+        buy(client, headers, linked["id"], request_id=kind,
+            new_position=instrument(linked["id"], code=kind, kind=kind))
+    buy(client, headers, linked["id"], request_id="different-label",
+        new_position=instrument(linked["id"], code="SHORT", label="短线"))
+    with sessions() as db:
+        db.add(UserAccountProjection(user_id=uid, sync_id="second", name="另一证券", currency="CNY", account_type="investment"))
+        db.commit()
+    second = link(client, headers, account_id="second", key="second-link")
+    buy(client, headers, second["id"], request_id="second-buy", new_position=instrument(second["id"]))
+    params = {"kind": "stock", "account_link_id": linked["id"], "label": "养老", "limit": 1}
+    page = client.get(ROOT + "/trades", headers=headers, params=params).json()
+    assert page["total"] == 2 and len(page["items"]) == 1 and page["items"][0]["action"] == "sell"
+    page = client.get(ROOT + "/trades", headers=headers, params={**params, "offset": 1}).json()
+    assert page["items"][0]["id"] == first["id"]
+    page = client.get(ROOT + "/trades", headers=headers, params={**params, "date_to": "2026-01-11T00:00:00Z"}).json()
+    assert page["total"] == 1 and page["items"][0]["id"] == first["id"]
+    assert client.get(ROOT + "/trades", headers=headers, params={**params, "position_id": first["position_id"], "kind": "etf"}).json()["total"] == 0
+    for kind in ["etf", "fund", "bond", "other"]:
+        assert client.get(ROOT + "/trades", headers=headers, params={"kind": kind}).json()["total"] == 1
+    assert client.get(ROOT + "/trades", headers=headers, params={"kind": " "}).status_code == 422
+    assert client.get(ROOT, headers=headers).json()["trade_count"] == 8
+
+
 def test_concurrent_sales_cannot_sell_the_same_shares_twice(investment):
     client, sessions, headers, _, _ = investment
     if sessions.kw["bind"].dialect.name != "postgresql":
@@ -271,7 +300,7 @@ def test_invalid_trade_inputs_and_oversized_market_values_do_not_commit(investme
     first = buy(client, headers, linked["id"], quantity="200")
     pid = first["position_id"]
     for fields in [
-        {"quantity": "-1"}, {"fee": "-1"}, {"happened_at": "2099-01-01T00:00:00Z"},
+        {"quantity": "-1"}, {"quantity": "0"}, {"unit_price": "-1"}, {"fee": "-1"}, {"happened_at": "2099-01-01T00:00:00Z"},
         {"happened_at": "2026-01-01T00:00:00"}, {"action": "dividend", "quantity": "1"},
         {"action": "fee", "quantity": "0", "unit_price": "0", "cash_amount": "10", "fee": "5"},
     ]:
