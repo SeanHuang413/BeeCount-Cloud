@@ -37,6 +37,7 @@ const GROUPS = [
       ['sean-investment-summary', 'nav.seanInvestmentSummary'],
       ['sean-investment-positions', 'nav.seanInvestmentPositions'],
       ['sean-investment-trades', 'nav.seanInvestmentTrades'],
+      ['sean-investment-trends', 'nav.seanInvestmentTrends'],
     ],
   },
   {
@@ -44,6 +45,7 @@ const GROUPS = [
     items: [
       ['sean-term-deposit-summary', 'nav.seanTermDepositSummary'],
       ['sean-term-deposits', 'nav.seanTermDeposits'],
+      ['sean-term-trends', 'nav.seanTermTrends'],
     ],
   },
 ] as const

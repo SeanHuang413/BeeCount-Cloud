@@ -31,7 +31,7 @@ export type SeanTermClosure = SeanInterestPosting & {
 export type SeanTermEvent = { id: string; action: string; created_at: string
   interest_review?: { status: 'matched' | 'modified' | 'deleted' | 'unavailable'; reasons: string[] } | null
   payload: {
-  before: SeanTermDeposit | null; after: SeanTermDeposit; actual_interest?: string; roll_interest?: string; top_up?: string; note?: string
+  before: SeanTermDeposit | null; after: SeanTermDeposit; actual_interest?: string; interest_date?: string; roll_interest?: string; top_up?: string; note?: string
   interest_income?: { transaction_id: string; ledger_id: string; amount: string; currency: string; date: string } | null
 } }
 const base = '/sean-finance/term-deposits'

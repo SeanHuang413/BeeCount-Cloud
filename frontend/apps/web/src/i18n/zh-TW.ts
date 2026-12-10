@@ -165,6 +165,8 @@ const zhTW = {
   'nav.seanMonthlyComparison': '月度對比',
   'nav.seanCategoryTrends': '分類消費趨勢',
   'nav.seanAssetTrends': '資產趨勢',
+  'nav.seanTermTrends': '定期趨勢',
+  'nav.seanInvestmentTrends': '投資趨勢',
   'nav.seanAssets': '資產中心',
   'nav.seanActualSpend': '實際支出',
   'nav.seanCashflowCalendar': '資金日曆',

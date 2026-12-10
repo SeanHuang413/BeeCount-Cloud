@@ -761,6 +761,8 @@ const zhCN = {
   'nav.seanMonthlyComparison': '月度对比',
   'nav.seanCategoryTrends': '分类消费趋势',
   'nav.seanAssetTrends': '资产趋势',
+  'nav.seanTermTrends': '定期趋势',
+  'nav.seanInvestmentTrends': '投资趋势',
   'nav.seanAssets': '资产中心',
   'nav.seanActualSpend': '实际支出',
   'nav.seanCashflowCalendar': '资金日历',

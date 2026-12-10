@@ -64,3 +64,6 @@ export { SeanCustomFeatureMenu } from './features/sean_navigation/SeanCustomFeat
 export { SeanTermDepositsPanel } from './features/sean_term-deposits/SeanTermDepositsPanel'
 
 export { SeanInvestmentPanel } from './features/sean_investment/SeanInvestmentPanel'
+
+export { TermTrends } from './features/sean_term-deposits/TermTrends'
+export { InvestmentHistory } from './features/sean_investment/InvestmentHistory'

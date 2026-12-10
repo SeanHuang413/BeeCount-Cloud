@@ -43,6 +43,8 @@ export const APP_SECTIONS: AppSection[] = [
   'sean-monthly-review',
   'sean-term-deposit-summary',
   'sean-term-deposits',
+  'sean-term-trends',
+  'sean-investment-trends',
   'sean-investment-summary',
   'sean-investment-positions',
   'sean-investment-trades',
@@ -138,6 +140,10 @@ function parseRootSection(parts: string[]): AppSection {
       return 'sean-monthly-review'
     case 'sean-term-deposit-summary':
       return 'sean-term-deposit-summary'
+    case 'sean-term-trends':
+      return 'sean-term-trends'
+    case 'sean-investment-trends':
+      return 'sean-investment-trends'
     case 'sean-term-deposits':
       return 'sean-term-deposits'
     case 'sean-investment-summary':
@@ -256,6 +262,8 @@ export function parseRoute(pathname: string): AppRoute {
     || parts[1] === 'sean-monthly-review'
     || parts[1] === 'sean-term-deposit-summary'
     || parts[1] === 'sean-term-deposits'
+    || parts[1] === 'sean-term-trends'
+    || parts[1] === 'sean-investment-trends'
     || parts[1] === 'sean-investment-summary'
     || parts[1] === 'sean-investment-positions'
     || parts[1] === 'sean-investment-trades'
@@ -324,6 +332,10 @@ export function routePath(route: AppRoute): string {
       return '/app/sean-monthly-review'
     case 'sean-term-deposit-summary':
       return '/app/sean-term-deposit-summary'
+    case 'sean-term-trends':
+      return '/app/sean-term-trends'
+    case 'sean-investment-trends':
+      return '/app/sean-investment-trends'
     case 'sean-term-deposits':
       return '/app/sean-term-deposits'
     case 'sean-investment-summary':

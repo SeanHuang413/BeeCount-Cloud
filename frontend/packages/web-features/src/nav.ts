@@ -32,6 +32,8 @@ export type AppSection =
   | 'sean-monthly-review'
   | 'sean-term-deposit-summary'
   | 'sean-term-deposits'
+  | 'sean-term-trends'
+  | 'sean-investment-trends'
   | 'sean-investment-summary'
   | 'sean-investment-positions'
   | 'sean-investment-trades'

@@ -198,6 +198,8 @@ const en = {
   'nav.seanMonthlyComparison': 'Monthly Comparison',
   'nav.seanCategoryTrends': 'Category Spending Trends',
   'nav.seanAssetTrends': 'Asset Trends',
+  'nav.seanTermTrends': 'Term deposit trends',
+  'nav.seanInvestmentTrends': 'Investment trends',
   'nav.seanAssets': 'Asset Center',
   'nav.seanActualSpend': 'Actual Spend',
   'nav.seanCashflowCalendar': 'Cashflow Calendar',
