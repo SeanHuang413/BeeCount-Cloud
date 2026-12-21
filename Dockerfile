@@ -20,7 +20,7 @@ RUN pnpm install --frozen-lockfile || pnpm install --no-frozen-lockfile
 
 COPY frontend /workspace/frontend
 ARG VITE_API_BASE_URL=/api/v1
-ARG VERSION=dev
+ARG VERSION=1.12.0-Sean
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
 ENV VITE_APP_VERSION=$VERSION
 RUN pnpm -C apps/web build
@@ -42,7 +42,7 @@ RUN ls /website/data 2>/dev/null || echo 'no docs index found (Website CI 未跑
 # ===== Stage 2: Python 运行环境 =====
 FROM python:3.12-slim
 
-ARG VERSION=dev
+ARG VERSION=1.12.0-Sean
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1

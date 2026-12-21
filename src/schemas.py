@@ -98,6 +98,7 @@ class UserProfilePatchRequest(BaseModel):
     income_is_red: bool | None = None
     theme_primary_color: str | None = None
     appearance: dict | None = None
+    recording_category_sort: Literal["custom", "count", "recent"] | None = None
     ai_config: dict | None = None
     primary_currency: str | None = Field(default=None, pattern=r"^[A-Za-z]{3,8}$")
 
@@ -556,6 +557,9 @@ class ReadTransactionOut(BaseModel):
     last_edited_by_avatar_version: int | None = None
 
 
+BillingDayRule = Literal["next_cycle", "current_cycle"]
+
+
 class ReadAccountOut(BaseModel):
     id: str
     name: str
@@ -573,6 +577,9 @@ class ReadAccountOut(BaseModel):
     credit_limit: float | None = None
     billing_day: int | None = None
     payment_due_day: int | None = None
+    # 信用卡账单日当天消费归属偏好('next_cycle' | 'current_cycle' | None);
+    # 未同步/未设置时为 None,Web 端回退默认 'next_cycle'。
+    billing_day_rule: str | None = None
     bank_name: str | None = None
     card_last_four: str | None = None
     # 账户隐藏(issue #240):只影响前端选择器/列表呈现,服务端不做任何统计
@@ -716,10 +723,21 @@ class WorkspaceAnalyticsSeriesItemOut(BaseModel):
     balance: float
 
 
-class WorkspaceAnalyticsCategoryRankOut(BaseModel):
+class WorkspaceAnalyticsSubCategoryRankOut(BaseModel):
+    category_id: str | None = None
     category_name: str
     total: float
     tx_count: int
+
+
+class WorkspaceAnalyticsCategoryRankOut(BaseModel):
+    category_id: str | None = None
+    category_name: str
+    total: float
+    tx_count: int
+    direct_total: float = 0.0
+    direct_tx_count: int = 0
+    sub_categories: list[WorkspaceAnalyticsSubCategoryRankOut] = Field(default_factory=list)
 
 
 class WorkspaceAnalyticsAnomalyAttributionOut(BaseModel):
@@ -875,6 +893,7 @@ class WriteAccountCreateRequest(WriteBaseRequest):
     credit_limit: float | None = None
     billing_day: int | None = Field(default=None, ge=1, le=31)
     payment_due_day: int | None = Field(default=None, ge=1, le=31)
+    billing_day_rule: BillingDayRule | None = None
     bank_name: str | None = None
     card_last_four: str | None = Field(default=None, max_length=8)
     # 账户隐藏(issue #240):新建一般为 false,留字段以备批量导入。写路径接线
@@ -891,6 +910,7 @@ class WriteAccountUpdateRequest(WriteBaseRequest):
     credit_limit: float | None = None
     billing_day: int | None = Field(default=None, ge=1, le=31)
     payment_due_day: int | None = Field(default=None, ge=1, le=31)
+    billing_day_rule: BillingDayRule | None = None
     bank_name: str | None = None
     card_last_four: str | None = Field(default=None, max_length=8)
     # None = 不改(PATCH exclude_unset)。写路径接线是 Task 4,本字段暂不生效。

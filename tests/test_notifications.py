@@ -341,8 +341,10 @@ def test_server_failures_rollback_and_recover_independently(workspace, monkeypat
 def test_bulk_reads_only_acknowledge_displayed_incidents(workspace):
     client, _ = workspace
     owner, headers = _create_user(workspace, "many-plans@test.com", admin=True)
+    # A run must finish strictly after the schedule becomes effective, even on coarse clocks.
+    since = datetime.now(timezone.utc) - timedelta(seconds=1)
     for _ in range(22):
-        run(workspace, owner, plan(workspace, owner), "partial")
+        run(workspace, owner, plan(workspace, owner, since=since), "partial")
     known = _fetch(client, headers)
     assert len(known) == 22
     _seed_orphan(workspace, owner, "后来出现的异常")
