@@ -9,9 +9,10 @@ const zhTW = {
 
   'nav.group.seanReports': '報表分析',
   'nav.group.seanAssets': '資產管理',
-  'nav.group.seanChecking': '收支與核對',
+  'nav.group.seanChecking': '財務工具',
 
   'nav.seanReimbursements': '報銷待收清單',
+  'nav.seanDashboard': '財務儀表板',
   'nav.seanMonthlyReview': '月度複盤',
   'categories.presets.title': '擴展圖示',
   'categories.presets.styleHint': '柔彩主體保留原色，角標依系統配色區分收入＋、支出－與轉帳⇄。既有分類需重新選擇並儲存後更新圖片。',
@@ -181,6 +182,7 @@ const zhTW = {
   'nav.seanAssetTrends': '資產趨勢',
   'nav.seanTermTrends': '定期趨勢',
   'nav.seanInvestmentTrends': '投資趨勢',
+  'nav.seanCreditCards': '信用卡中心',
   'nav.seanAssets': '資產中心',
   'nav.seanActualSpend': '實際支出',
   'nav.seanCashflowCalendar': '資金日曆',

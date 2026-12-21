@@ -9,9 +9,10 @@ const en = {
 
   'nav.group.seanReports': 'Reports and insights',
   'nav.group.seanAssets': 'Assets',
-  'nav.group.seanChecking': 'Spending and checks',
+  'nav.group.seanChecking': 'Financial tools',
 
   'nav.seanReimbursements': 'Reimbursements',
+  'nav.seanDashboard': 'Financial dashboard',
   'nav.seanMonthlyReview': 'Monthly review',
   'categories.presets.title': 'Extended icons',
   'categories.presets.styleHint': 'Original pastel artwork with theme-colored income +, expense − and transfer ⇄ badges. Select and save again to update an existing category image.',
@@ -214,6 +215,7 @@ const en = {
   'nav.seanAssetTrends': 'Asset Trends',
   'nav.seanTermTrends': 'Term deposit trends',
   'nav.seanInvestmentTrends': 'Investment trends',
+  'nav.seanCreditCards': 'Credit Card Center',
   'nav.seanAssets': 'Asset Center',
   'nav.seanActualSpend': 'Actual Spend',
   'nav.seanCashflowCalendar': 'Cashflow Calendar',

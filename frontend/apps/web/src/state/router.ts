@@ -36,10 +36,12 @@ export const APP_SECTIONS: AppSection[] = [
   'sean-category-trends',
   'sean-asset-trends',
   'sean-assets',
+  'sean-credit-cards',
   'sean-actual-spend',
   'sean-cashflow-calendar',
   'sean-anomaly-detection',
   'sean-reimbursements',
+  'sean-dashboard',
   'sean-monthly-review',
   'sean-term-deposit-summary',
   'sean-term-deposits',
@@ -128,6 +130,8 @@ function parseRootSection(parts: string[]): AppSection {
       return 'sean-asset-trends'
     case 'sean-assets':
       return 'sean-assets'
+    case 'sean-credit-cards':
+      return 'sean-credit-cards'
     case 'sean-actual-spend':
       return 'sean-actual-spend'
     case 'sean-cashflow-calendar':
@@ -136,6 +140,8 @@ function parseRootSection(parts: string[]): AppSection {
       return 'sean-anomaly-detection'
     case 'sean-reimbursements':
       return 'sean-reimbursements'
+    case 'sean-dashboard':
+      return 'sean-dashboard'
     case 'sean-monthly-review':
       return 'sean-monthly-review'
     case 'sean-term-deposit-summary':
@@ -255,10 +261,12 @@ export function parseRoute(pathname: string): AppRoute {
     parts[1] === 'sean-category-trends' ||
     parts[1] === 'sean-asset-trends'
     || parts[1] === 'sean-assets'
+    || parts[1] === 'sean-credit-cards'
     || parts[1] === 'sean-actual-spend'
     || parts[1] === 'sean-cashflow-calendar'
     || parts[1] === 'sean-anomaly-detection'
     || parts[1] === 'sean-reimbursements'
+    || parts[1] === 'sean-dashboard'
     || parts[1] === 'sean-monthly-review'
     || parts[1] === 'sean-term-deposit-summary'
     || parts[1] === 'sean-term-deposits'
@@ -320,6 +328,8 @@ export function routePath(route: AppRoute): string {
       return '/app/sean-asset-trends'
     case 'sean-assets':
       return '/app/sean-assets'
+    case 'sean-credit-cards':
+      return '/app/sean-credit-cards'
     case 'sean-actual-spend':
       return '/app/sean-actual-spend'
     case 'sean-cashflow-calendar':
@@ -328,6 +338,8 @@ export function routePath(route: AppRoute): string {
       return '/app/sean-anomaly-detection'
     case 'sean-reimbursements':
       return '/app/sean-reimbursements'
+    case 'sean-dashboard':
+      return '/app/sean-dashboard'
     case 'sean-monthly-review':
       return '/app/sean-monthly-review'
     case 'sean-term-deposit-summary':

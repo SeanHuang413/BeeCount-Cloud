@@ -73,3 +73,5 @@ export { categoryPresetPalette } from './features/sean_category-icons/presetColo
 
 export { TermTrends } from './features/sean_term-deposits/TermTrends'
 export { InvestmentHistory } from './features/sean_investment/InvestmentHistory'
+export { SeanCreditCardsPanel } from './features/sean_credit-cards/SeanCreditCardsPanel'
+export * from './features/sean_dashboard'

@@ -9,9 +9,10 @@ const zhCN = {
 
   'nav.group.seanReports': '报表分析',
   'nav.group.seanAssets': '资产管理',
-  'nav.group.seanChecking': '收支与核对',
+  'nav.group.seanChecking': '财务工具',
 
   'nav.seanReimbursements': '报销待收清单',
+  'nav.seanDashboard': '财务驾驶舱',
   'nav.seanMonthlyReview': '月度复盘',
   'categories.presets.title': '扩展图标',
   'categories.presets.styleHint': '柔彩主体保留原色，角标按系统配色区分收入＋、支出－和转账⇄。已有分类需重新选择并保存后更新图片。',
@@ -777,6 +778,7 @@ const zhCN = {
   'nav.seanAssetTrends': '资产趋势',
   'nav.seanTermTrends': '定期趋势',
   'nav.seanInvestmentTrends': '投资趋势',
+  'nav.seanCreditCards': '信用卡中心',
   'nav.seanAssets': '资产中心',
   'nav.seanActualSpend': '实际支出',
   'nav.seanCashflowCalendar': '资金日历',

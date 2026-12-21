@@ -1,0 +1,96 @@
+import type { WorkspaceAccount, WorkspaceTransaction as Tx } from '@beecount/api-client'
+import { computeCreditCardStatementFromBalanceAndRecentRows } from '../../lib/creditCardStatement'
+
+export type CardData = {
+  accounts: WorkspaceAccount[]
+  rows: Tx[]
+  from: Date
+  now: Date
+  total: number
+}
+
+export const round = (n: number) => Math.round(n * 100) / 100
+const feeCategories = new Set([
+  '信用卡年费', '信用卡手续费', '信用卡分期手续费', '信用卡取现手续费', '信用卡还款手续费',
+  '信用卡逾期费用', '信用卡违约金', '信用卡利息', '分期手续费', '取现手续费', '循环利息',
+])
+
+export function entryKind(tx: Tx, id: string) {
+  if (tx.tx_type === 'transfer') return tx.to_account_id === id ? '还款' : '取现或转出'
+  return tx.tx_type === 'income' ? '退款或收入' : '消费'
+}
+
+export function analyzeCards({ accounts, rows, from, now, total }: CardData) {
+  const truncated = total > rows.length
+  const cutoff = truncated ? new Date(rows[rows.length - 1]?.happened_at).getTime() : from.getTime()
+  const index = new Map(accounts.map(a => [a.id, [] as Tx[]]))
+  for (const tx of rows) {
+    const transfer = tx.tx_type === 'transfer'
+    const source = transfer ? tx.from_account_id ?? tx.account_id : tx.account_id
+    if (source) index.get(source)?.push(tx)
+    if (transfer && tx.to_account_id && source !== tx.to_account_id) index.get(tx.to_account_id)?.push(tx)
+  }
+
+  return accounts.map(account => {
+    const transactions = index.get(account.id)!
+    const balance = account.balance ?? account.initial_balance ?? 0
+    const debt = round(Math.max(0, -balance))
+    const credit = round(Math.max(0, balance))
+    const currency = account.currency?.trim().toUpperCase() || ''
+    const months = Array.from({ length: 12 }, (_, i) => ({
+      date: new Date(from.getFullYear(), from.getMonth() + i, 1),
+      amount: 0, items: [] as Tx[],
+    }))
+    const fees: Tx[] = []
+    let skipped = 0
+    const candidate = computeCreditCardStatementFromBalanceAndRecentRows({
+      accountSyncId: account.id, currentBalance: balance, initialBalance: account.initial_balance,
+      accountTxCount: account.tx_count, billingDay: account.billing_day, paymentDueDay: account.payment_due_day,
+      rule: account.billing_day_rule, transactionsSinceCycleStart: transactions, now,
+    })
+    let reason = !account.billing_day ? '未设账单日' : !candidate ? '缺少账单记录' : ''
+    if (candidate && truncated && !(cutoff < candidate.cycle.start.getTime())) reason = '账期流水不完整'
+    const entries: Tx[] = []
+    for (const tx of transactions) {
+      if (tx.tx_type === 'transfer' && tx.to_account_id === (tx.from_account_id ?? tx.account_id)) continue
+      const date = new Date(tx.happened_at)
+      const mismatch = !!tx.currency_code && !!currency && tx.currency_code.toUpperCase() !== currency
+      if (candidate && date >= candidate.cycle.start) {
+        if (mismatch) reason = '账期存在异币流水'
+        if (date < candidate.cycle.endExclusive) entries.push(tx)
+      }
+      if (tx.tx_type !== 'expense' || tx.exclude_from_stats || date > now || date < from) continue
+      if (mismatch) { skipped++; continue }
+      const i = (date.getFullYear() - from.getFullYear()) * 12 + date.getMonth() - from.getMonth()
+      if (!months[i]) continue
+      months[i].amount += tx.amount
+      months[i].items.push(tx)
+      if (date.getFullYear() === now.getFullYear() && feeCategories.has(tx.category_name?.trim() || '')) fees.push(tx)
+    }
+    const statement = reason ? null : candidate
+    const limit = account.credit_limit
+    return {
+      account, currency, debt, credit, months, statement, entries, fees, reason, skipped,
+      usage: limit && limit > 0 ? debt / limit * 100 : null,
+      due: statement ? round(statement.statementDue) : null,
+      days: statement?.cycle.daysUntilDue ?? null,
+    }
+  })
+}
+
+export type AnalyzedCard = ReturnType<typeof analyzeCards>[number]
+
+export function summarize(cards: AnalyzedCard[]) {
+  const billed = cards.filter(card => card.due !== null)
+  const scheduled = billed.filter(card => card.days !== null && card.due! > 0)
+    .sort((a, b) => a.days! - b.days!)
+  const dueWithin = (days: number) => round(scheduled.reduce((n, card) =>
+    n + (card.days! <= days ? card.due! : 0), 0))
+  return {
+    debt: round(cards.reduce((n, card) => n + card.debt, 0)),
+    due: billed.length ? round(billed.reduce((n, card) => n + card.due!, 0)) : null,
+    week: dueWithin(7), month: dueWithin(30), scheduled,
+    missing: cards.length - billed.length,
+    undated: billed.filter(card => card.days === null && card.due! > 0).length,
+  }
+}
