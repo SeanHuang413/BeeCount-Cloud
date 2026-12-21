@@ -1,4 +1,4 @@
-"""Build the complete, editable pastel category illustration family (stdlib only).
+"""Build the complete, editable category illustration family (stdlib only).
 
 Original geometry; the approved imagegen sheet is the visual reference, not a
 runtime dependency. Run from any directory; missing catalog IDs fail the build.
@@ -7,14 +7,25 @@ runtime dependency. Run from any directory; missing catalog IDs fail the build.
 import html
 import json
 import re
+import xml.etree.ElementTree as ET
 from pathlib import Path
+
+from category_icon_brands import merchant_art
+from category_icon_additions import additions_art
+from category_icon_finance_transport import finance_transport_art
+from category_icon_family_digital import family_digital_art
+from category_icon_extended import extended_art
+from category_icon_everyday import everyday_art
+from category_icon_home_health import home_health_art
 
 ROOT = Path(__file__).resolve().parents[1]
 FEATURE = ROOT / 'frontend/packages/web-features/src/features/sean_category-icons'
 DEST = FEATURE / 'assets/pastel-vector-v2'
 REVIEW = ROOT / 'output/category-icons/pastel-vector-v2'
-C = dict(ink='#40566F', blue='#A9D3F5', mint='#AFE3D1', yellow='#F8D889',
-         peach='#F5C0A6', coral='#F3A29C', purple='#C9BCEB', paper='#F2F7FC', green='#8CC8AC')
+# Vivid warm yellow, orange and mint palette approved in the category overview.
+# Keep the existing geometry, IDs, labels and theme-driven kind badges intact.
+C = dict(ink='#40566F', blue='#64B9EB', mint='#63D6AF', yellow='#FFC943',
+         peach='#FFAD73', coral='#FF7059', purple='#B191E3', paper='#FFF8E9', green='#29B78B')
 
 
 def path(d, color='none', **attrs):
@@ -195,7 +206,12 @@ ICONS = {
     'salary': envelope() + group(coin(), 'translate(9 -9) scale(.7)'), 'envelope': envelope(),
     'property': group(building(), 'translate(-5 7) scale(.85)') + group(building(), 'translate(26 0) scale(.65)'),
     'electricity': path('M35 5 13 35h17l-3 24 25-34H35Z', 'yellow'),
-    'gas': path('M32 6Q34 19 45 25 63 41 45 54 14 68 11 42q-1-13 12-23 0 14 7 14 9-11 2-27Z', 'peach') + path('M33 32q-17 20 0 24 19-5 0-24Z', 'yellow'),
+    # A blue gas flame on a burner distinguishes natural gas from a generic fire.
+    'gas': el('ellipse', cx=32, cy=53, rx=22, ry=6, fill='#647C91')
+           + el('ellipse', cx=32, cy=51, rx=17, ry=4, fill='#BDEAFB')
+           + path('M32 5C34 17 43 19 47 30c6 14-3 22-15 22S11 43 16 31c2-5 5-9 9-13-1 9 2 12 5 10C35 24 36 17 32 5Z', '#258FDA')
+           + path('M32 22c0 9-9 13-9 20a9 9 0 0 0 18 0c0-6-5-11-9-20Z', '#6FD7F7')
+           + path('M32 35c-1 5-5 7-5 11a5 5 0 0 0 10 0c0-4-3-7-5-11Z', '#E5FAFF'),
     'moving': truck() + group(box(), 'translate(5 8) scale(.45)'), 'renovation': brush(),
     'furniture': rect(15, 16, 34, 29, 'purple', 6) + rect(23, 23, 16, 13, 'yellow') + rect(8, 32, 48, 20, 'purple', 5) + path('M16 53v5M48 53v5M18 33v11h28V33'),
     'deposit': rect(10, 12, 42, 42, 'peach', 6) + rect(17, 19, 28, 28, 'paper') + circle(31, 33, 8, 'purple') + path('M31 25v16M23 33h16'),
@@ -266,8 +282,8 @@ ICONS = {
 
 # Original illustrated supermarket subjects, shared by bundled and upload PNGs.
 ICONS.update({
-    'merchant-xiaoxiang': '<path d="M13 23h38l4 33H9Z" fill="#AFE3D1"/><path d="M23 24v-8a9 9 0 0 1 18 0v8" fill="none"/><ellipse cx="22" cy="37" rx="7" ry="9" fill="#A9D3F5"/><ellipse cx="42" cy="37" rx="7" ry="9" fill="#A9D3F5"/><path d="M22 36q0-13 10-13t10 13v8q0 6-8 6h-4q-8 0-8-6Z" fill="#A9D3F5"/><path d="M30 40v6q0 6 7 4l3-3" fill="none"/><circle cx="27" cy="35" r="1" fill="#40566F" stroke="none"/><circle cx="37" cy="35" r="1" fill="#40566F" stroke="none"/><path d="m46 15 9 3-3 9-9-3Z" fill="#F8D889"/>',
-    'merchant-dingdong': '<path d="m17 35 7-23 8 3-5 22Z" fill="#F5C0A6"/><path d="m25 12-3-5m5 6 3-5" fill="none" stroke="#8CC8AC"/><circle cx="43" cy="24" r="12" fill="#AFE3D1"/><path d="M37 22q6-7 12 0M36 29q7-7 14 0" fill="none" stroke="#8CC8AC" stroke-width="1.6"/><path d="M8 32h48l-6 23H14Z" fill="#AFE3D1"/><path d="M17 32q15-26 30 0" fill="none"/><path d="M20 39v9m12-9v9m12-9v9" fill="none"/><circle cx="49" cy="46" r="10" fill="#F2F7FC"/><path d="M45 46v-3q0-5 4-5t4 5v3l2 3H43Z" fill="#F3A29C"/><path d="M47 52h4m-2-16v2" fill="none" stroke-width="1.5"/>',
+    'merchant-xiaoxiang': '<path d="M13 23h38l4 33H9Z" fill="#63D6AF"/><path d="M23 24v-8a9 9 0 0 1 18 0v8" fill="none"/><ellipse cx="22" cy="37" rx="7" ry="9" fill="#64B9EB"/><ellipse cx="42" cy="37" rx="7" ry="9" fill="#64B9EB"/><path d="M22 36q0-13 10-13t10 13v8q0 6-8 6h-4q-8 0-8-6Z" fill="#64B9EB"/><path d="M30 40v6q0 6 7 4l3-3" fill="none"/><circle cx="27" cy="35" r="1" fill="#40566F" stroke="none"/><circle cx="37" cy="35" r="1" fill="#40566F" stroke="none"/><path d="m46 15 9 3-3 9-9-3Z" fill="#FFC943"/>',
+    'merchant-dingdong': '<path d="m17 35 7-23 8 3-5 22Z" fill="#FFAD73"/><path d="m25 12-3-5m5 6 3-5" fill="none" stroke="#29B78B"/><circle cx="43" cy="24" r="12" fill="#63D6AF"/><path d="M37 22q6-7 12 0M36 29q7-7 14 0" fill="none" stroke="#29B78B" stroke-width="1.6"/><path d="M8 32h48l-6 23H14Z" fill="#63D6AF"/><path d="M17 32q15-26 30 0" fill="none"/><path d="M20 39v9m12-9v9m12-9v9" fill="none"/><circle cx="49" cy="46" r="10" fill="#FFF8E9"/><path d="M45 46v-3q0-5 4-5t4 5v3l2 3H43Z" fill="#FF7059"/><path d="M47 52h4m-2-16v2" fill="none" stroke-width="1.5"/>',
 })
 
 # Independent merchant recognition marks, not official logos. Keep text to one
@@ -304,9 +320,60 @@ def merchant(index, mark, color):
 for i, (name, mark, color) in enumerate(MERCHANTS):
     ICONS['merchant-' + name] = merchant(i, mark, color)
 
+# Brand recognition motifs share the illustrated family, without app artwork,
+# seasonal campaigns or a collection of unrelated square logo screenshots.
+ICONS.update(merchant_art())
+ICONS.update(additions_art())
+ICONS.update(finance_transport_art())
+ICONS.update(family_digital_art())
+ICONS.update(home_health_art())
+ICONS.update(everyday_art())
+ICONS.update(extended_art(ICONS))
+
+
+def tint(color, amount):
+    """Blend toward white (positive) or black (negative) for soft volume."""
+    channels = [int(color[i:i + 2], 16) for i in (1, 3, 5)]
+    target = 255 if amount >= 0 else 0
+    return '#' + ''.join(f'{round(n + (target - n) * abs(amount)):02X}' for n in channels)
+
 
 def svg(body):
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 64 64"><g stroke="' + C['ink'] + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + body + '</g></svg>\n'
+    # Native vectors keep the full family editable and consistent at small sizes.
+    # The names and geometry remain independent of the shared rendering style.
+    artwork = ET.fromstring('<g>' + body + '</g>')
+    colors = {color: name for name, color in C.items()}
+    for node in artwork.iter():
+        color = node.get('fill', '')
+        if re.fullmatch(r'#[0-9A-Fa-f]{6}', color) and color not in colors:
+            colors[color] = color[1:]
+    definitions = []
+    for color, name in colors.items():
+        definitions.append(
+            f'<linearGradient id="paint-{name}" x1="0" y1="0" x2=".75" y2="1">'
+            f'<stop stop-color="{tint(color, .38)}"/>'
+            f'<stop offset=".48" stop-color="{color}"/>'
+            f'<stop offset="1" stop-color="{tint(color, -.18)}"/></linearGradient>'
+        )
+    definitions.append('<linearGradient id="tile-bg" x2="1" y2="1"><stop stop-color="#FFFBF1"/><stop offset="1" stop-color="#FFF0CA"/></linearGradient>')
+    definitions.append('<filter id="soft-depth" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy=".65" stdDeviation=".55" flood-color="#895C28" flood-opacity=".16"/></filter>')
+    for node in artwork.iter():
+        fill = node.get('fill')
+        if fill in colors and node.tag != 'text':
+            node.set('fill', f'url(#paint-{colors[fill]})')
+            if node.get('stroke') != 'none':
+                node.set('stroke', '#B6A18C' if fill == C['paper'] else tint(fill, -.20))
+                node.set('stroke-width', '.8')
+        elif fill == 'none' and node.get('stroke', C['ink']) == C['ink']:
+            node.set('stroke', '#766C68')
+            node.set('stroke-width', str(min(float(node.get('stroke-width', '1.7')), 1.7)))
+    styled = ET.tostring(artwork, encoding='unicode')
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 64 64">'
+            '<defs>' + ''.join(definitions) + '</defs>'
+            '<rect x=".5" y=".5" width="63" height="63" rx="12" fill="url(#tile-bg)"/>'
+            '<g transform="translate(3 2) scale(.89)" filter="url(#soft-depth)" fill="none" '
+            'stroke="#766C68" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'
+            + styled + '</g></svg>\n')
 
 
 def main():
@@ -318,7 +385,7 @@ def main():
     for key, _ in entries:
         (DEST / f'{key}.svg').write_text(svg(ICONS[key]), encoding='utf-8')
     cards = ''.join(f'<article><img src="../../../frontend/packages/web-features/src/features/sean_category-icons/assets/pastel-vector-v2/{key}.svg"><p>{html.escape(label)}</p><small>{key}</small><div class="sizes"><img width="42" height="42" src="../../../frontend/packages/web-features/src/features/sean_category-icons/assets/pastel-vector-v2/{key}.svg"><img width="32" height="32" src="../../../frontend/packages/web-features/src/features/sean_category-icons/assets/pastel-vector-v2/{key}.svg"></div></article>' for key, label in entries)
-    review = '<!doctype html><html lang="zh-CN"><meta charset="UTF-8"><title>柔彩分类图标 · 130 项</title><style>body{margin:0;padding:32px;background:#f5f7fa;color:#40566f;font-family:"Microsoft YaHei",sans-serif}h1{font-size:24px;margin:0 0 8px}header{margin-bottom:24px}main{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:12px}article{background:white;border-radius:16px;padding:14px 4px;text-align:center}article>img{width:88px;height:88px}p{margin:8px 0 4px;font-size:13px}small{font-size:9px;color:#7a8795}.sizes{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px}@media(max-width:900px){main{grid-template-columns:repeat(5,minmax(0,1fr))}}@media(prefers-color-scheme:dark){body{background:#172230;color:#ecf1f8}article{background:#263447}}</style><header><h1>柔彩分类图标</h1><p>130 项 · 原尺寸预览 / 42px / 32px · 商家为自制识别图形</p></header><main>' + cards + '</main></html>'
+    review = '<!doctype html><html lang="zh-CN"><meta charset="UTF-8"><title>鲜彩分类图标 · 130 项</title><style>body{margin:0;padding:32px;background:#f5f7fa;color:#40566f;font-family:"Microsoft YaHei",sans-serif}h1{font-size:24px;margin:0 0 8px}header{margin-bottom:24px}main{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:12px}article{background:white;border-radius:16px;padding:14px 4px;text-align:center}article>img{width:88px;height:88px}p{margin:8px 0 4px;font-size:13px}small{font-size:9px;color:#7a8795}.sizes{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px}@media(max-width:900px){main{grid-template-columns:repeat(5,minmax(0,1fr))}}@media(prefers-color-scheme:dark){body{background:#172230;color:#ecf1f8}article{background:#263447}}</style><header><h1>鲜彩分类图标</h1><p>130 项 · 原尺寸预览 / 42px / 32px · 商家为自制识别图形</p></header><main>' + cards + '</main></html>'
     review = review.replace('130 项', f'{len(entries)} 项')
     (REVIEW / 'index.html').write_text(review, encoding='utf-8')
     (REVIEW / 'manifest.json').write_text(json.dumps({'version': 'pastel-vector-v2', 'source': 'Original SVG geometry; approved imagegen style reference', 'palette': C, 'icons': [{'id': key, 'label': label} for key, label in entries]}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')

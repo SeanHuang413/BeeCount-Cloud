@@ -30,6 +30,7 @@ import { useLedgers } from '../../context/LedgersContext'
 import { usePageCache } from '../../context/PageDataCacheContext'
 import { useSyncRefresh } from '../../context/SyncSocketContext'
 import { localizeError } from '../../i18n/errors'
+import { CategoryBulkIconAction } from './sean_category-icons/CategoryBulkIconAction'
 
 /**
  * 分类管理页 —— 分类列表 + CRUD + 自定义图标的 preview URL 解析(拿
@@ -178,6 +179,7 @@ export function CategoriesPage() {
   return (
     <>
       <CategoriesPanel
+        headerActions={<CategoryBulkIconAction onUpdated={refresh} />}
         form={form}
         rows={rows}
         iconPreviewUrlByFileId={iconPreviewByFileId}

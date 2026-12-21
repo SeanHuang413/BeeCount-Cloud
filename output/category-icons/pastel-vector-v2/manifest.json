@@ -3,16 +3,120 @@
   "source": "Original SVG geometry; approved imagegen style reference",
   "palette": {
     "ink": "#40566F",
-    "blue": "#A9D3F5",
-    "mint": "#AFE3D1",
-    "yellow": "#F8D889",
-    "peach": "#F5C0A6",
-    "coral": "#F3A29C",
-    "purple": "#C9BCEB",
-    "paper": "#F2F7FC",
-    "green": "#8CC8AC"
+    "blue": "#64B9EB",
+    "mint": "#63D6AF",
+    "yellow": "#FFC943",
+    "peach": "#FFAD73",
+    "coral": "#FF7059",
+    "purple": "#B191E3",
+    "paper": "#FFF8E9",
+    "green": "#29B78B"
   },
   "icons": [
+    {
+      "id": "wechat-red-envelope",
+      "label": "微信红包"
+    },
+    {
+      "id": "alipay-red-envelope",
+      "label": "支付宝红包"
+    },
+    {
+      "id": "person-transfer",
+      "label": "转账"
+    },
+    {
+      "id": "fuel-card",
+      "label": "加油卡"
+    },
+    {
+      "id": "investment-expense",
+      "label": "理财支出"
+    },
+    {
+      "id": "gold-expense",
+      "label": "黄金支出"
+    },
+    {
+      "id": "general-expense",
+      "label": "综合支出"
+    },
+    {
+      "id": "merchant-meituan",
+      "label": "美团"
+    },
+    {
+      "id": "send-parcel",
+      "label": "寄快递"
+    },
+    {
+      "id": "courier-kye",
+      "label": "跨越快递"
+    },
+    {
+      "id": "courier-jd",
+      "label": "京东快递"
+    },
+    {
+      "id": "courier-sf",
+      "label": "顺丰快递"
+    },
+    {
+      "id": "hometown-construction",
+      "label": "老家建房"
+    },
+    {
+      "id": "charity-care",
+      "label": "爱心公益"
+    },
+    {
+      "id": "car-detailing",
+      "label": "汽车美容"
+    },
+    {
+      "id": "proxy-shopping",
+      "label": "代购"
+    },
+    {
+      "id": "immigration-subsidy",
+      "label": "移民补贴"
+    },
+    {
+      "id": "kye-reimbursement",
+      "label": "跨越报销"
+    },
+    {
+      "id": "borrowing",
+      "label": "借贷款"
+    },
+    {
+      "id": "personal-borrowing",
+      "label": "个人借款"
+    },
+    {
+      "id": "rong-e-loan",
+      "label": "融e贷"
+    },
+    {
+      "id": "bank-loan",
+      "label": "银行贷款"
+    },
+    {
+      "id": "investment-income",
+      "label": "投资收入"
+    },
+    {
+      "id": "gold-redemption",
+      "label": "积存金赎回"
+    },
+    {
+      "id": "refund-income",
+      "label": "退款"
+    },
+    {
+      "id": "credit-card-discount",
+      "label": "信用卡立减金"
+    },
     {
       "id": "merchant-xiaoxiang",
       "label": "小象超市"
@@ -576,6 +680,850 @@
     {
       "id": "merchant-meiyijia",
       "label": "美宜佳"
+    },
+    {
+      "id": "car-insurance",
+      "label": "车险"
+    },
+    {
+      "id": "shenzhen-water",
+      "label": "深圳水务"
+    },
+    {
+      "id": "telecom-phone-bill",
+      "label": "电信话费"
+    },
+    {
+      "id": "mobile-phone-bill",
+      "label": "移动话费"
+    },
+    {
+      "id": "parents-support",
+      "label": "孝敬父母"
+    },
+    {
+      "id": "elders-support",
+      "label": "孝敬长辈"
+    },
+    {
+      "id": "birthday-gift",
+      "label": "生日礼"
+    },
+    {
+      "id": "child-pocket-money",
+      "label": "小朋友零花钱"
+    },
+    {
+      "id": "computer",
+      "label": "电脑"
+    },
+    {
+      "id": "computer-accessories",
+      "label": "电脑配件"
+    },
+    {
+      "id": "mobile-phone",
+      "label": "手机"
+    },
+    {
+      "id": "mobile-accessories",
+      "label": "手机配件"
+    },
+    {
+      "id": "car-inspection",
+      "label": "汽车年检"
+    },
+    {
+      "id": "traffic-fine",
+      "label": "车辆违章"
+    },
+    {
+      "id": "home-repair",
+      "label": "家庭维修"
+    },
+    {
+      "id": "health-check",
+      "label": "健康体检"
+    },
+    {
+      "id": "dental-care",
+      "label": "牙科"
+    },
+    {
+      "id": "gift-money",
+      "label": "人情礼金"
+    },
+    {
+      "id": "baby-gift",
+      "label": "满月礼"
+    },
+    {
+      "id": "hospital-registration",
+      "label": "医院挂号"
+    },
+    {
+      "id": "medicine",
+      "label": "买药"
+    },
+    {
+      "id": "eyeglasses",
+      "label": "眼镜配镜"
+    },
+    {
+      "id": "tuition",
+      "label": "学费"
+    },
+    {
+      "id": "hobby-class",
+      "label": "兴趣班"
+    },
+    {
+      "id": "passport-visa",
+      "label": "护照签证"
+    },
+    {
+      "id": "checked-baggage",
+      "label": "行李托运"
+    },
+    {
+      "id": "household-essentials",
+      "label": "日用百货"
+    },
+    {
+      "id": "kitchen-supplies",
+      "label": "厨房用品"
+    },
+    {
+      "id": "cleaning-supplies",
+      "label": "清洁用品"
+    },
+    {
+      "id": "tissues-wipes",
+      "label": "纸巾湿巾"
+    },
+    {
+      "id": "laundry-care",
+      "label": "洗衣护理"
+    },
+    {
+      "id": "bedding",
+      "label": "床上用品"
+    },
+    {
+      "id": "home-storage",
+      "label": "家居收纳"
+    },
+    {
+      "id": "plants-flowers",
+      "label": "绿植鲜花"
+    },
+    {
+      "id": "drinking-water",
+      "label": "饮用水"
+    },
+    {
+      "id": "home-decor",
+      "label": "家居装饰"
+    },
+    {
+      "id": "bath-care",
+      "label": "洗浴用品"
+    },
+    {
+      "id": "umbrella",
+      "label": "雨具"
+    },
+    {
+      "id": "bread",
+      "label": "面包烘焙"
+    },
+    {
+      "id": "battery",
+      "label": "电池"
+    },
+    {
+      "id": "house-gift",
+      "label": "乔迁礼"
+    },
+    {
+      "id": "visit-gift",
+      "label": "探病慰问"
+    },
+    {
+      "id": "tea-gift",
+      "label": "茶叶礼盒"
+    },
+    {
+      "id": "toast",
+      "label": "请客吃饭"
+    },
+    {
+      "id": "stock-trade",
+      "label": "股票交易"
+    },
+    {
+      "id": "fund-plan",
+      "label": "基金定投"
+    },
+    {
+      "id": "bond",
+      "label": "债券"
+    },
+    {
+      "id": "fund-portfolio",
+      "label": "基金持仓"
+    },
+    {
+      "id": "card-annual",
+      "label": "信用卡年费"
+    },
+    {
+      "id": "card-install",
+      "label": "信用卡分期"
+    },
+    {
+      "id": "card-points",
+      "label": "信用卡积分"
+    },
+    {
+      "id": "card-bill",
+      "label": "信用卡账单"
+    },
+    {
+      "id": "bank-wire",
+      "label": "跨行转账"
+    },
+    {
+      "id": "wallet-topup",
+      "label": "钱包充值"
+    },
+    {
+      "id": "atm-out",
+      "label": "现金取款"
+    },
+    {
+      "id": "wire-fee",
+      "label": "转账手续费"
+    },
+    {
+      "id": "supper",
+      "label": "宵夜"
+    },
+    {
+      "id": "high-tea",
+      "label": "下午茶"
+    },
+    {
+      "id": "hot-pot",
+      "label": "火锅"
+    },
+    {
+      "id": "barbecue",
+      "label": "烧烤"
+    },
+    {
+      "id": "fast-food",
+      "label": "快餐"
+    },
+    {
+      "id": "cake",
+      "label": "蛋糕"
+    },
+    {
+      "id": "fresh-food",
+      "label": "生鲜"
+    },
+    {
+      "id": "seafood",
+      "label": "水产"
+    },
+    {
+      "id": "rent-paid",
+      "label": "房租支出"
+    },
+    {
+      "id": "property-fix",
+      "label": "物业维修"
+    },
+    {
+      "id": "waste",
+      "label": "垃圾处理费"
+    },
+    {
+      "id": "locksmith",
+      "label": "开锁换锁"
+    },
+    {
+      "id": "tools",
+      "label": "五金工具"
+    },
+    {
+      "id": "appliance-wash",
+      "label": "家电清洗"
+    },
+    {
+      "id": "lucky-money",
+      "label": "压岁钱"
+    },
+    {
+      "id": "new-year",
+      "label": "春节拜年"
+    },
+    {
+      "id": "mid-autumn",
+      "label": "中秋送礼"
+    },
+    {
+      "id": "wedding-cash",
+      "label": "婚礼红包"
+    },
+    {
+      "id": "condolence",
+      "label": "白事帛金"
+    },
+    {
+      "id": "graduation",
+      "label": "升学礼"
+    },
+    {
+      "id": "friend-birthday",
+      "label": "朋友生日"
+    },
+    {
+      "id": "return-gift",
+      "label": "回礼"
+    },
+    {
+      "id": "wife-pocket",
+      "label": "老婆零花钱"
+    },
+    {
+      "id": "husband-pocket",
+      "label": "老公零花钱"
+    },
+    {
+      "id": "family-cash",
+      "label": "家庭备用金"
+    },
+    {
+      "id": "parents-health",
+      "label": "父母医疗"
+    },
+    {
+      "id": "child-living",
+      "label": "孩子生活费"
+    },
+    {
+      "id": "formula",
+      "label": "奶粉"
+    },
+    {
+      "id": "diapers",
+      "label": "纸尿裤"
+    },
+    {
+      "id": "toys",
+      "label": "儿童玩具"
+    },
+    {
+      "id": "kindergarten",
+      "label": "幼儿园"
+    },
+    {
+      "id": "daycare",
+      "label": "托管费"
+    },
+    {
+      "id": "uniform",
+      "label": "校服"
+    },
+    {
+      "id": "vaccine",
+      "label": "疫苗"
+    },
+    {
+      "id": "child-insurance",
+      "label": "儿童保险"
+    },
+    {
+      "id": "car-wash",
+      "label": "洗车"
+    },
+    {
+      "id": "tires",
+      "label": "轮胎更换"
+    },
+    {
+      "id": "auto-parts",
+      "label": "汽车配件"
+    },
+    {
+      "id": "driving-license",
+      "label": "驾驶证"
+    },
+    {
+      "id": "road-rescue",
+      "label": "道路救援"
+    },
+    {
+      "id": "charger",
+      "label": "充电桩"
+    },
+    {
+      "id": "parking-pass",
+      "label": "停车月卡"
+    },
+    {
+      "id": "inpatient",
+      "label": "住院费"
+    },
+    {
+      "id": "exam-fee",
+      "label": "检查费"
+    },
+    {
+      "id": "tcm",
+      "label": "中医调理"
+    },
+    {
+      "id": "supplements",
+      "label": "保健品"
+    },
+    {
+      "id": "medical-insurance",
+      "label": "医保缴费"
+    },
+    {
+      "id": "social-insurance",
+      "label": "社保缴费"
+    },
+    {
+      "id": "game-credit",
+      "label": "游戏充值"
+    },
+    {
+      "id": "cinema",
+      "label": "电影院"
+    },
+    {
+      "id": "karaoke",
+      "label": "KTV"
+    },
+    {
+      "id": "mahjong",
+      "label": "麻将棋牌"
+    },
+    {
+      "id": "fishing",
+      "label": "钓鱼"
+    },
+    {
+      "id": "camping",
+      "label": "露营"
+    },
+    {
+      "id": "scenic-ticket",
+      "label": "景区门票"
+    },
+    {
+      "id": "massage",
+      "label": "按摩足浴"
+    },
+    {
+      "id": "demand-deposit",
+      "label": "活期存款"
+    },
+    {
+      "id": "term-deposit",
+      "label": "定期存款"
+    },
+    {
+      "id": "large-cd",
+      "label": "大额存单"
+    },
+    {
+      "id": "structured-deposit",
+      "label": "结构性存款"
+    },
+    {
+      "id": "fund-buy",
+      "label": "基金申购"
+    },
+    {
+      "id": "fund-redeem",
+      "label": "基金赎回"
+    },
+    {
+      "id": "money-fund",
+      "label": "货币基金"
+    },
+    {
+      "id": "etf",
+      "label": "ETF"
+    },
+    {
+      "id": "fund-dividend",
+      "label": "基金分红"
+    },
+    {
+      "id": "stock-buy",
+      "label": "股票买入"
+    },
+    {
+      "id": "stock-sell",
+      "label": "股票卖出"
+    },
+    {
+      "id": "stock-dividend",
+      "label": "股票分红"
+    },
+    {
+      "id": "broker-fee",
+      "label": "证券手续费"
+    },
+    {
+      "id": "stamp-duty",
+      "label": "印花税"
+    },
+    {
+      "id": "bullion",
+      "label": "实物黄金"
+    },
+    {
+      "id": "gold-sell",
+      "label": "黄金卖出"
+    },
+    {
+      "id": "gold-plan",
+      "label": "积存金"
+    },
+    {
+      "id": "bank-product",
+      "label": "银行理财"
+    },
+    {
+      "id": "product-due",
+      "label": "理财到期"
+    },
+    {
+      "id": "product-redeem",
+      "label": "理财赎回"
+    },
+    {
+      "id": "reverse-repo",
+      "label": "逆回购"
+    },
+    {
+      "id": "realized",
+      "label": "已实现收益"
+    },
+    {
+      "id": "invest-loss",
+      "label": "投资亏损"
+    },
+    {
+      "id": "unrealized",
+      "label": "浮动盈亏"
+    },
+    {
+      "id": "interest-paid",
+      "label": "利息到账"
+    },
+    {
+      "id": "retirement",
+      "label": "养老储蓄"
+    },
+    {
+      "id": "education-fund",
+      "label": "教育基金"
+    },
+    {
+      "id": "emergency",
+      "label": "应急储备金"
+    },
+    {
+      "id": "family-deposit",
+      "label": "家庭存款"
+    },
+    {
+      "id": "card-spend",
+      "label": "信用卡消费"
+    },
+    {
+      "id": "card-pay",
+      "label": "信用卡还款"
+    },
+    {
+      "id": "card-auto",
+      "label": "信用卡自动还款"
+    },
+    {
+      "id": "card-early",
+      "label": "信用卡提前还款"
+    },
+    {
+      "id": "card-min",
+      "label": "信用卡最低还款"
+    },
+    {
+      "id": "card-fee",
+      "label": "信用卡分期手续费"
+    },
+    {
+      "id": "card-interest",
+      "label": "信用卡利息"
+    },
+    {
+      "id": "card-late",
+      "label": "信用卡逾期费用"
+    },
+    {
+      "id": "card-refund",
+      "label": "信用卡退款"
+    },
+    {
+      "id": "card-cashback",
+      "label": "信用卡返现"
+    },
+    {
+      "id": "card-credit",
+      "label": "信用卡刷卡金"
+    },
+    {
+      "id": "card-limit",
+      "label": "信用卡临时额度"
+    },
+    {
+      "id": "card-surplus",
+      "label": "信用卡溢缴款"
+    },
+    {
+      "id": "same-bank",
+      "label": "同行转账"
+    },
+    {
+      "id": "bank-in",
+      "label": "银行卡转入"
+    },
+    {
+      "id": "bank-out",
+      "label": "银行卡转出"
+    },
+    {
+      "id": "cash-in",
+      "label": "现金存入"
+    },
+    {
+      "id": "wechat-out",
+      "label": "微信提现"
+    },
+    {
+      "id": "wechat-fee",
+      "label": "微信提现手续费"
+    },
+    {
+      "id": "alipay-out",
+      "label": "支付宝提现"
+    },
+    {
+      "id": "yuebao-in",
+      "label": "余额宝转入"
+    },
+    {
+      "id": "yuebao-out",
+      "label": "余额宝转出"
+    },
+    {
+      "id": "couple-wire",
+      "label": "夫妻转账"
+    },
+    {
+      "id": "parent-wire",
+      "label": "转给父母"
+    },
+    {
+      "id": "child-wire",
+      "label": "转给孩子"
+    },
+    {
+      "id": "pool",
+      "label": "家庭资金归集"
+    },
+    {
+      "id": "lend",
+      "label": "借给他人"
+    },
+    {
+      "id": "borrow",
+      "label": "向他人借款"
+    },
+    {
+      "id": "collect-loan",
+      "label": "收回借款"
+    },
+    {
+      "id": "repay-loan",
+      "label": "归还借款"
+    },
+    {
+      "id": "advance",
+      "label": "垫付款"
+    },
+    {
+      "id": "advance-return",
+      "label": "收回垫付"
+    },
+    {
+      "id": "broker-in",
+      "label": "银证转账"
+    },
+    {
+      "id": "broker-out",
+      "label": "证券转银行"
+    },
+    {
+      "id": "to-term",
+      "label": "活期转定期"
+    },
+    {
+      "id": "to-demand",
+      "label": "定期转活期"
+    },
+    {
+      "id": "split-in",
+      "label": "AA收款"
+    },
+    {
+      "id": "split-out",
+      "label": "AA付款"
+    },
+    {
+      "id": "deposit-back",
+      "label": "押金退回"
+    },
+    {
+      "id": "security-money",
+      "label": "保证金"
+    },
+    {
+      "id": "pass-through",
+      "label": "代收代付"
+    },
+    {
+      "id": "income-tax",
+      "label": "个人所得税"
+    },
+    {
+      "id": "deed-tax",
+      "label": "契税"
+    },
+    {
+      "id": "vehicle-tax",
+      "label": "车辆购置税"
+    },
+    {
+      "id": "housing-fund",
+      "label": "公积金"
+    },
+    {
+      "id": "ai-member",
+      "label": "AI会员"
+    },
+    {
+      "id": "cloud-server",
+      "label": "云服务器"
+    },
+    {
+      "id": "domain-renew",
+      "label": "域名续费"
+    },
+    {
+      "id": "cloud-storage",
+      "label": "云存储"
+    },
+    {
+      "id": "software",
+      "label": "软件购买"
+    },
+    {
+      "id": "coupon",
+      "label": "优惠券"
+    },
+    {
+      "id": "shopping-rebate",
+      "label": "购物返现"
+    },
+    {
+      "id": "redeem-points",
+      "label": "积分抵扣"
+    },
+    {
+      "id": "platform-subsidy",
+      "label": "平台补贴"
+    },
+    {
+      "id": "bad-debt",
+      "label": "坏账损失"
+    },
+    {
+      "id": "lost-money",
+      "label": "遗失金额"
+    },
+    {
+      "id": "compensation-paid",
+      "label": "赔偿支出"
+    },
+    {
+      "id": "base-pay",
+      "label": "基本工资"
+    },
+    {
+      "id": "overtime",
+      "label": "加班费"
+    },
+    {
+      "id": "annual-bonus",
+      "label": "年终奖"
+    },
+    {
+      "id": "attendance",
+      "label": "全勤奖"
+    },
+    {
+      "id": "meal-allowance",
+      "label": "餐补"
+    },
+    {
+      "id": "commute-allowance",
+      "label": "交通补贴"
+    },
+    {
+      "id": "windfall",
+      "label": "意外收入"
+    },
+    {
+      "id": "compensation",
+      "label": "赔偿收入"
+    },
+    {
+      "id": "house-goal",
+      "label": "买房基金"
+    },
+    {
+      "id": "car-goal",
+      "label": "买车基金"
+    },
+    {
+      "id": "trip-goal",
+      "label": "旅游基金"
+    },
+    {
+      "id": "decor-goal",
+      "label": "装修基金"
+    },
+    {
+      "id": "dream-goal",
+      "label": "梦想基金"
     }
   ]
 }

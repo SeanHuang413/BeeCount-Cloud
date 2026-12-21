@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Button, useT } from '@beecount/ui'
+import { useT } from '@beecount/ui'
+import { presetGroups } from './presetGroups'
 import { filterCategoryIconPresets, type CategoryIconPreset, type PresetGroup } from './catalog'
 import { categoryPresetPalette, presetPreviewSource, type PresetPalette } from './presetColors'
 
-function PresetImage({ preset, palette }: { preset: CategoryIconPreset; palette?: PresetPalette }) {
+export function PresetImage({ preset, palette }: { preset: CategoryIconPreset; palette?: PresetPalette }) {
   const [preview, setPreview] = useState<{ key: string; src: string } | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
   const key = `${preset.id}:${palette?.outline || 'original'}:${palette?.fill || ''}:${palette?.badgeKind || ''}`
@@ -33,13 +34,7 @@ export function SeanCategoryPresetGrid({ query, kind, disabled, onSelect }: {
   const presets = filterCategoryIconPresets(query, group)
   return <div className="space-y-3">
     {palette ? <p className="text-xs" style={{ color: palette.outline }}>{t(`categories.presets.${kind}`)} · {kind === 'income' ? '＋' : kind === 'expense' ? '－' : '⇄'}</p> : null}
-    <div className="flex flex-wrap gap-2">
-      {(['all', 'ecommerce', 'supermarket', 'convenience'] as const).map(item => <Button key={item} size="sm" type="button"
-        variant={group === item ? 'default' : 'outline'} disabled={disabled || pendingId !== null}
-        aria-pressed={group === item} onClick={() => setGroup(item)}>
-        {t(`categories.presets.group.${item}`)} · {filterCategoryIconPresets('', item).length}
-      </Button>)}
-    </div>
+    <PresetGroupSelect value={group} onChange={setGroup} disabled={disabled || pendingId !== null} />
     <p className="text-xs text-muted-foreground">{t('categories.presets.hint')}</p>
     <p className="text-xs text-muted-foreground">{t('categories.presets.styleHint')}</p>
     {error ? <p role="alert" className="text-sm text-destructive">{t('categories.presets.error')}</p> : null}
@@ -59,4 +54,23 @@ export function SeanCategoryPresetGrid({ query, kind, disabled, onSelect }: {
       </button>)}
     </div>
   </div>
+}
+
+const groupCounts = presetGroups.map(group => ({ group, count: filterCategoryIconPresets('', group).length }))
+
+export function PresetGroupSelect({ value, onChange, disabled }: {
+  value: PresetGroup
+  onChange: (group: PresetGroup) => void
+  disabled?: boolean
+}) {
+  const t = useT()
+  return <label className="flex items-center gap-2 text-sm">
+    {t('categories.presets.group.label')}
+    <select className="h-9 min-w-0 flex-1 rounded-md border bg-background px-2" disabled={disabled}
+      value={value} onChange={event => onChange(event.target.value as PresetGroup)}>
+      {groupCounts.map(({ group, count }) => <option key={group} value={group}>
+        {t(`categories.presets.group.${group}`)} · {count}
+      </option>)}
+    </select>
+  </label>
 }

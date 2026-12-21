@@ -64,6 +64,10 @@ export { SeanCustomFeatureMenu } from './features/sean_navigation/SeanCustomFeat
 export { SeanTermDepositsPanel } from './features/sean_term-deposits/SeanTermDepositsPanel'
 
 export { SeanInvestmentPanel } from './features/sean_investment/SeanInvestmentPanel'
+export { SeanCategoryBulkIcons, type BulkIconControls } from './features/sean_category-icons/SeanCategoryBulkIcons'
+export * from './features/sean_category-icons/bulkIconUpdate'
+export { categoryPresetFile } from './features/sean_category-icons/presetFile'
+export { categoryPresetPalette } from './features/sean_category-icons/presetColors'
 
 export { TermTrends } from './features/sean_term-deposits/TermTrends'
 export { InvestmentHistory } from './features/sean_investment/InvestmentHistory'

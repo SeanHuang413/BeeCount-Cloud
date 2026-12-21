@@ -16,14 +16,45 @@ describe('category icon presets', () => {
     expect(filterCategoryIconPresets('i茅台').map(p => p.id)).toEqual(['liquor-trade'])
     expect(filterCategoryIconPresets('不存在的分类')).toEqual([])
   })
+  it('finds everyday, social and financial presets by common names', () => {
+    for (const [query, id] of [['洗发水', 'bath-care'], ['人情来往', 'tea-gift'], ['定期定额', 'fund-plan'], ['积分兑换', 'card-points'], ['银行汇款', 'bank-wire']]) {
+      expect(filterCategoryIconPresets(query).map(p => p.id)).toContain(id)
+    }
+  })
+  it('covers every preset and intersects topic filters with search', () => {
+    const topics = ["food","home","people","family","travel","health","fun","invest","card","transfer","income","brands","other"]
+    const grouped = new Set(topics.flatMap(group => filterCategoryIconPresets('', group)))
+    expect(CATEGORY_ICON_PRESETS.filter(item => !grouped.has(item)).map(item => item.id)).toEqual([])
+    expect(filterCategoryIconPresets('还信用卡', 'card').map(p => p.id)).toEqual(['card-pay'])
+    expect(filterCategoryIconPresets('还信用卡', 'food')).toEqual([])
+    expect(filterCategoryIconPresets('股票卖出', 'invest').map(p => p.id)).toEqual(['stock-sell'])
+    expect(filterCategoryIconPresets('AA', 'transfer').map(p => p.id)).toEqual(['split-in', 'split-out'])
+  })
   it('has distinct preset IDs and only packaged sources', () => {
-    expect(new Set(CATEGORY_ICON_PRESETS.map(p => p.id)).size).toBe(141)
+    expect(new Set(CATEGORY_ICON_PRESETS.map(p => p.id)).size).toBe(378)
     expect(CATEGORY_ICON_PRESETS.every(p => p.src && !p.src.startsWith('https://'))).toBe(true)
   })
   it('provides a dedicated account transfer preset alongside red-envelope transfers', () => {
     expect(filterCategoryIconPresets('账户转账').map(p => p.id)).toEqual(['account-transfer'])
     expect(filterCategoryIconPresets('资金调拨').map(p => p.id)).toEqual(['account-transfer'])
     expect(filterCategoryIconPresets('红包转账').map(p => p.id)).toContain('transfer')
+  })
+  it('finds the finance and transport requests while keeping existing IDs and labels', () => {
+    const names = { 'i茅台': 'liquor-trade', '飞天茅台': 'liquor-trade', '抖音电商': 'merchant-douyin-shop', '出租车': 'taxi', '地铁': 'metro', '高铁': 'rail', '飞机': 'flight', '微信红包': 'wechat-red-envelope', '支付宝红包': 'alipay-red-envelope', '转账给某某': 'person-transfer', '加油卡': 'fuel-card', '理财支出': 'investment-expense', '黄金支出': 'gold-expense', '综合支出': 'general-expense' }
+    for (const [name, id] of Object.entries(names)) expect(filterCategoryIconPresets(name).map(p => p.id)).toContain(id)
+    const labels = { 'liquor-trade': 'i茅台', 'merchant-douyin-shop': '抖音商城', taxi: '打车出租', metro: '幸福地铁', rail: '火车高铁', flight: '飞机机票', 'account-transfer': '账户转账', transfer: '红包转账' }
+    for (const [id, name] of Object.entries(labels)) expect(CATEGORY_ICON_PRESETS.find(p => p.id === id).label).toBe(name)
+  })
+  it('provides every requested expense and income name as a distinct packaged preset', () => {
+    const names = ['精品购物', '美团', '寄快递', '跨越快递', '京东快递', '顺丰快递', '老家建房', '爱心公益', '车辆管理', '汽车美容', '数码产品', '代购', '财富自由', '移民补贴', '幸福报销', '跨越报销', '借贷款', '个人借款', '融e贷', '银行贷款', '投资收入', '积存金赎回', '奇迹再现', '退款', '信用卡立减金']
+    const presets = names.map(name => {
+      const matches = filterCategoryIconPresets(name).filter(p => p.label === name)
+      expect(matches, name).toHaveLength(1)
+      return matches[0]
+    })
+    expect(new Set(presets.map(p => p.id)).size).toBe(25)
+    expect(CATEGORY_ICON_PRESETS.find(p => p.id === 'refund').label).toBe('退款退货')
+    expect(CATEGORY_ICON_PRESETS.find(p => p.id === 'loan').label).toBe('贷款月供')
   })
   it('packages the same shopping subjects that are available for independent upload', () => {
     expect(filterCategoryIconPresets('小象超市').map(p => p.id)).toEqual(['merchant-xiaoxiang'])
@@ -38,7 +69,7 @@ describe('category icon presets', () => {
     for (const [name, id] of Object.entries(expected)) {
       expect(filterCategoryIconPresets(name).map(p => p.id)).toEqual([id])
     }
-    expect(filterCategoryIconPresets('居家生活').map(p => p.id)).toEqual(['home-living', 'shoes', 'everyday-clothes', 'handbag'])
+    expect(filterCategoryIconPresets('居家生活').map(p => p.id)).toEqual(["home-living", "shoes", "everyday-clothes", "handbag", "household-essentials", "kitchen-supplies", "cleaning-supplies", "tissues-wipes", "laundry-care", "bedding", "home-storage", "plants-flowers", "drinking-water", "home-decor"])
     expect(filterCategoryIconPresets('人情来往').map(p => p.id)).toContain('wedding-banquet')
     expect(filterCategoryIconPresets('幸福报销').map(p => p.id)).toContain('other-reimbursement')
     expect(filterCategoryIconPresets('精品购物').map(p => p.id)).toContain('merchant-pinduoduo')

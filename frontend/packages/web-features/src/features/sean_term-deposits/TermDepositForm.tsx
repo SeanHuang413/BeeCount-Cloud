@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { termRequestId } from './termRequestId'
+import { useState } from 'react'
 import type { ReadLedger, SeanTermAccount, SeanTermDeposit, SeanTermDraft, SeanTermLabel, SeanTermRenewal } from '@beecount/api-client'
 import { Button, Input } from '@beecount/ui'
 import { financeMoney as money } from '../sean_finance/format'
@@ -15,7 +16,7 @@ export function TermDepositForm({ accounts, old, renew, busy, onSave, token, led
   accounts: SeanTermAccount[]; old?: SeanTermDeposit; renew?: boolean; busy: boolean
   onSave: (body: SeanTermDraft | SeanTermRenewal) => void
 }) {
-  const request = useRef(crypto.randomUUID())
+  const [requestId] = useState(termRequestId)
   const [label, setLabel] = useState(old?.label_id || '')
   const [bank, setBank] = useState(accounts.find(a => a.id === old?.account_id)?.bank_name || accounts[0]?.bank_name || '')
   const [account, setAccount] = useState(old?.account_id || accounts[0]?.id || '')
@@ -43,7 +44,7 @@ export function TermDepositForm({ accounts, old, renew, busy, onSave, token, led
 
   return <form className="space-y-4" onSubmit={event => {
     event.preventDefault(); if (invalid || busy) return
-    const shared = { request_id: request.current, title: title.trim(), annual_rate: rate, term_months: months,
+    const shared = { request_id: requestId, title: title.trim(), annual_rate: rate, term_months: months,
       start_date: start, maturity_date: end, interest_override: override === '' ? null : override, note, label_id: label || null }
     if (renew && old) onSave({ ...shared, ...posting.payload, revision: old.revision, actual_interest: interest, roll_interest: roll, top_up: topUp })
     else onSave({ ...shared, account_id: account, principal })

@@ -1,3 +1,4 @@
+import { termRequestId } from './termRequestId'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { closeSeanTermDeposit, createSeanTermDeposit, fetchSeanTermDeposits, fetchSeanTermEvents, renewSeanTermDeposit, updateSeanTermDeposit, type ReadLedger, type SeanTermClosure, type SeanTermData, type SeanTermDeposit, type SeanTermDraft, type SeanTermEvent, type SeanTermRenewal } from '@beecount/api-client'
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Input, Tabs, TabsList, TabsTrigger, TabsContent } from '@beecount/ui'
@@ -20,10 +21,10 @@ import { TermLabelDetails, TermLabelSummary, type LabelSelection } from './TermL
 type Modal = { kind: 'new' } | { kind: 'edit' | 'renew' | 'close'; row: SeanTermDeposit; action?: SeanTermClosure['action'] }
 
 function CloseForm({ row, action, busy, onSave, token, ledger }: { token: string; ledger: ReadLedger | null; row: SeanTermDeposit; action: SeanTermClosure['action']; busy: boolean; onSave: (body: SeanTermClosure) => void }) {
-  const request = useRef(crypto.randomUUID())
+  const [requestId] = useState(termRequestId)
   const [interest, setInterest] = useState(String(action === 'withdraw' ? row.expected_interest ?? 0 : 0)), [note, setNote] = useState('')
   const posting = useInterestPosting(token, ledger, row.currency, interest)
-  return <form className="space-y-4" onSubmit={e => { e.preventDefault(); if (busy || (action !== 'cancel' && !posting.valid)) return; onSave({ ...posting.payload, request_id: request.current, revision: row.revision, action, actual_interest: action === 'cancel' ? '0' : interest, note }) }}>
+  return <form className="space-y-4" onSubmit={e => { e.preventDefault(); if (busy || (action !== 'cancel' && !posting.valid)) return; onSave({ ...posting.payload, request_id: requestId, revision: row.revision, action, actual_interest: action === 'cancel' ? '0' : interest, note }) }}>
     <p className="text-sm">{row.title} · 本金 {money(row.principal, row.currency)}</p>
     <p className="text-sm text-muted-foreground">{action === 'cancel' ? '仅撤销错误登记，原账户余额不变，历史记录保留。' : '本金回到参考活期部分，不重复记收入或转账；实际到账利息默认自动生成收入并增加账户余额。'}</p>
     {action === 'withdraw' ? <p className="text-xs text-muted-foreground">已按预计利息预填，请核对银行实际到账金额。</p> : null}

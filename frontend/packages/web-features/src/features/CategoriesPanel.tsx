@@ -596,6 +596,8 @@ function IconPickerDialog({
 }
 
 type CategoriesPanelProps = {
+  /** Optional extension actions beside the create button. */
+  headerActions?: ReactNode
   form: CategoryForm
   rows: WorkspaceCategory[]
   iconPreviewUrlByFileId?: Record<string, string>
@@ -638,6 +640,7 @@ type CategoriesPanelProps = {
  * - 编辑模式打开**所有字段**(原版只允许改名)
  */
 export function CategoriesPanel({
+  headerActions,
   form,
   rows,
   iconPreviewUrlByFileId = {},
@@ -805,9 +808,10 @@ export function CategoriesPanel({
       {!dialogOnlyMode && (
         <>
           {/* 顶部操作条:右上角"新建分类"。即使 rows 为空也保留 */}
-          {onCreate && canManage ? (
-            <div className="mb-4 flex justify-end">
-              <Button onClick={startCreate}>{t('categories.button.create')}</Button>
+          {canManage && (onCreate || headerActions) ? (
+            <div className="mb-4 flex flex-wrap justify-end gap-2">
+              {headerActions}
+              {onCreate ? <Button onClick={startCreate}>{t('categories.button.create')}</Button> : null}
             </div>
           ) : null}
 
