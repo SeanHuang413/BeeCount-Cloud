@@ -1,5 +1,7 @@
 # BeeCount Cloud &nbsp; [English](./README.en.md)
 
+> **[Sean 版新增功能与使用指南](./docs/SEAN_FEATURES.md)** · 财务驾驶舱、多卡账单、报表分析、资产管理、财务工具、投资与定期管理。
+
 [![Docker Pulls](https://img.shields.io/docker/pulls/sunxiao0721/beecount-cloud)](https://hub.docker.com/r/sunxiao0721/beecount-cloud)
 [![License](https://img.shields.io/badge/license-BSL-blue)](./LICENSE)
 
