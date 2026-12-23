@@ -7,11 +7,11 @@ const zhCN = {
   'nav.seanTermDepositSummary': '定期汇总',
   'nav.seanTermDeposits': '存单列表',
 
-  'nav.group.seanReports': '报表分析',
+  'nav.group.seanAnalysis': '财务分析',
   'nav.group.seanAssets': '资产管理',
-  'nav.group.seanChecking': '财务工具',
 
   'nav.seanReimbursements': '报销待收清单',
+  'nav.seanFinanceOverview': '财务概览',
   'nav.seanDashboard': '财务驾驶舱',
   'nav.seanMonthlyReview': '月度复盘',
   'categories.presets.title': '扩展图标',
@@ -775,6 +775,8 @@ const zhCN = {
   'nav.seanReports': '我的报表',
   'nav.seanMonthlyComparison': '月度对比',
   'nav.seanCategoryTrends': '分类消费趋势',
+  'nav.seanBenefits': '保障与权益',
+  'nav.seanBudgetAnalysis': '预算分析中心',
   'nav.seanAssetTrends': '资产趋势',
   'nav.seanTermTrends': '定期趋势',
   'nav.seanInvestmentTrends': '投资趋势',

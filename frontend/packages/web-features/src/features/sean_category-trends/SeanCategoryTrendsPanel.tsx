@@ -1,3 +1,4 @@
+import { DashboardHelp } from '../sean_dashboard/Help'
 import { TrendHelp } from './TrendHelp'
 import { useEffect, useMemo, useState } from 'react'
 import type { WorkspaceCategory, WorkspaceTransaction } from '@beecount/api-client'
@@ -62,9 +63,8 @@ export function SeanCategoryTrendsPanel(props: Props) {
   </Card>
 
   return <div className="space-y-5">
-    <div className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-2xl font-bold tracking-tight">分类消费趋势</h1></div><Button variant="outline" onClick={onRefresh} disabled={loading}>{loading ? '正在加载…' : '刷新'}</Button></div>
-    <div className="space-y-1 text-xs leading-relaxed text-muted-foreground">
-      <div className="flex flex-wrap items-center justify-between gap-2"><span>读取 {new Date(now.getFullYear(), now.getMonth() - 12, 1).toLocaleDateString()} — {now.toLocaleDateString()} · {transactions.length.toLocaleString()} / {total.toLocaleString()} 笔 · 更新 {now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span><TrendHelp label="统计口径说明" text={`仅分析当前账本计入统计的支出，排除收入、转账和未来交易。金额统一为 ${currency}，外币使用保存的本位币快照。一级分类包含自身及直属子分类；父子关系未确认的分类单独显示。最多读取近 13 个自然月至今的 10,000 笔交易，包含对比基线。`} /></div>
+    <div className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-2xl font-bold tracking-tight">分类消费趋势<DashboardHelp title="统计口径" text={`读取 ${new Date(now.getFullYear(),now.getMonth()-12,1).toLocaleDateString()} 至 ${now.toLocaleDateString()}，共 ${transactions.length.toLocaleString()} / ${total.toLocaleString()} 笔，更新于 ${now.toLocaleTimeString()}。仅统计当前账本有效支出，按 ${currency} 本位币快照计算。一级分类含直属子分类，父级未确认的单列。最多读取 13 个月、10,000 笔，含对比基线。`}/></h1></div><Button variant="outline" onClick={onRefresh} disabled={loading}>{loading ? '正在加载…' : '刷新'}</Button></div>
+    <div className="space-y-1 text-xs leading-relaxed text-muted-foreground empty:hidden">
       {truncated && <p className="font-medium text-destructive">数据超过读取上限或分页未完整返回，以下结果仅覆盖已读取交易，较早月份可能不完整。</p>}
       {categoryTruncated && <p className="text-destructive">分类读取达到上限，部分父子关系可能无法合并。</p>}
       {analysis.ignoredCount > 0 && <p className="text-destructive">已忽略 {analysis.ignoredCount} 笔缺少本位币金额的外币支出：{analysis.ignoredCurrencies.join('、')}。</p>}

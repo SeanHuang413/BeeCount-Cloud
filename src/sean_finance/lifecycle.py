@@ -10,6 +10,7 @@ from ..database import SessionLocal, get_db
 from ..models import User
 from ..sean_investment.history import capture as capture_investment
 from .assets import capture, observation_zone
+from .benefits import router as benefits_router
 from .router import lock_user, router
 
 logger = logging.getLogger(__name__)
@@ -42,6 +43,7 @@ def capture_due(at: datetime | None = None):
 
 def install(app, api_prefix: str):
     app.include_router(router, prefix=api_prefix)
+    app.include_router(benefits_router, prefix=api_prefix)
 
     async def run():
         while True:

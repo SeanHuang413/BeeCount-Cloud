@@ -1,9 +1,10 @@
+import { financeRequestId } from '../sean_finance/financeRequestId'
 import { useRef, useState } from 'react'
 import type { InvestmentPosition, InvestmentPriceUpdate } from '@beecount/api-client'
 import { Button, Input } from '@beecount/ui'
 
 export function InvestmentBatchPrices({ positions, busy, onSave }: { positions: InvestmentPosition[]; busy: boolean; onSave: (items: InvestmentPriceUpdate[], request: string) => void }) {
-  const request = useRef(crypto.randomUUID())
+  const request = useRef(financeRequestId())
   const [prices, setPrices] = useState<Record<string, string>>({})
   const [date, setDate] = useState(new Date().toLocaleDateString('sv-SE'))
   const rows = positions.filter(row => !row.review_required)

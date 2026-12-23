@@ -7,11 +7,11 @@ const en = {
   'nav.seanTermDepositSummary': 'Deposit summary',
   'nav.seanTermDeposits': 'Deposit list',
 
-  'nav.group.seanReports': 'Reports and insights',
+  'nav.group.seanAnalysis': 'Financial analysis',
   'nav.group.seanAssets': 'Assets',
-  'nav.group.seanChecking': 'Financial tools',
 
   'nav.seanReimbursements': 'Reimbursements',
+  'nav.seanFinanceOverview': 'Financial overview',
   'nav.seanDashboard': 'Financial dashboard',
   'nav.seanMonthlyReview': 'Monthly review',
   'categories.presets.title': 'Extended icons',
@@ -212,6 +212,8 @@ const en = {
   'nav.seanReports': 'My Reports',
   'nav.seanMonthlyComparison': 'Monthly Comparison',
   'nav.seanCategoryTrends': 'Category Spending Trends',
+  'nav.seanBenefits': 'Benefits & Insurance',
+  'nav.seanBudgetAnalysis': 'Budget analysis',
   'nav.seanAssetTrends': 'Asset Trends',
   'nav.seanTermTrends': 'Term deposit trends',
   'nav.seanInvestmentTrends': 'Investment trends',

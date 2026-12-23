@@ -1,28 +1,118 @@
-import { useMemo, useState } from 'react'
-import type { NetWorthHistory } from '@beecount/api-client'
-import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@beecount/ui'
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { useId, useMemo, useState } from 'react'
+import type { NetWorthHistorySeriesItem as Point } from '@beecount/api-client'
+import { Card, Dialog, DialogContent, DialogDescription, DialogTitle } from '@beecount/ui'
+import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { DashboardHelp } from '../sean_dashboard/Help'
+import type { Period } from '../sean_dashboard/period'
+import { SeanAssetAudit, SeanAssetSnapshots } from '../sean_finance/SeanAssetAudit'
+import { financeMoney as money } from '../sean_finance/format'
+import { assetWindow } from './assetTrend'
 
-type Props = { history: NetWorthHistory | null; currency: string; loading: boolean; error: boolean; onRefresh: () => void; onSelectMonth?: (month: string) => void }
-type Range = 3 | 6 | 12
-function money(value: number, currency: string) { try { return new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: 2 }).format(value) } catch { return `${currency} ${value.toFixed(2)}` } }
+type Props = { token?: string; period: Period; series: Point[]; point?: Point; currency: string; masked: boolean }
+const compact = new Intl.NumberFormat('zh-CN', { notation: 'compact', maximumFractionDigits: 1 })
+const lines = [
+  { key: 'net_worth', name: '净资产', color: '#0d9488' },
+  { key: 'assets', name: '总资产', color: '#3b82f6' },
+  { key: 'debt', name: '总负债', color: '#ea580c' },
+] as const
 
-export function SeanAssetTrendsPanel({ history, currency, loading, error, onRefresh, onSelectMonth }: Props) {
-  const [range, setRange] = useState<Range>(12)
-  const data = useMemo(() => (history?.series ?? []).slice(-range).map((row) => ({ ...row, liabilitiesAbsolute: Math.abs(row.liabilities) })), [history, range])
-  const latest = data[data.length - 1]
-  const previous = data[data.length - 2]
-  const first = data[0]
-  const growth = latest && first && first.net_worth !== 0 ? (latest.net_worth - first.net_worth) / Math.abs(first.net_worth) : null
-  const highest = data.length ? data.reduce((best, row) => row.net_worth > best.net_worth ? row : best) : null
-  const lowest = data.length ? data.reduce((best, row) => row.net_worth < best.net_worth ? row : best) : null
-  const monthChange = latest && previous ? latest.net_worth - previous.net_worth : null
-  return <div className="mx-auto max-w-[1440px] space-y-5">
-    <div className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-2xl font-bold tracking-tight">资产趋势</h1><p className="mt-1 text-sm text-muted-foreground">按月末累计余额观察净资产变化；历史数据为推算，点击月份可核对。</p></div><div className="flex flex-wrap gap-2">{([3, 6, 12] as Range[]).map((value) => <Button key={value} size="sm" variant={range === value ? 'default' : 'outline'} onClick={() => setRange(value)}>近 {value} 个月</Button>)}<Button variant="outline" size="sm" onClick={onRefresh} disabled={loading}>刷新数据</Button></div></div>
-    {error ? <Card><CardContent className="py-8 text-destructive">资产趋势数据加载失败。</CardContent></Card> : null}
-    {history ? <p className="text-xs text-muted-foreground">范围为个人全部账户，按个人本位币 {currency} 展示；多币种历史使用当前汇率重算，不代表当时的市场估值。{history.multi_currency ? '缺少汇率的账户可能未计入历史合计，请在资产中心核对汇率提示。' : ''}当前可用 {data.length} 个月记录。</p> : null}
-    {latest ? <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><Card><CardHeader className="pb-2"><CardDescription>当前净资产</CardDescription><CardTitle className={latest.net_worth >= 0 ? 'text-income' : 'text-expense'}>{money(latest.net_worth, currency)}</CardTitle></CardHeader><CardContent className="text-sm text-muted-foreground">较上月 <span className={monthChange === null || monthChange >= 0 ? 'text-income' : 'text-expense'}>{monthChange === null ? '—' : `${monthChange >= 0 ? '+' : ''}${money(monthChange, currency)}`}</span></CardContent></Card><Card><CardHeader className="pb-2"><CardDescription>所选范围净资产增长率</CardDescription><CardTitle className={growth === null || growth >= 0 ? 'text-income' : 'text-expense'}>{growth === null ? '—' : `${growth >= 0 ? '+' : ''}${(growth * 100).toFixed(1)}%`}</CardTitle></CardHeader><CardContent className="text-sm text-muted-foreground">以所选范围首月为基准</CardContent></Card><Card><CardHeader className="pb-2"><CardDescription>阶段最高点 · {highest?.bucket}</CardDescription><CardTitle className="text-income">{highest ? money(highest.net_worth, currency) : '—'}</CardTitle></CardHeader><CardContent className="text-sm text-muted-foreground">所选时间范围内</CardContent></Card><Card><CardHeader className="pb-2"><CardDescription>阶段最低点 · {lowest?.bucket}</CardDescription><CardTitle className={lowest && lowest.net_worth < 0 ? 'text-expense' : ''}>{lowest ? money(lowest.net_worth, currency) : '—'}</CardTitle></CardHeader><CardContent className="text-sm text-muted-foreground">所选时间范围内</CardContent></Card></div> : null}
-    {data.length >= 2 ? <Card><CardHeader><CardTitle>长期资产趋势</CardTitle><CardDescription>净资产、资产和负债按所选范围展示。</CardDescription></CardHeader><CardContent><div className="mb-3 flex gap-4 text-xs"><span className="text-primary">● 净资产</span><span className="text-income">● 资产</span><span className="text-expense">● 负债</span></div><div className="h-72"><ResponsiveContainer width="100%" height="100%"><LineChart data={data}><CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false}/><XAxis dataKey="bucket" tickFormatter={(bucket) => bucket.slice(5)}/><YAxis width={52} tickFormatter={(value) => value >= 10000 ? `${(value / 10000).toFixed(1)}万` : value.toFixed(0)}/><Tooltip labelFormatter={(label) => `月份：${label}`} formatter={((value: number, name: string) => [`${name === '负债' ? '-' : ''}${money(value, currency)}`, name]) as never}/><Line type="monotone" dataKey="net_worth" name="净资产" stroke="hsl(var(--primary))" strokeWidth={2.5}/><Line type="monotone" dataKey="assets" name="资产" stroke="rgb(var(--income-rgb))" strokeWidth={2.5}/><Line type="monotone" dataKey="liabilitiesAbsolute" name="负债" stroke="rgb(var(--expense-rgb))" strokeWidth={2.5}/></LineChart></ResponsiveContainer></div></CardContent></Card> : null}
-    <Card><CardHeader><CardTitle>月末累计资产</CardTitle><CardDescription>最新月份在最上方；点击月份可核对期初、本月增减与期末余额。本月为截至目前。</CardDescription></CardHeader><CardContent>{loading ? <p className="text-sm text-muted-foreground">正在加载资产历史…</p> : <><div className="space-y-3 md:hidden">{[...data].reverse().map((row) => <button type="button" onClick={() => onSelectMonth?.(row.bucket)} key={row.bucket} className="w-full rounded-xl border bg-muted/15 p-4 text-left hover:bg-muted/30"><p className="font-semibold">{row.bucket}</p><div className="mt-3 border-b pb-3"><p className="text-xs text-muted-foreground">净资产</p><p className="mt-1 break-all font-mono font-semibold text-primary">{money(row.net_worth, currency)}</p></div><div className="mt-3 grid grid-cols-2 gap-4"><div className="min-w-0"><p className="text-xs text-muted-foreground">资产</p><p className="mt-1 break-all font-mono text-income">{money(row.assets, currency)}</p></div><div className="min-w-0 text-right"><p className="text-xs text-muted-foreground">负债</p><p className="mt-1 break-all font-mono text-expense">-{money(Math.abs(row.liabilities), currency)}</p></div></div></button>)}</div><div className="hidden md:block"><div className="grid grid-cols-4 gap-3 border-b pb-2 text-xs font-medium text-muted-foreground"><span>月份</span><span className="text-primary">净资产</span><span className="text-income">资产</span><span className="text-expense">负债</span></div>{[...data].reverse().map((row) => <button type="button" onClick={() => onSelectMonth?.(row.bucket)} key={row.bucket} className="grid w-full grid-cols-4 gap-3 border-b py-3 text-left text-sm hover:bg-muted/30"><span>{row.bucket}</span><span className="text-primary">{money(row.net_worth, currency)}</span><span className="text-income">{money(row.assets, currency)}</span><span className="text-expense">-{money(Math.abs(row.liabilities), currency)}</span></button>)}</div></>}</CardContent></Card>
-  </div>
+export function SeanAssetTrendsPanel({ token, period, series, point, currency, masked }: Props) {
+  const gradient = 'worth' + useId().replace(/:/g, '')
+  const [range, setRange] = useState(12)
+  const [visible, setVisible] = useState({ net_worth: true, assets: false, debt: false })
+  const [dialog, setDialog] = useState<'months' | 'snapshots' | null>(null)
+  const [month, setMonth] = useState<string | null>(null)
+  const { data, rows, growth, highest, lowest } = useMemo(
+    () => assetWindow(series, point, period.bucket, range, period.annual),
+    [series, point, period.bucket, range, period.annual])
+  const current = period.current ? period.bucket : null
+  const single = lines.filter(line => visible[line.key]).length === 1
+  const span = data[0].bucket + ' 至 ' + period.bucket
+  function selectMonth(bucket: string) {
+    setDialog(null)
+    setMonth(bucket)
+  }
+  function dot(color: string, label: string) {
+    return ({ cx, cy, payload }: { cx?: number; cy?: number; payload?: { bucket: string; net_worth: number | null } }) => {
+      if (!payload || cx == null || cy == null || payload.net_worth == null) return <g key={payload?.bucket} />
+      const bucket = payload.bucket
+      return <g key={bucket} role="button" tabIndex={0} className="cursor-pointer"
+        aria-label={bucket + ' ' + label + '变动核对'} onClick={() => selectMonth(bucket)}
+        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectMonth(bucket) } }}>
+        <circle cx={cx} cy={cy} r={10} fill="transparent" />
+        <circle cx={cx} cy={cy} r={bucket === current ? 4 : 2.5} stroke={color} strokeWidth={2}
+          fill={bucket === current ? 'hsl(var(--card))' : color} />
+      </g>
+    }
+  }
+  return <Card className="min-w-0 space-y-2 p-3 md:p-5">
+    <div className="flex flex-wrap items-center justify-between">
+      <h2 className="inline-flex items-center font-semibold">净资产趋势
+        <DashboardHelp title="净资产趋势" text="按个人账户月末余额推算，本月截至目前。增长率以区间首月净资产绝对值为分母，缺少首末数据或首月为零时不计算。年度模式限所选年份。负债曲线显示欠款绝对值，点月份核对明细。" />
+      </h2>
+      {!masked && <div className="flex rounded-lg bg-muted p-1">
+        {[3, 6, 12].map(n => <button key={n} type="button" aria-pressed={range === n}
+          className="rounded-md px-2 py-1.5 text-xs font-medium aria-pressed:bg-card aria-pressed:shadow-sm"
+          onClick={() => setRange(n)}>{n}个月</button>)}
+      </div>}
+    </div>
+    {masked ? <p>••••</p> : <>
+      <div className="flex flex-wrap items-center justify-between text-xs text-muted-foreground">
+        <span>{span} · {currency}{current && ' · 本月未结束'}</span>
+        {rows.length !== data.length && <span>仅有 {rows.length} 个月数据，缺失月份留空</span>}
+      </div>
+      {rows.length > 0 && <>
+        <div className="grid grid-cols-[0.8fr_1fr_1fr] gap-1 rounded-lg bg-muted/50 px-2 py-2 text-xs tabular-nums [overflow-wrap:anywhere]">
+          <div><span className="text-muted-foreground">增长率</span>
+            <strong className="mt-1 block text-sm">{growth == null ? '—' : (growth > 0 ? '+' : '') + growth.toFixed(1) + '%'}</strong>
+          </div>
+          {[highest, lowest].map((row, i) => <div key={i}>
+            <span className="text-muted-foreground">{i ? '最低' : '最高'} · {row?.bucket.slice(2)}</span>
+            <strong className="mt-1 block text-sm">{row && money(row.net_worth, currency)}</strong>
+          </div>)}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {lines.map(({ key, color, name }) => <button key={key} type="button" aria-pressed={visible[key]}
+            disabled={visible[key] && single} className="inline-flex min-h-8 items-center gap-1 px-1 text-xs aria-[pressed=false]:text-muted-foreground"
+            onClick={() => setVisible(old => ({ ...old, [key]: !old[key] }))}>
+            <span className="size-2.5 rounded-full border-2" style={{ borderColor: color, backgroundColor: visible[key] ? color : undefined }} />{name}
+          </button>)}
+        </div>
+        <div className="h-44 md:h-52">
+          <ResponsiveContainer width="100%" height="100%">
+            <ComposedChart data={data} margin={{ top: 10, right: 12, bottom: 2, left: 0 }}>
+              <defs><linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0%" stopColor={lines[0].color} stopOpacity={0.17} />
+                <stop offset="100%" stopColor={lines[0].color} stopOpacity={0.01} />
+              </linearGradient></defs>
+              <CartesianGrid vertical={false} strokeDasharray="3 4" opacity={0.3} />
+              <XAxis dataKey="bucket" height={24} tickLine={false} fontSize={11} minTickGap={10} tickFormatter={v => v.slice(2)} />
+              <YAxis width={46} tickFormatter={v => compact.format(v)} fontSize={11} axisLine={false} tickLine={false} />
+              <Tooltip contentStyle={{ background: 'hsl(var(--card))', fontSize: 12, borderRadius: 8 }}
+                formatter={value => money(Number(value), currency)} />
+              {lines.map(({ key, name, color }) => !visible[key] ? null : key === 'net_worth'
+                ? <Area key={key} name={name} dataKey={key} type="monotone" stroke={color} strokeWidth={2.5}
+                    fill={'url(#' + gradient + ')'} fillOpacity={1} dot={dot(color, name)} activeDot={false} isAnimationActive={false} />
+                : <Line key={key} name={name} dataKey={key} type="monotone" stroke={color} strokeWidth={2}
+                    dot={dot(color, name)} activeDot={false} isAnimationActive={false} />)}
+            </ComposedChart>
+          </ResponsiveContainer>
+        </div>
+      </>}
+      <div className="flex items-center justify-between text-sm">
+        {token && <button type="button" className="min-h-9 hover:underline" onClick={() => setDialog('snapshots')}>月度资产快照</button>}
+        {!!rows.length && <button type="button" className="min-h-9 font-medium hover:underline" onClick={() => setDialog('months')}>逐月数据 →</button>}
+      </div>
+      {dialog && <Dialog open onOpenChange={v => !v && setDialog(null)}>
+        <DialogContent className="max-h-[85dvh] min-w-0 overflow-y-auto p-4 sm:max-w-3xl">
+          <DialogTitle>{dialog === 'months' ? '月末累计资产' : '资产快照'}</DialogTitle>
+          <DialogDescription>{dialog === 'months' ? span + ' · 点击月份核对期初、增减及期末余额。' : '真实采集记录，独立于推算曲线。'}</DialogDescription>
+          {dialog === 'snapshots' && token ? <SeanAssetSnapshots token={token} /> : <>
+<div className="space-y-2 md:hidden">{[...rows].reverse().map((row) => <button type="button" onClick={() => selectMonth(row.bucket)} key={row.bucket} className="w-full rounded-xl border bg-muted/15 p-3 text-left [overflow-wrap:anywhere] hover:bg-muted/30"><p className="font-semibold">{row.bucket}{row.bucket === current && " · 未结束"}</p><div className="mt-1 border-b pb-3"><p className="text-xs text-muted-foreground">净资产</p><p className="mt-1 break-all font-mono font-semibold text-foreground">{money(row.net_worth, currency)}</p></div><div className="mt-1 grid grid-cols-2 gap-4"><div className="min-w-0"><p className="text-xs text-muted-foreground">资产</p><p className="mt-1 break-all font-mono text-income">{money(row.assets, currency)}</p></div><div className="min-w-0 text-right"><p className="text-xs text-muted-foreground">负债</p><p className="mt-1 break-all font-mono text-expense">-{money(Math.abs(row.liabilities), currency)}</p></div></div></button>)}</div><div className="hidden md:block"><div className="grid grid-cols-4 gap-3 border-b pb-2 text-xs font-medium text-muted-foreground"><span>月份</span><span className="text-foreground">净资产</span><span className="text-income">资产</span><span className="text-expense">负债</span></div>{[...rows].reverse().map((row) => <button type="button" onClick={() => selectMonth(row.bucket)} key={row.bucket} className="grid w-full grid-cols-4 gap-3 border-b py-3 text-left text-sm [overflow-wrap:anywhere] hover:bg-muted/30"><span>{row.bucket}{row.bucket === current && " · 未结束"}</span><span className="text-foreground">{money(row.net_worth, currency)}</span><span className="text-income">{money(row.assets, currency)}</span><span className="text-expense">-{money(Math.abs(row.liabilities), currency)}</span></button>)}</div>
+          </>}
+        </DialogContent>
+      </Dialog>}
+      {token && month && <SeanAssetAudit key={month} token={token} month={month} onClose={() => setMonth(null)} />}
+    </>}
+  </Card>
 }

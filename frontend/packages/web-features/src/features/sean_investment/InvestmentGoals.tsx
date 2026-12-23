@@ -1,3 +1,4 @@
+import { financeRequestId } from '../sean_finance/financeRequestId'
 import { useRef, useState } from 'react'
 import type { InvestmentGoalProgress, InvestmentPosition } from '@beecount/api-client'
 import { Button, Input } from '@beecount/ui'
@@ -21,7 +22,7 @@ export function InvestmentGoals({ row, busy, onEdit }: { row: InvestmentPosition
 }
 
 export function InvestmentGoalsForm({ row, busy, onSave }: { row: InvestmentPosition; busy: boolean; onSave: (amount: string | null, quantity: string | null, request: string) => void }) {
-  const request = useRef(crypto.randomUUID())
+  const request = useRef(financeRequestId())
   const [targetAmount, setAmount] = useState(row.target_amount == null ? '' : String(row.target_amount))
   const [targetQuantity, setQuantity] = useState(row.target_quantity == null ? '' : String(row.target_quantity))
   return <form className="space-y-4" onSubmit={event => { event.preventDefault(); if (!busy) onSave(targetAmount || null, targetQuantity || null, request.current) }}>

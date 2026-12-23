@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-route
 import { API_BASE, clearStoredSession, configureHttp, getStoredUserId, refreshAuth } from '@beecount/api-client'
 import { useT } from '@beecount/ui'
 
+import { SeanReportRoutes } from './pages/sections/sean_shared/SeanReportCache'
 import { AppShell } from './app/AppShell'
 import { RequireAuth } from './app/router'
 import { LoginPage } from './pages/LoginPage'
@@ -82,6 +83,10 @@ const SeanMonthlyComparisonPage = lazy(() =>
 const SeanCategoryTrendsPage = lazy(() =>
   import('./pages/sections/sean_CategoryTrendsPage').then((m) => ({ default: m.SeanCategoryTrendsPage })),
 )
+const SeanBudgetAnalysisPage = lazy(() => import('./pages/sections/sean_BudgetAnalysisPage'))
+const SeanBenefitsPage = lazy(() =>
+  import('./pages/sections/sean_BenefitsPage').then(m => ({ default: m.SeanBenefitsPage })),
+)
 const SeanAssetTrendsPage = lazy(() =>
   import('./pages/sections/sean_AssetTrendsPage').then((m) => ({ default: m.SeanAssetTrendsPage })),
 )
@@ -102,6 +107,7 @@ const SeanAnomalyDetectionPage = lazy(() =>
 )
 const SeanReimbursementsPage = lazy(() => import('./pages/sections/sean_ReimbursementsPage').then(m => ({ default: m.SeanReimbursementsPage })))
 const SeanDashboardPage = lazy(() => import('./pages/sections/sean_DashboardPage').then(m => ({ default: m.SeanDashboardPage })))
+const SeanFinanceOverviewPage = lazy(() => import('./pages/sections/sean_DashboardPage').then(m => ({ default: m.SeanFinanceOverviewPage })))
 const SeanMonthlyReviewPage = lazy(() => import('./pages/sections/sean_MonthlyReviewPage').then(m => ({ default: m.SeanMonthlyReviewPage })))
 const SeanInvestmentSummaryPage = lazy(() => import('./pages/sections/sean_InvestmentPages').then(m => ({ default: m.SeanInvestmentSummaryPage })))
 const SeanInvestmentPositionsPage = lazy(() => import('./pages/sections/sean_InvestmentPages').then(m => ({ default: m.SeanInvestmentPositionsPage })))
@@ -259,64 +265,72 @@ function AppRoutes() {
             </Suspense>
           }
         />
-        <Route
-          path="spend-insights"
-          element={
-            <Suspense fallback={<RouteFallback />}>
-              <SeanSpendInsightsPage />
-            </Suspense>
-          }
-        />
-        <Route
-          path="sean-reports"
-          element={<Suspense fallback={<RouteFallback />}><SeanReportsPage /></Suspense>}
-        />
-        <Route
-          path="sean-monthly-comparison"
-          element={<Suspense fallback={<RouteFallback />}><SeanMonthlyComparisonPage /></Suspense>}
-        />
-        <Route
-          path="sean-category-trends"
-          element={<Suspense fallback={<RouteFallback />}><SeanCategoryTrendsPage /></Suspense>}
-        />
-        <Route
-          path="sean-asset-trends"
-          element={<Suspense fallback={<RouteFallback />}><SeanAssetTrendsPage /></Suspense>}
-        />
-        <Route
-          path="sean-credit-cards"
-          element={<Suspense fallback={<RouteFallback />}><SeanCreditCardsPage /></Suspense>}
-        />
-        <Route
-          path="sean-assets"
-          element={<Suspense fallback={<RouteFallback />}><SeanAssetsPage /></Suspense>}
-        />
-        <Route
-          path="sean-actual-spend"
-          element={<Suspense fallback={<RouteFallback />}><SeanActualSpendPage /></Suspense>}
-        />
-        <Route
-          path="sean-cashflow-calendar"
-          element={<Suspense fallback={<RouteFallback />}><SeanCashflowCalendarPage /></Suspense>}
-        />
-        <Route
-          path="sean-anomaly-detection"
-          element={<Suspense fallback={<RouteFallback />}><SeanAnomalyDetectionPage /></Suspense>}
-        />
-        <Route path="sean-investment-summary" element={<Suspense fallback={<RouteFallback />}><SeanInvestmentSummaryPage /></Suspense>} />
-        <Route path="sean-investment-positions" element={<Suspense fallback={<RouteFallback />}><SeanInvestmentPositionsPage /></Suspense>} />
-        <Route path="sean-investment-trades" element={<Suspense fallback={<RouteFallback />}><SeanInvestmentTradesPage /></Suspense>} />
-        <Route path="sean-term-trends" element={<Suspense fallback={<RouteFallback />}><SeanTermTrendsPage /></Suspense>} />
-        <Route path="sean-investment-trends" element={<Suspense fallback={<RouteFallback />}><SeanInvestmentTrendsPage /></Suspense>} />
-        <Route path="sean-term-deposits" element={<Suspense fallback={<RouteFallback />}><SeanTermDepositsPage /></Suspense>} />
-        <Route path="sean-term-deposit-summary" element={<Suspense fallback={<RouteFallback />}><SeanTermDepositSummaryPage /></Suspense>} />
-        <Route path="sean-reimbursements" element={<Suspense fallback={<RouteFallback />}><SeanReimbursementsPage /></Suspense>} />
-        <Route path="sean-dashboard" element={<Suspense fallback={<RouteFallback />}><SeanDashboardPage /></Suspense>} />
-        <Route path="sean-monthly-review" element={<Suspense fallback={<RouteFallback />}><SeanMonthlyReviewPage /></Suspense>} />
-        <Route
-          path="sean-account-reconciliation"
-          element={<Suspense fallback={<RouteFallback />}><SeanAccountReconciliationPage /></Suspense>}
-        />
+        <Route element={<SeanReportRoutes key={token} />}>
+          <Route
+            path="spend-insights"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <SeanSpendInsightsPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="sean-reports"
+            element={<Suspense fallback={<RouteFallback />}><SeanReportsPage /></Suspense>}
+          />
+          <Route
+            path="sean-monthly-comparison"
+            element={<Suspense fallback={<RouteFallback />}><SeanMonthlyComparisonPage /></Suspense>}
+          />
+          <Route
+            path="sean-category-trends"
+            element={<Suspense fallback={<RouteFallback />}><SeanCategoryTrendsPage /></Suspense>}
+          />
+          <Route path="sean-budget-analysis" element={<Suspense fallback={<RouteFallback />}><SeanBudgetAnalysisPage /></Suspense>} />
+          <Route
+            path="sean-benefits"
+            element={<Suspense fallback={<RouteFallback />}><SeanBenefitsPage /></Suspense>}
+          />
+          <Route
+            path="sean-asset-trends"
+            element={<Suspense fallback={<RouteFallback />}><SeanAssetTrendsPage /></Suspense>}
+          />
+          <Route
+            path="sean-credit-cards"
+            element={<Suspense fallback={<RouteFallback />}><SeanCreditCardsPage /></Suspense>}
+          />
+          <Route
+            path="sean-assets"
+            element={<Suspense fallback={<RouteFallback />}><SeanAssetsPage /></Suspense>}
+          />
+          <Route
+            path="sean-actual-spend"
+            element={<Suspense fallback={<RouteFallback />}><SeanActualSpendPage /></Suspense>}
+          />
+          <Route
+            path="sean-cashflow-calendar"
+            element={<Suspense fallback={<RouteFallback />}><SeanCashflowCalendarPage /></Suspense>}
+          />
+          <Route
+            path="sean-anomaly-detection"
+            element={<Suspense fallback={<RouteFallback />}><SeanAnomalyDetectionPage /></Suspense>}
+          />
+          <Route path="sean-investment-summary" element={<Suspense fallback={<RouteFallback />}><SeanInvestmentSummaryPage /></Suspense>} />
+          <Route path="sean-investment-positions" element={<Suspense fallback={<RouteFallback />}><SeanInvestmentPositionsPage /></Suspense>} />
+          <Route path="sean-investment-trades" element={<Suspense fallback={<RouteFallback />}><SeanInvestmentTradesPage /></Suspense>} />
+          <Route path="sean-term-trends" element={<Suspense fallback={<RouteFallback />}><SeanTermTrendsPage /></Suspense>} />
+          <Route path="sean-investment-trends" element={<Suspense fallback={<RouteFallback />}><SeanInvestmentTrendsPage /></Suspense>} />
+          <Route path="sean-term-deposits" element={<Suspense fallback={<RouteFallback />}><SeanTermDepositsPage /></Suspense>} />
+          <Route path="sean-term-deposit-summary" element={<Suspense fallback={<RouteFallback />}><SeanTermDepositSummaryPage /></Suspense>} />
+          <Route path="sean-reimbursements" element={<Suspense fallback={<RouteFallback />}><SeanReimbursementsPage /></Suspense>} />
+          <Route path="sean-dashboard" element={<Suspense fallback={<RouteFallback />}><SeanDashboardPage /></Suspense>} />
+          <Route path="sean-finance-overview" element={<Suspense fallback={<RouteFallback />}><SeanFinanceOverviewPage /></Suspense>} />
+          <Route path="sean-monthly-review" element={<Suspense fallback={<RouteFallback />}><SeanMonthlyReviewPage /></Suspense>} />
+          <Route
+            path="sean-account-reconciliation"
+            element={<Suspense fallback={<RouteFallback />}><SeanAccountReconciliationPage /></Suspense>}
+          />
+        </Route>
         <Route
           path="ledgers"
           element={

@@ -7,11 +7,11 @@ const zhTW = {
   'nav.seanTermDepositSummary': '定期彙總',
   'nav.seanTermDeposits': '存單列表',
 
-  'nav.group.seanReports': '報表分析',
+  'nav.group.seanAnalysis': '財務分析',
   'nav.group.seanAssets': '資產管理',
-  'nav.group.seanChecking': '財務工具',
 
   'nav.seanReimbursements': '報銷待收清單',
+  'nav.seanFinanceOverview': '財務概覽',
   'nav.seanDashboard': '財務儀表板',
   'nav.seanMonthlyReview': '月度複盤',
   'categories.presets.title': '擴展圖示',
@@ -179,6 +179,8 @@ const zhTW = {
   'nav.seanReports': '我的報表',
   'nav.seanMonthlyComparison': '月度對比',
   'nav.seanCategoryTrends': '分類消費趨勢',
+  'nav.seanBenefits': '保障與權益',
+  'nav.seanBudgetAnalysis': '預算分析中心',
   'nav.seanAssetTrends': '資產趨勢',
   'nav.seanTermTrends': '定期趨勢',
   'nav.seanInvestmentTrends': '投資趨勢',

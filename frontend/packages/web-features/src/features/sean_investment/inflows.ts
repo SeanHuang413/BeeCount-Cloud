@@ -47,7 +47,7 @@ export async function readInvestmentInflows(token: string, asOf: string, live: (
   let expectedTotal: number | null = null
   while (live()) {
     // Include all earlier trades: a one-year query cannot establish opening capital.
-    const page = await fetchInvestmentTrades(token, { date_to: asOf, offset })
+    const page = await fetchInvestmentTrades(token, { date_to: asOf, offset, limit: 200 })
     if (expectedTotal !== null && expectedTotal !== page.total) truncated = true
     expectedTotal = page.total
     if (!page.items.length && offset < page.total) truncated = true

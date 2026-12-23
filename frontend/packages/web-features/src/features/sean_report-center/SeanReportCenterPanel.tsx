@@ -1,3 +1,4 @@
+import { DashboardHelp } from '../sean_dashboard/Help'
 import { localReportDay } from '../sean_shared/reportData'
 import { useState } from 'react'
 import type { WorkspaceCategory, WorkspaceTransaction } from '@beecount/api-client'
@@ -12,7 +13,7 @@ import { TransferFlowCard } from './TransferFlowCard'
 import { MonthSwitcher } from '../sean_time/MonthSwitcher'
 
 type SeanReportPeriod = 'month' | 'last-month' | 'three-months' | 'six-months' | 'twelve-months' | 'custom-month' | 'all'
-type Props = { transactions: WorkspaceTransaction[]; categories: WorkspaceCategory[]; currency: string; period: SeanReportPeriod; onPeriodChange: (period: SeanReportPeriod) => void; selectedMonth: string; onSelectedMonthChange: (month: string) => void; loading: boolean; error: boolean; onRefresh: () => void; onOpenTransactions: (query: string) => void }
+type Props = { scopeText?: string; transactions: WorkspaceTransaction[]; categories: WorkspaceCategory[]; currency: string; period: SeanReportPeriod; onPeriodChange: (period: SeanReportPeriod) => void; selectedMonth: string; onSelectedMonthChange: (month: string) => void; loading: boolean; error: boolean; onRefresh: () => void; onOpenTransactions: (query: string) => void }
 
 function money(value: number, currency: string): string {
   try { return new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: 2 }).format(value) }
@@ -39,12 +40,12 @@ function IncomeRows({ rows, currency, onOpen }: { rows: SeanReportRow[]; currenc
   </button>)}</div>
 }
 
-export function SeanReportCenterPanel({ transactions, categories, currency, period, onPeriodChange, selectedMonth, onSelectedMonthChange, loading, error, onRefresh, onOpenTransactions }: Props) {
+export function SeanReportCenterPanel({ scopeText, transactions, categories, currency, period, onPeriodChange, selectedMonth, onSelectedMonthChange, loading, error, onRefresh, onOpenTransactions }: Props) {
   const report = analyzeSeanReports(transactions)
   const [detailSelection, setDetailSelection] = useState<SeanReportDetailSelection>(null)
   const openDetails = (kind: SeanReportDetailKind) => (name: string) => setDetailSelection({ kind, name })
   return <div className="mx-auto min-w-0 max-w-[1440px] space-y-5">
-    <div className="flex min-w-0 flex-wrap items-start justify-between gap-3"><div className="min-w-0"><h1 className="text-2xl font-bold tracking-tight">我的报表</h1><p className="mt-1 text-sm text-muted-foreground">基于云端已同步交易的只读分析；转账单独展示，“不计入统计”交易自动排除。</p></div><div className="flex min-w-0 flex-wrap items-center gap-2"><Select value={period} onValueChange={(value) => onPeriodChange(value as SeanReportPeriod)}><SelectTrigger className="w-36"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="month">本月</SelectItem><SelectItem value="last-month">上月</SelectItem><SelectItem value="three-months">近 3 个月</SelectItem><SelectItem value="six-months">近 6 个月</SelectItem><SelectItem value="twelve-months">近 12 个月</SelectItem><SelectItem value="custom-month">指定月份</SelectItem><SelectItem value="all">全部记录</SelectItem></SelectContent></Select>{period === 'custom-month' ? <Input type="month" value={selectedMonth} max={new Date().toLocaleDateString('sv-SE').slice(0, 7)} onChange={(event) => onSelectedMonthChange(event.target.value)} className="w-40"/> : null}<Button variant="outline" onClick={onRefresh} disabled={loading}>刷新数据</Button></div></div>
+    <div className="flex min-w-0 flex-wrap items-start justify-between gap-3"><div className="min-w-0"><div className="flex items-center gap-1"><h1 className="text-2xl font-bold tracking-tight">我的报表</h1>{scopeText && <DashboardHelp title="分析范围" text={scopeText}/>}</div><p className="mt-1 text-sm text-muted-foreground">基于云端已同步交易的只读分析；转账单独展示，“不计入统计”交易自动排除。</p></div><div className="flex min-w-0 flex-wrap items-center gap-2"><Select value={period} onValueChange={(value) => onPeriodChange(value as SeanReportPeriod)}><SelectTrigger className="w-36"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="month">本月</SelectItem><SelectItem value="last-month">上月</SelectItem><SelectItem value="three-months">近 3 个月</SelectItem><SelectItem value="six-months">近 6 个月</SelectItem><SelectItem value="twelve-months">近 12 个月</SelectItem><SelectItem value="custom-month">指定月份</SelectItem><SelectItem value="all">全部记录</SelectItem></SelectContent></Select>{period === 'custom-month' ? <Input type="month" value={selectedMonth} max={new Date().toLocaleDateString('sv-SE').slice(0, 7)} onChange={(event) => onSelectedMonthChange(event.target.value)} className="w-40"/> : null}<Button variant="outline" onClick={onRefresh} disabled={loading}>刷新数据</Button></div></div>
     {error ? <Card><CardContent className="py-8 text-sm text-destructive">报表数据加载失败，请稍后重试。</CardContent></Card> : null}
     <div className="grid min-w-0 gap-4 [&>*]:min-w-0 xl:grid-cols-3">
       <div className="xl:col-span-3"><CategoryStructureCard transactions={transactions} categories={categories} currency={currency} /></div>

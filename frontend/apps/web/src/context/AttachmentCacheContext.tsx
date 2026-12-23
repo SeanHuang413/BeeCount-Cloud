@@ -12,6 +12,7 @@ import {
 import { downloadAttachment } from '@beecount/api-client'
 
 import { useAuth } from './AuthContext'
+import { createRequestQueue } from '../lib/sean_requestQueue'
 
 const IMAGE_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic'])
 
@@ -60,11 +61,17 @@ const AttachmentCacheContext = createContext<AttachmentCacheContextValue | null>
  */
 export function AttachmentCacheProvider({ children }: { children: ReactNode }) {
   const { token } = useAuth()
+  const currentToken = useRef(token)
+  currentToken.current = token
   const [previewMap, setPreviewMap] = useState<Record<string, string>>({})
   const inflightRef = useRef(new Map<string, Promise<string | null>>())
   const previewMapRef = useRef(previewMap)
   previewMapRef.current = previewMap
   const alive = useRef(true)
+  // AppShell can prefetch hundreds of category images on every fresh visit.
+  // Bound background downloads so new page APIs do not wait behind that burst.
+  const downloads = useRef<ReturnType<typeof createRequestQueue> | null>(null)
+  if (!downloads.current) downloads.current = createRequestQueue(2)
 
   const resolvePreview = useCallback((fileId: string): Promise<string | null> => {
     const id = fileId.trim()
@@ -75,8 +82,8 @@ export function AttachmentCacheProvider({ children }: { children: ReactNode }) {
     if (pending) return pending
     const request = (async () => {
       try {
-        const response = await downloadAttachment(token, id)
-        if (!alive.current || !isPreviewableImage(response.mimeType, response.fileName)) return null
+        const response = await downloads.current!.run(() => alive.current ? downloadAttachment(currentToken.current, id) : Promise.resolve(null))
+        if (!response || !alive.current || !isPreviewableImage(response.mimeType, response.fileName)) return null
         const url = URL.createObjectURL(response.blob)
         previewMapRef.current = { ...previewMapRef.current, [id]: url }
         setPreviewMap(previewMapRef.current)

@@ -35,6 +35,8 @@ export const APP_SECTIONS: AppSection[] = [
   'sean-monthly-comparison',
   'sean-category-trends',
   'sean-asset-trends',
+  'sean-benefits',
+  'sean-budget-analysis',
   'sean-assets',
   'sean-credit-cards',
   'sean-actual-spend',
@@ -42,6 +44,7 @@ export const APP_SECTIONS: AppSection[] = [
   'sean-anomaly-detection',
   'sean-reimbursements',
   'sean-dashboard',
+  'sean-finance-overview',
   'sean-monthly-review',
   'sean-term-deposit-summary',
   'sean-term-deposits',
@@ -128,6 +131,10 @@ function parseRootSection(parts: string[]): AppSection {
       return 'sean-category-trends'
     case 'sean-asset-trends':
       return 'sean-asset-trends'
+    case 'sean-budget-analysis':
+      return 'sean-budget-analysis'
+    case 'sean-benefits':
+      return 'sean-benefits'
     case 'sean-assets':
       return 'sean-assets'
     case 'sean-credit-cards':
@@ -142,6 +149,8 @@ function parseRootSection(parts: string[]): AppSection {
       return 'sean-reimbursements'
     case 'sean-dashboard':
       return 'sean-dashboard'
+    case 'sean-finance-overview':
+      return 'sean-finance-overview'
     case 'sean-monthly-review':
       return 'sean-monthly-review'
     case 'sean-term-deposit-summary':
@@ -260,6 +269,8 @@ export function parseRoute(pathname: string): AppRoute {
     parts[1] === 'sean-monthly-comparison' ||
     parts[1] === 'sean-category-trends' ||
     parts[1] === 'sean-asset-trends'
+    || parts[1] === 'sean-benefits'
+    || parts[1] === 'sean-budget-analysis'
     || parts[1] === 'sean-assets'
     || parts[1] === 'sean-credit-cards'
     || parts[1] === 'sean-actual-spend'
@@ -267,6 +278,7 @@ export function parseRoute(pathname: string): AppRoute {
     || parts[1] === 'sean-anomaly-detection'
     || parts[1] === 'sean-reimbursements'
     || parts[1] === 'sean-dashboard'
+    || parts[1] === 'sean-finance-overview'
     || parts[1] === 'sean-monthly-review'
     || parts[1] === 'sean-term-deposit-summary'
     || parts[1] === 'sean-term-deposits'
@@ -326,6 +338,10 @@ export function routePath(route: AppRoute): string {
       return '/app/sean-category-trends'
     case 'sean-asset-trends':
       return '/app/sean-asset-trends'
+    case 'sean-budget-analysis':
+      return '/app/sean-budget-analysis'
+    case 'sean-benefits':
+      return '/app/sean-benefits'
     case 'sean-assets':
       return '/app/sean-assets'
     case 'sean-credit-cards':
@@ -340,6 +356,8 @@ export function routePath(route: AppRoute): string {
       return '/app/sean-reimbursements'
     case 'sean-dashboard':
       return '/app/sean-dashboard'
+    case 'sean-finance-overview':
+      return '/app/sean-finance-overview'
     case 'sean-monthly-review':
       return '/app/sean-monthly-review'
     case 'sean-term-deposit-summary':

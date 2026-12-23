@@ -731,8 +731,6 @@ def list_workspace_categories(
     if not ledgers:
         return []
     ledger_internal_ids = [l.id for l in ledgers]
-    ledger_meta = {l.id: (l.external_id, _resolve_ledger_name(db, ledger=l)) for l in ledgers}
-    change_id_by_ledger = {l.id: _get_latest_change_id(db, ledger_id=l.id) for l in ledgers}
 
     # user-global 重构:category 是 per-user 表。target_user 跟 accounts 一致。
     target_user_id = user_id if (is_admin and user_id) else current_user.id

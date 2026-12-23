@@ -1,3 +1,4 @@
+import { financeRequestId } from './financeRequestId'
 import { useEffect, useRef, useState } from 'react'
 import { fetchSeanAssetCaptures, fetchSeanAssetTrace, saveSeanAssetCapture, type SeanAssetCapture, type SeanAssetTrace } from '@beecount/api-client'
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@beecount/ui'
@@ -34,7 +35,7 @@ export function SeanAssetSnapshots({ token }: { token: string }) {
   useEffect(() => { alive.current = true; setRows([]); setDetail(null); fetchSeanAssetCaptures(token).then(x => { if (alive.current) setRows(x) }).catch(() => { if (alive.current) setError('快照加载失败') }); return () => { alive.current = false } }, [token])
   const save = async () => {
     if (busy) return
-    setBusy(true); setError(''); requestId.current ??= crypto.randomUUID()
+    setBusy(true); setError(''); requestId.current ??= financeRequestId()
     try { const saved = await saveSeanAssetCapture(token, requestId.current); requestId.current = null; if (alive.current) setRows(previous => [saved, ...previous.filter(row => row.month !== saved.month)].sort((a, b) => b.month.localeCompare(a.month))) }
     catch { if (alive.current) setError('保存失败，可重试；同一次采集重试不会重复保存。') }
     finally { if (alive.current) setBusy(false) }

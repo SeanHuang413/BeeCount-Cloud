@@ -24,3 +24,8 @@ export * from './seanFinance'
 
 export * from './seanTermDeposits'
 export * from './seanInvestments'
+
+export * from './seanRecordTransfer'
+
+export * from './seanBenefits'
+export * from './seanBudgetAnalysis'

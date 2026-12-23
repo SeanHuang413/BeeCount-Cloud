@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { fetchWorkspaceCategories, fetchWorkspaceTransactions, type WorkspaceCategory, type WorkspaceTransaction } from '@beecount/api-client'
+import { type WorkspaceCategory, type WorkspaceTransaction } from '@beecount/api-client'
 import { SeanCategoryTrendsPanel } from '@beecount/web-features'
 import { useAuth } from '../../context/AuthContext'
 import { useLedgers } from '../../context/LedgersContext'
 import { useSyncRefresh } from '../../context/SyncSocketContext'
 
-const PAGE_SIZE = 500
-const MAX_ROWS = 10000
+import { readReportTransactions, readReportCategories } from './sean_shared/readReportData'
 type Data = { ledgerId: string; transactions: WorkspaceTransaction[]; categories: WorkspaceCategory[];
   total: number; truncated: boolean; categoryTruncated: boolean; now: Date }
 
@@ -28,34 +27,11 @@ export function SeanCategoryTrendsPage() {
     const dateFrom = new Date(now.getFullYear(), now.getMonth() - 12, 1).toISOString()
     try {
       const [transactionData, categoryData] = await Promise.all([
-        (async () => {
-          const transactions: WorkspaceTransaction[] = []
-          let total = 0
-          for (let offset = 0; offset < MAX_ROWS; offset += PAGE_SIZE) {
-            const page = await fetchWorkspaceTransactions(token, { ledgerId: activeLedgerId,
-              dateFrom, dateTo: now.toISOString(), limit: PAGE_SIZE, offset })
-            if (request !== generation.current) return null
-            total = Math.max(total, page.total)
-            transactions.push(...page.items)
-            if (transactions.length >= page.total || page.items.length < PAGE_SIZE) break
-          }
-          return { transactions, total, truncated: transactions.length < total }
-        })(),
-        (async () => {
-          const categories: WorkspaceCategory[] = []
-          let fullLastPage = false
-          for (let offset = 0; offset < MAX_ROWS; offset += PAGE_SIZE) {
-            const page = await fetchWorkspaceCategories(token, { ledgerId: activeLedgerId, limit: PAGE_SIZE, offset })
-            if (request !== generation.current) return null
-            categories.push(...page)
-            fullLastPage = page.length === PAGE_SIZE
-            if (!fullLastPage) break
-          }
-          return { categories, categoryTruncated: fullLastPage && categories.length >= MAX_ROWS }
-        })(),
+        readReportTransactions(token, activeLedgerId, { dateFrom, dateTo: now.toISOString() }, () => request === generation.current),
+        readReportCategories(token, activeLedgerId, () => request === generation.current),
       ])
       if (request === generation.current && transactionData && categoryData) {
-        setData({ ledgerId: activeLedgerId, ...transactionData, ...categoryData, now })
+        setData({ ledgerId: activeLedgerId, ...transactionData, categories: categoryData.items, categoryTruncated: categoryData.truncated, now })
       }
     } catch {
       if (request === generation.current) setError(true)

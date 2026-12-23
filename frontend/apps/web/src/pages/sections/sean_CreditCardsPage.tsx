@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { fetchWorkspaceTransactions, type WorkspaceAccount, type WorkspaceTransaction } from '@beecount/api-client'
+import { type WorkspaceAccount, type WorkspaceTransaction } from '@beecount/api-client'
 import { SeanCreditCardsPanel } from '@beecount/web-features'
 import { Button } from '@beecount/ui'
 import { useAuth } from '../../context/AuthContext'
 import { useSyncRefresh } from '../../context/SyncSocketContext'
-import { readReportAccounts, REPORT_LIMIT } from './sean_shared/readReportData'
+import { readReportAccounts, readReportTransactions } from './sean_shared/readReportData'
 
 type Snapshot = {
   accounts: WorkspaceAccount[]
@@ -21,20 +21,12 @@ async function readCards(token: string, active: () => boolean): Promise<Snapshot
   const accounts = result.items.filter(a => a.account_type === 'credit_card')
   const now = new Date()
   const from = new Date(now.getFullYear(), now.getMonth() - 11, 1)
-  const rows: WorkspaceTransaction[] = []
-  let total = 0
-  // A single newest-first workspace scan covers transfers between cards too.
-  // Keep future postings for the official opening-balance reconstruction.
-  while (accounts.length && rows.length < REPORT_LIMIT) {
-    const limit = Math.min(2000, REPORT_LIMIT - rows.length)
-    const page = await fetchWorkspaceTransactions(token, {
-      dateFrom: from.toISOString(), offset: rows.length, limit,
-    })
-    if (!active()) return null
-    total = Math.max(total, page.total)
-    rows.push(...page.items)
-    if (rows.length >= total || page.items.length < limit) break
-  }
+  // Cross-ledger scan includes future postings for opening-balance reconstruction.
+  const resultRows = accounts.length
+    ? await readReportTransactions(token, undefined, { dateFrom: from.toISOString() }, active)
+    : { transactions: [], total: 0 }
+  if (!resultRows) return null
+  const { transactions: rows, total } = resultRows
   return { accounts, now, from, rows, total, incompleteAccounts: result.truncated }
 }
 

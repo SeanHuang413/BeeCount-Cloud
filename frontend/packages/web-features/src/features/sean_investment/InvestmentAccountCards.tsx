@@ -8,7 +8,7 @@ function Metric({ label, value, color = '' }: { label: string; value: string; co
 }
 
 export function InvestmentAccountCards({ accounts, busy, onCash }: { accounts: InvestmentAccount[]; busy: boolean; onCash?: (row: InvestmentAccount) => void }) {
-  return <div className="grid gap-4 xl:grid-cols-2">{accounts.map(row => <Card key={row.id}>
+  return <div className={accounts.length > 1 ? 'grid gap-4 xl:grid-cols-2' : 'grid gap-4'}>{accounts.map(row => <Card key={row.id}>
     <CardHeader className="space-y-3"><div className="flex items-center justify-between gap-2"><CardTitle className="text-base">{row.name} <span className="text-xs font-normal text-muted-foreground">{row.currency}</span></CardTitle>
       <ReportHelp label="投资账户金额说明" text="账户总额读取原账本，可能同时包含现金和持仓，不自动当作可用现金。下方现金与市值按已登记投资计算；核对现金后可查看台账估算总额及差额。账户卡片始终展示完整账户，不受标签和投资类型筛选影响。" />
     </div><div><p className="text-xs text-muted-foreground">账户总额</p><p className="mt-1 break-words font-mono text-3xl font-bold tabular-nums">{amount(row.recorded_total, row.currency)}</p></div></CardHeader>

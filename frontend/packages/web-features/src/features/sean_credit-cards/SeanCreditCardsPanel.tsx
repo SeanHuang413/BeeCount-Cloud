@@ -1,3 +1,4 @@
+import { DashboardHelp } from '../sean_dashboard/Help'
 import { useMemo, useState } from 'react'
 import { CalendarDays, ChevronRight, CreditCard } from 'lucide-react'
 import { Button, Card, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@beecount/ui'
@@ -38,7 +39,7 @@ export function SeanCreditCardsPanel(data: CardData) {
         {labels.map(({ key, text }) => <Button key={key} size="sm" variant={key === selected ? 'default' : 'outline'}
           aria-pressed={key === selected} onClick={() => setChoice(key)}>{text}</Button>)}
       </div>
-      <p className={muted}>工作区流水 {day(oldest)} 至今 · 已读 {rows.length} / {total} 笔 · {now.toLocaleTimeString('zh-CN')} 更新</p>
+      <DashboardHelp title="工作区流水" text={`${day(oldest)} 至今，已读取 ${rows.length} / ${total} 笔。更新于 ${now.toLocaleTimeString('zh-CN')}。`}/>
     </div>
     {partial && <p role="alert" className="text-sm text-expense">流水读取不全（上限 10,000 笔）。消费和费用仅含已读记录，缺失月份不按零计算，账期不完整的卡不计入应还。</p>}
     {selected && <Center key={selected + now.getTime()} cards={groups.get(selected)!} now={now} cutoff={oldest} partial={partial} />}

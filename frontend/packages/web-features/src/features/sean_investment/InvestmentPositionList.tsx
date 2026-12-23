@@ -22,19 +22,51 @@ export function InvestmentPositionList({ rows, busy, onEdit, onGoals, onTrade, o
   const menu = (row: InvestmentPosition, mobile = false) => <DropdownMenu><DropdownMenuTrigger asChild><Button className="h-8 w-8 shrink-0 p-0" variant="ghost" aria-label={`${row.name}的操作`} disabled={busy}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem disabled={row.review_required} onSelect={() => act(onEdit, row)}>更新现价／资料</DropdownMenuItem><DropdownMenuItem disabled={row.review_required} onSelect={() => act(onTrade, row)}>登记交易</DropdownMenuItem><DropdownMenuItem disabled={row.review_required} onSelect={() => act(onGoals, row)}>设置持仓目标</DropdownMenuItem>{!mobile ? <DropdownMenuItem onSelect={() => act(onDetails, row)}>交易明细</DropdownMenuItem> : null}</DropdownMenuContent></DropdownMenu>
   if (!rows.length) return <div className="rounded-xl border bg-card py-12 text-center text-sm text-muted-foreground">当前筛选暂无品种</div>
   return <>
-    <div className="flex items-center justify-end gap-1 text-xs text-muted-foreground">累计盈亏口径<ReportHelp label="累计盈亏与摊薄成本说明" text={positionPerformanceHelp} /></div>
-    <div className="hidden overflow-hidden rounded-xl border bg-card xl:block"><table className="w-full table-fixed text-sm"><caption className="sr-only">投资持仓，点击品种名称查看完整资料与目标</caption><thead className="border-b bg-muted/30 text-xs text-muted-foreground"><tr><th className="px-4 py-3 text-left font-medium">品种 / 账户</th><th className="w-[108px] px-3 py-3 text-right font-medium">持有数量</th><th className="w-[145px] px-3 py-3 text-right font-medium">摊薄成本 / 成本价</th><th className="w-[145px] px-3 py-3 text-right font-medium">市值 / 现价</th><th className="w-[140px] px-3 py-3 text-right font-medium">累计盈亏 / 比例</th><th className="w-[112px] px-3 py-3 text-right font-medium">累计分红</th><th className="w-[100px] px-3 py-3 text-right font-medium">持仓目标</th><th className="w-12"><span className="sr-only">操作</span></th></tr></thead><tbody className="divide-y">{rows.map(row => { const performance = positionPerformance(row); return <tr key={row.id} className="hover:bg-muted/25"><td className="min-w-0 px-4 py-3"><button className="block max-w-full truncate text-left font-medium hover:text-primary" onClick={() => setSelected(row.id)} title={row.name}>{row.name}</button><p className="mt-1 truncate text-xs text-muted-foreground" title={`${row.account_name} · ${row.label || '未分类'}`}>{row.code ? `${row.code} · ` : ''}{row.account_name} · {kindName(row.kind)} · {row.currency}{row.label ? ` · ${row.label}` : ''}</p>{row.review_required ? <p className="mt-1 text-xs text-destructive">关联账户需核对</p> : null}</td><td className="px-3 py-3 text-right tabular-nums">{units(row.quantity)}</td><td className="px-3 py-3 text-right tabular-nums"><p>{amount(performance.dilutedCost, row.currency)}</p><p className="mt-1 text-xs text-muted-foreground">成本价 {units(performance.dilutedPrice)}</p></td><td className="px-3 py-3 text-right tabular-nums">{row.market_value == null ? <p className="text-xs text-amber-700 dark:text-amber-400">待更新价格</p> : <p>{amount(row.market_value, row.currency)}</p>}<p className="mt-1 text-xs text-muted-foreground">现价 {units(row.current_price)}</p>{row.price_date ? <p className="mt-0.5 text-[11px] text-muted-foreground">{row.price_date}</p> : null}</td><td className={`px-3 py-3 text-right tabular-nums ${gainColor(performance.gain)}`}><p>{performance.gain == null ? '—' : amount(performance.gain, row.currency)}</p><p className="mt-1 text-xs">{performance.percent == null ? '—' : `${performance.percent}%`}</p></td><td className="px-3 py-3 text-right tabular-nums">{amount(row.dividends, row.currency)}</td><td className="px-3 py-3 text-right">{goal(row)}</td><td className="pr-2 text-right">{menu(row)}</td></tr> })}</tbody></table></div>
-    <div className="xl:hidden">
+    <div className="flex items-center gap-2">
+      <h2 className="font-semibold">持仓明细</h2>
+      <ReportHelp label="累计盈亏与摊薄成本说明" text={positionPerformanceHelp} />
+      <span className="ml-auto text-xs text-muted-foreground">点击品种查看详情</span>
+    </div>
+    <div className="hidden rounded-xl border bg-card lg:block">
+      <table className="w-full table-auto text-sm tabular-nums">
+        <thead className="border-b bg-muted/50 text-xs text-muted-foreground">
+          <tr>{['品种 / 账户', '市值 / 现价', '累计盈亏 / 比例', '持有数量', '摊薄成本 / 成本价', '累计分红', '持仓目标', '操作'].map(title =>
+            <th key={title} className="whitespace-nowrap px-2 py-3 text-right font-medium first:pl-4 first:text-left last:pr-3">{title}</th>)}</tr>
+        </thead>
+        <tbody className="divide-y">{rows.map(row => {
+          const performance = positionPerformance(row)
+          return <tr key={row.id} className="hover:bg-muted/25">
+            <td className="max-w-xs py-3 pl-4 pr-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <button className="break-all text-left font-semibold hover:underline" onClick={() => setSelected(row.id)}>{row.name}</button>
+                {row.label && <SeanLabelBadge name={row.label} />}
+              </div>
+              <p className="mt-1 break-all text-xs text-muted-foreground">{[row.code, kindName(row.kind), row.currency].filter(Boolean).join(' · ')}</p>
+              <p className="mt-1 break-all text-xs text-muted-foreground">{row.account_name}</p>
+              {row.review_required && <p className="text-xs text-destructive">关联账户需核对</p>}
+            </td>
+            <td className="px-2 py-3 [overflow-wrap:anywhere] text-right tabular-nums">{row.market_value == null ? <p className="text-xs text-amber-700 dark:text-amber-400">待更新价格</p> : <p className="font-semibold">{amount(row.market_value, row.currency)}</p>}<p className="mt-1 text-xs text-muted-foreground">现价 {units(row.current_price)}</p>{row.price_date ? <p className="mt-0.5 text-[11px] text-muted-foreground">{row.price_date}</p> : null}</td>
+            <td className={`px-2 py-3 [overflow-wrap:anywhere] text-right tabular-nums ${gainColor(performance.gain)}`}><p className="font-semibold">{performance.gain == null ? '—' : amount(performance.gain, row.currency)}</p><p className="mt-1 text-xs">{performance.percent == null ? '—' : `${performance.percent}%`}</p></td>
+            <td className="px-2 py-3 [overflow-wrap:anywhere] text-right tabular-nums">{units(row.quantity)}</td>
+            <td className="px-2 py-3 [overflow-wrap:anywhere] text-right tabular-nums"><p>{amount(performance.dilutedCost, row.currency)}</p><p className="mt-1 text-xs text-muted-foreground">成本价 {units(performance.dilutedPrice)}</p></td>
+            <td className="px-2 py-3 [overflow-wrap:anywhere] text-right tabular-nums">{amount(row.dividends, row.currency)}</td>
+            <td className="px-2 py-3 [overflow-wrap:anywhere] text-right">{goal(row)}</td>
+            <td className="pr-2 text-right">{menu(row)}</td>
+          </tr>
+        })}</tbody>
+      </table>
+    </div>
+    <div className="lg:hidden">
       <MobileRecordToolbar count={rows.length} allExpanded={expansion.allExpanded} onToggle={expansion.toggleAll} />
       <div className="divide-y overflow-hidden rounded-xl border bg-card">{rows.map(row => {
         const expanded = expansion.isExpanded(row.id), panelId = expansion.panelId(row.id), performance = positionPerformance(row)
         return <article key={row.id} className="p-3">
-          <div className="mb-3 flex items-start gap-2"><div className="min-w-0 flex-1"><h3 className="break-words text-sm font-semibold">{row.name}</h3><p className="mt-1 break-words text-xs leading-5 text-muted-foreground">{row.code ? `${row.code} · ` : ''}{row.account_name} · {kindName(row.kind)} · {row.currency}</p></div>{menu(row, true)}</div>
+          <div className="mb-3 flex items-start gap-2"><div className="min-w-0 flex-1"><h3><button className="break-all text-left text-sm font-semibold" onClick={() => setSelected(row.id)}>{row.name}</button></h3><p className="mt-1 break-words text-xs leading-5 text-muted-foreground">{row.code ? `${row.code} · ` : ''}{row.account_name} · {kindName(row.kind)} · {row.currency}</p></div>{menu(row, true)}</div>
           <MobileRecordFields fields={[
-            { label: '持有数量', value: units(row.quantity) },
-            { label: '摊薄成本', value: amount(performance.dilutedCost, row.currency) },
             { label: '持仓市值', value: row.market_value == null ? '待更新价格' : amount(row.market_value, row.currency) },
             { label: '累计盈亏', value: <>{performance.gain == null ? '待更新价格' : amount(performance.gain, row.currency)}{performance.percent != null ? <span className="ml-1 text-xs">({performance.percent}%)</span> : null}</>, className: gainColor(performance.gain) },
+            { label: '持有数量', value: units(row.quantity) },
+            { label: '摊薄成本', value: amount(performance.dilutedCost, row.currency) },
             { label: '累计分红', value: amount(row.dividends, row.currency) },
             { label: '参考现价', value: units(row.current_price) },
             { label: '价格日期', value: row.price_date || '未录入' },

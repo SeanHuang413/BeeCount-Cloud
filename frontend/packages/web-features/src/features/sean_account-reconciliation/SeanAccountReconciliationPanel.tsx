@@ -1,3 +1,4 @@
+import { DashboardHelp } from '../sean_dashboard/Help'
 import { localReportDay } from '../sean_shared/reportData'
 import { useEffect, useMemo, useState } from 'react'
 import type { WorkspaceAccount, WorkspaceTransaction } from '@beecount/api-client'
@@ -5,10 +6,10 @@ import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Inpu
 import { Calculator, CheckCircle2, Search, TriangleAlert } from 'lucide-react'
 import { findReconciliationClues, isReconciliableAccount, reconciliationAccountBalance, reconciliationImpact, transactionTouchesAccount } from './reconciliation'
 
-type Props = { ledgerCurrency: string; accounts: WorkspaceAccount[]; transactions: WorkspaceTransaction[]; loading: boolean; error: boolean; onRefresh: () => void; onOpenTransactions: (query: string) => void; onAddTransaction: () => void }
+type Props = { scopeText?: string; ledgerCurrency: string; accounts: WorkspaceAccount[]; transactions: WorkspaceTransaction[]; loading: boolean; error: boolean; onRefresh: () => void; onOpenTransactions: (query: string) => void; onAddTransaction: () => void }
 function money(value: number, currency: string) { try { return new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: 2 }).format(value) } catch { return `${currency} ${value.toFixed(2)}` } }
 
-export function SeanAccountReconciliationPanel({ ledgerCurrency, accounts, transactions, loading, error, onRefresh, onOpenTransactions, onAddTransaction }: Props) {
+export function SeanAccountReconciliationPanel({ scopeText, ledgerCurrency, accounts, transactions, loading, error, onRefresh, onOpenTransactions, onAddTransaction }: Props) {
   const candidates = useMemo(() => accounts.filter(isReconciliableAccount).sort((a, b) => a.name.localeCompare(b.name)), [accounts])
   const [accountId, setAccountId] = useState('')
   const [actualText, setActualText] = useState('')
@@ -25,7 +26,7 @@ export function SeanAccountReconciliationPanel({ ledgerCurrency, accounts, trans
   useEffect(() => { setActualText('') }, [selected?.id])
   const selectAccount = (value: string) => { setAccountId(value); setActualText('') }
   return <div className="mx-auto min-w-0 max-w-[1440px] space-y-5">
-    <div className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-2xl font-bold tracking-tight">账户对账</h1><p className="mt-1 text-sm text-muted-foreground">账户余额跨账本汇总；本页线索仅分析当前账本记录，其他账本的交易也可能造成差额。</p></div><Button variant="outline" onClick={onRefresh} disabled={loading}>重新读取余额</Button></div>
+    <div className="flex flex-wrap items-start justify-between gap-3"><div><div className="flex items-center gap-1"><h1 className="text-2xl font-bold tracking-tight">账户对账</h1>{scopeText && <DashboardHelp title="分析范围" text={scopeText}/>}</div><p className="mt-1 text-sm text-muted-foreground">账户余额跨账本汇总；本页线索仅分析当前账本记录，其他账本的交易也可能造成差额。</p></div><Button variant="outline" onClick={onRefresh} disabled={loading}>重新读取余额</Button></div>
     {error ? <Card><CardContent className="py-8 text-sm text-destructive">账户或交易数据加载失败。</CardContent></Card> : null}
     <Card><CardHeader><CardTitle className="flex items-center gap-2"><Calculator className="h-5 w-5 text-primary"/>开始对账</CardTitle><CardDescription>实际余额只在当前页面使用，不会保存或覆盖账户余额。</CardDescription></CardHeader><CardContent className="grid gap-4 md:grid-cols-2"><label className="space-y-2"><span className="text-sm font-medium">选择账户</span><Select value={selected?.id || ''} onValueChange={selectAccount}><SelectTrigger><SelectValue placeholder="请选择账户"/></SelectTrigger><SelectContent>{candidates.map((account) => <SelectItem key={account.id} value={account.id}>{account.name} · {money(reconciliationAccountBalance(account), (account.currency || 'CNY').toUpperCase())}</SelectItem>)}</SelectContent></Select></label><label className="space-y-2"><span className="text-sm font-medium">银行或平台实际余额</span><Input inputMode="decimal" type="number" step="0.01" value={actualText} onChange={(event) => setActualText(event.target.value)} placeholder="请输入当前看到的真实余额" disabled={!selected}/>{selected?.account_type === 'credit_card' ? <span className="block text-xs text-muted-foreground">信用卡欠款请填写负数，例如欠款 2,400 元填写 -2400。</span> : null}</label></CardContent></Card>
     {selected ? <div className="grid gap-3 sm:grid-cols-3"><Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">账本余额</p><p className="mt-1 font-mono text-xl font-semibold">{money(book, currency)}</p></CardContent></Card><Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">实际余额</p><p className="mt-1 font-mono text-xl font-semibold">{actual === null || !Number.isFinite(actual) ? '—' : money(actual, currency)}</p></CardContent></Card><Card className={difference === null || Math.abs(difference) < 0.005 ? '' : 'border-expense/30'}><CardContent className="p-4"><p className="text-xs text-muted-foreground">对账差额</p><p className={`mt-1 font-mono text-xl font-semibold ${difference !== null && Math.abs(difference) >= 0.005 ? 'text-expense' : 'text-income'}`}>{difference === null ? '—' : `${difference > 0 ? '+' : ''}${money(difference, currency)}`}</p><p className="mt-1 text-xs text-muted-foreground">实际余额 − 账本余额</p></CardContent></Card></div> : null}

@@ -1,35 +1,15 @@
 import { useEffect, useState } from 'react'
-import { LayoutDashboard, ChartNoAxesCombined, ChevronDown, ChevronRight, Landmark, ListChecks, WalletCards } from 'lucide-react'
+import { LayoutDashboard, ChartNoAxesCombined, ChevronDown, ChevronRight, Landmark, WalletCards, ChartPie } from 'lucide-react'
 import { useT } from '@beecount/ui'
 import type { AppSection } from '../../nav'
 
 const GROUPS = [
   {
-    id: 'reports', label: 'nav.group.seanReports', icon: ChartNoAxesCombined,
-    items: [
-      ['sean-monthly-review', 'nav.seanMonthlyReview'],
-      ['sean-reports', 'nav.seanReports'],
-      ['sean-monthly-comparison', 'nav.seanMonthlyComparison'],
-      ['sean-category-trends', 'nav.seanCategoryTrends'],
-      ['sean-spend-insights', 'nav.seanSpendInsights'],
-    ],
-  },
-  {
     id: 'assets', label: 'nav.group.seanAssets', icon: WalletCards,
     items: [
       ['sean-assets', 'nav.seanAssets'],
       ['sean-credit-cards', 'nav.seanCreditCards'],
-      ['sean-asset-trends', 'nav.seanAssetTrends'],
-    ],
-  },
-  {
-    id: 'checking', label: 'nav.group.seanChecking', icon: ListChecks,
-    items: [
-      ['sean-actual-spend', 'nav.seanActualSpend'],
-      ['sean-cashflow-calendar', 'nav.seanCashflowCalendar'],
-      ['sean-reimbursements', 'nav.seanReimbursements'],
-      ['sean-anomaly-detection', 'nav.seanAnomalyDetection'],
-      ['sean-account-reconciliation', 'nav.seanAccountReconciliation'],
+      ['sean-benefits', 'nav.seanBenefits'],
     ],
   },
   {
@@ -47,6 +27,13 @@ const GROUPS = [
       ['sean-term-deposit-summary', 'nav.seanTermDepositSummary'],
       ['sean-term-deposits', 'nav.seanTermDeposits'],
       ['sean-term-trends', 'nav.seanTermTrends'],
+    ],
+  },
+  {
+    id: 'analysis', label: 'nav.group.seanAnalysis', icon: ChartNoAxesCombined,
+    items: [
+      ['sean-category-trends', 'nav.seanCategoryTrends'],
+      ['sean-account-reconciliation', 'nav.seanAccountReconciliation'],
     ],
   },
 ] as const
@@ -67,6 +54,16 @@ export function SeanCustomFeatureMenu({ currentSection, onNavigate }: {
       className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12px] font-medium hover:bg-muted/60 aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary"
       onClick={() => onNavigate('sean-dashboard')}>
       <LayoutDashboard className="h-3.5 w-3.5" />{t('nav.seanDashboard')}
+    </button>
+    <button type="button" aria-current={currentSection === 'sean-budget-analysis' ? 'page' : undefined}
+      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12px] font-medium hover:bg-muted/60 aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary"
+      onClick={() => onNavigate('sean-budget-analysis')}>
+      <ChartPie className="h-3.5 w-3.5" />{t('nav.seanBudgetAnalysis')}
+    </button>
+    <button type="button" aria-current={currentSection === 'sean-finance-overview' ? 'page' : undefined}
+      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12px] font-medium hover:bg-muted/60 aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary"
+      onClick={() => onNavigate('sean-finance-overview')}>
+      <WalletCards className="h-3.5 w-3.5" />{t('nav.seanFinanceOverview')}
     </button>
     {GROUPS.map(group => {
       const Icon = group.icon

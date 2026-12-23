@@ -1,5 +1,5 @@
 import { useSeanReportData } from './sean_shared/useSeanReportData'
-import { SeanReportScope } from './sean_shared/SeanReportScope'
+import { SeanReportScope, reportScopeText } from './sean_shared/SeanReportScope'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
@@ -38,7 +38,7 @@ export function SeanReportsPage() {
   const { activeLedgerId, currency } = useLedgers()
   const [period, setPeriod] = useState<SeanReportPeriod>('month')
   const [selectedMonth, setSelectedMonth] = useState(currentMonth)
-  const { transactions, categories, loading, error, load, metadata, scopeKey } = useSeanReportData({ token, ledgerId: activeLedgerId, currency, periodKey: `${period}:${selectedMonth}`, range: () => dateRangeFor(period, selectedMonth), categories: true })
+  const { transactions, categories, loading, error, load, metadata, scopeKey, progress } = useSeanReportData({ token, ledgerId: activeLedgerId, currency, periodKey: `${period}:${selectedMonth}`, range: () => dateRangeFor(period, selectedMonth), categories: true })
   if (!activeLedgerId) return <div className="mx-auto max-w-[1440px] py-10 text-sm text-muted-foreground">请选择账本后查看此功能。</div>
-  return <div className="mx-auto max-w-[1440px]"><SeanReportScope metadata={metadata}/><SeanReportCenterPanel key={scopeKey} transactions={transactions} categories={categories} currency={currency} period={period} onPeriodChange={setPeriod} selectedMonth={selectedMonth} onSelectedMonthChange={setSelectedMonth} loading={loading} error={error} onRefresh={() => void load()} onOpenTransactions={(query) => navigate(`/app/transactions${query ? `?q=${encodeURIComponent(query)}` : ''}`)} /></div>
+  return <div className="mx-auto max-w-[1440px]"><SeanReportScope progress={progress} metadata={metadata}/><SeanReportCenterPanel scopeText={reportScopeText(metadata)} key={scopeKey} transactions={transactions} categories={categories} currency={currency} period={period} onPeriodChange={setPeriod} selectedMonth={selectedMonth} onSelectedMonthChange={setSelectedMonth} loading={loading} error={error} onRefresh={() => void load()} onOpenTransactions={(query) => navigate(`/app/transactions${query ? `?q=${encodeURIComponent(query)}` : ''}`)} /></div>
 }

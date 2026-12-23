@@ -1,3 +1,4 @@
+import { DashboardHelp } from '../sean_dashboard/Help'
 import { ReportHelp } from '../../lib/ReportHelp'
 import { useMemo, useState } from 'react'
 import type { WorkspaceAccount, WorkspaceTransaction } from '@beecount/api-client'
@@ -5,15 +6,15 @@ import { Button, Card, CardContent, CardHeader, CardTitle } from '@beecount/ui'
 import { AlertTriangle, CalendarClock, CreditCard, Sparkles } from 'lucide-react'
 import { buildCashflowForecast } from './cashflowForecast'
 
-type Props = { transactions: WorkspaceTransaction[]; accounts: WorkspaceAccount[]; currency: string; loading: boolean; error: boolean; onRefresh: () => void }
+type Props = { scopeText?: string; transactions: WorkspaceTransaction[]; accounts: WorkspaceAccount[]; currency: string; loading: boolean; error: boolean; onRefresh: () => void }
 function money(value: number, currency: string) { try { return new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: 2 }).format(value) } catch { return `${currency} ${value.toFixed(2)}` } }
 
-export function SeanCashflowCalendarPanel({ transactions, accounts, currency, loading, error, onRefresh }: Props) {
+export function SeanCashflowCalendarPanel({ scopeText, transactions, accounts, currency, loading, error, onRefresh }: Props) {
   const [days, setDays] = useState<30 | 60>(30)
   const forecast = useMemo(() => buildCashflowForecast(transactions, accounts, currency, days), [transactions, accounts, currency, days])
   const grouped = forecast.events.reduce<Map<string, typeof forecast.events>>((map, event) => map.set(event.date, [...(map.get(event.date) || []), event]), new Map())
   return <div className="mx-auto min-w-0 max-w-[1440px] space-y-5">
-    <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0 flex-1"><h1 className="flex items-center justify-between gap-2 text-2xl font-bold tracking-tight">资金日历<ReportHelp label="资金日历说明" text="使用当前账本历史收支及个人流动账户余额，估算未来 30/60 天资金压力。仅汇总本位币，现金、储蓄卡、支付宝、微信等流动账户计入可用余额。期末预计余额 = 当前余额 + 预计收入 − 预计支出与还款。按每日净变动估算，不预测日内先后顺序；未计入未识别周期或未来新增消费。此页只读，预测不是实际账单。" /></h1></div><div className="flex gap-2"><Button size="sm" variant={days === 30 ? 'default' : 'outline'} onClick={() => setDays(30)}>未来 30 天</Button><Button size="sm" variant={days === 60 ? 'default' : 'outline'} onClick={() => setDays(60)}>未来 60 天</Button><Button size="sm" variant="outline" disabled={loading} onClick={onRefresh}>刷新</Button></div></div>
+    <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0 flex-1"><h1 className="flex items-center justify-between gap-2 text-2xl font-bold tracking-tight">资金日历<DashboardHelp title="资金日历" text={"使用当前账本历史收支及个人流动账户余额，估算未来 30/60 天资金压力。仅汇总本位币，现金、储蓄卡、支付宝、微信等流动账户计入可用余额。期末预计余额 = 当前余额 + 预计收入 − 预计支出与还款。按每日净变动估算，不预测日内先后顺序；未计入未识别周期或未来新增消费。此页只读，预测不是实际账单。" + (scopeText || "")}/></h1></div><div className="flex gap-2"><Button size="sm" variant={days === 30 ? 'default' : 'outline'} onClick={() => setDays(30)}>未来 30 天</Button><Button size="sm" variant={days === 60 ? 'default' : 'outline'} onClick={() => setDays(60)}>未来 60 天</Button><Button size="sm" variant="outline" disabled={loading} onClick={onRefresh}>刷新</Button></div></div>
     {error ? <Card><CardContent className="py-8 text-sm text-destructive">资金日历数据加载失败。</CardContent></Card> : null}
     {forecast.ignoredCurrencies.length ? <Card className="border-amber-500/30 bg-amber-500/5"><CardContent className="py-4 text-sm">当前仅汇总本位币 {currency}；已忽略 {forecast.ignoredCurrencies.join('、')}，避免不同币种直接相加。</CardContent></Card> : null}
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

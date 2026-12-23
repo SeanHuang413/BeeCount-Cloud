@@ -1,5 +1,7 @@
+import { ReportHelp } from '../../lib/ReportHelp'
+import { labelSections, share } from './summaryRows'
 import type { SeanTermDeposit } from '@beecount/api-client'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@beecount/ui'
+import { Card, CardContent, CardHeader, CardTitle, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@beecount/ui'
 import { financeMoney as money } from '../sean_finance/format'
 import { labelKey, sortTermDeposits, summarizeLabels } from './labels'
 import { maturityStyle } from './maturityStyle'
@@ -7,13 +9,58 @@ import { TermLabelBadge } from './TermLabelBadge'
 
 export type LabelSelection = { id: string; name: string; currency: string }
 export function TermLabelSummary({ items, onSelect }: { items: SeanTermDeposit[]; onSelect: (selection: LabelSelection) => void }) {
-  const groups = summarizeLabels(items)
-  const select = (row: typeof groups[number]) => onSelect({ id: row.labelId, name: row.name, currency: row.currency })
-  return <Card><CardHeader><CardTitle>按标签汇总</CardTitle><CardDescription>仅统计存续存单，到期未处理的仍计入。30 天内到期指未来 1–30 天，与已到期笔数分开计算；不同币种分别汇总。</CardDescription></CardHeader><CardContent>
-    <div className="hidden md:block"><table className="w-full text-left text-sm"><thead className="border-b text-muted-foreground"><tr><th className="py-3">标签</th><th>存续本金</th><th>存续笔数</th><th>已到期待处理</th><th>30 天内到期</th></tr></thead><tbody>{groups.map(row => <tr key={`${row.labelId}:${row.currency}`} className="border-b"><td className="py-3"><button className="max-w-xs break-all text-left font-medium text-primary hover:underline" onClick={() => select(row)}><TermLabelBadge name={row.labelId === 'unclassified' ? null : row.name} /> <span className="text-muted-foreground">{row.currency}</span></button></td><td className="font-mono">{money(row.principal, row.currency)}</td><td>{row.count}</td><td className={row.due ? 'text-red-600 dark:text-red-400' : ''}>{row.due}</td><td className={row.soon ? 'text-amber-700 dark:text-amber-400' : ''}>{row.soon}</td></tr>)}</tbody></table></div>
-    <div className="space-y-3 md:hidden">{groups.map(row => <button key={`${row.labelId}:${row.currency}`} className="block w-full space-y-3 rounded-lg border p-3 text-left text-sm" onClick={() => select(row)}><div className="flex flex-wrap justify-between gap-2"><span className="break-all font-medium text-primary"><TermLabelBadge name={row.labelId === 'unclassified' ? null : row.name} /> <span className="text-muted-foreground">{row.currency}</span></span><span className="font-mono">{money(row.principal, row.currency)}</span></div><div className="grid grid-cols-3 gap-2 text-xs"><span>存续 {row.count} 笔</span><span className={row.due ? 'text-red-600 dark:text-red-400' : ''}>已到期 {row.due} 笔</span><span className={row.soon ? 'text-amber-700 dark:text-amber-400' : ''}>30 天内 {row.soon} 笔</span></div></button>)}</div>
-    {!groups.length ? <p className="py-4 text-sm text-muted-foreground">当前筛选没有存续存单。</p> : null}
-  </CardContent></Card>
+  const sections = labelSections(summarizeLabels(items))
+  const columns = ['标签', '存续本金', '本金占比', '存续笔数', '已到期待处理', '30 天内到期']
+  return <Card>
+    <CardHeader>
+      <CardTitle>按标签汇总 <ReportHelp label="标签汇总说明"
+        text="仅统计当前筛选下的存续存单，包含已到期未处理的存单。本金占比按同币种存续本金合计计算。30 天内到期指未来 1–30 天，不含已到期存单。" /></CardTitle>
+    </CardHeader>
+    <CardContent className="space-y-5">
+      {!sections.length && <p className="py-4 text-sm text-muted-foreground">当前筛选没有存续存单。</p>}
+      {sections.map(section => {
+        const { currency } = section
+        function render(row: typeof section | typeof section.rows[number]) {
+          const label = 'labelId' in row ? row : null
+          const open = label ? () => onSelect({ id: label.labelId, name: label.name, currency }) : undefined
+          const count = (value: number, color: string) => value ? <span className={color}>{value}</span>
+            : label ? <span className="text-muted-foreground">—</span> : 0
+          const percent = share(row.principal, section.principal)
+          return <tr key={label?.labelId ?? 'total'} onClick={open}
+            className={'grid grid-cols-3 items-center gap-2 rounded-lg border p-3 md:table-row md:border-0 ' +
+              (label ? 'cursor-pointer hover:bg-muted/50' : 'bg-muted/60 font-semibold')}>
+            <th scope="row" className="min-w-0 text-left md:px-3 md:py-3">
+              {label ? <button className="max-w-full break-all text-left hover:underline"
+                onClick={e => { e.stopPropagation(); open?.() }}>
+                <TermLabelBadge name={label.labelId === 'unclassified' ? null : label.name} />
+              </button> : '合计'}
+            </th>
+            <td className="col-span-2 break-words text-right font-medium md:px-3 md:py-3">
+              {money(row.principal, currency)}
+              <span className="ml-2 inline-block text-xs text-muted-foreground md:hidden">占比 {percent}</span>
+            </td>
+            <td className="hidden px-3 py-3 text-right md:table-cell">{percent}</td>
+            {[row.count, count(row.due, 'text-red-600 dark:text-red-400'), count(row.soon, 'text-amber-700 dark:text-amber-400')].map((value, i) =>
+              <td key={columns[i + 3]} className="text-xs md:px-3 md:py-3 md:text-right md:text-sm">
+                <span className="mb-1 block text-muted-foreground md:hidden">{columns[i + 3]}</span>{value}
+              </td>)}
+          </tr>
+        }
+        return <section key={currency} className="space-y-2">
+          <h3 className="text-sm font-semibold">{currency}</h3>
+          <div className="md:overflow-hidden md:rounded-xl md:border">
+            <table aria-label={currency + ' 标签汇总'} className="block w-full text-sm tabular-nums md:table">
+              <thead className="hidden bg-muted/60 text-xs text-muted-foreground md:table-header-group">
+                <tr>{columns.map(name => <th key={name} scope="col" className="whitespace-nowrap px-3 py-3 text-right font-medium first:text-left">{name}</th>)}</tr>
+              </thead>
+              <tbody className="grid gap-2 md:table-row-group md:divide-y">{section.rows.map(render)}</tbody>
+              <tfoot className="mt-2 block md:table-footer-group md:border-t">{render(section)}</tfoot>
+            </table>
+          </div>
+        </section>
+      })}
+    </CardContent>
+  </Card>
 }
 
 export function TermLabelDetails({ selection, items, onClose }: { selection: LabelSelection | null; items: SeanTermDeposit[]; onClose: () => void }) {

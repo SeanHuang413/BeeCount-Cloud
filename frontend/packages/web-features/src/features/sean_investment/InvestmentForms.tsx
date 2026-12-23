@@ -1,3 +1,5 @@
+import { unlinkedAccounts } from './accountLinking'
+import { financeRequestId } from '../sean_finance/financeRequestId'
 import { useRef, useState } from 'react'
 import type { InvestmentAccount, InvestmentData, InvestmentPosition, InvestmentPositionDraft, InvestmentTrade, InvestmentTradeDraft } from '@beecount/api-client'
 import { Button, Input } from '@beecount/ui'
@@ -15,14 +17,14 @@ function InstrumentFields({ draft, setDraft, data, locked }: { draft: Investment
 }
 
 export function InvestmentPositionForm({ data, old, account, busy, onSave }: { data: InvestmentData; old?: InvestmentPosition; account?: string; busy: boolean; onSave: (draft: InvestmentPositionDraft, request: string) => void }) {
-  const request = useRef(crypto.randomUUID())
+  const request = useRef(financeRequestId())
   const [draft, setDraft] = useState<InvestmentPositionDraft>(old ? { account_link_id: old.account_link_id, name: old.name, code: old.code, kind: old.kind, label: old.label,
     current_price: old.current_price == null ? null : String(old.current_price), price_date: old.price_date } : blankPosition(account || data.accounts[0]?.id || ''))
   return <form className="space-y-4" onSubmit={e => { e.preventDefault(); if (!busy) onSave(draft, request.current) }}><InstrumentFields draft={draft} setDraft={setDraft} data={data} locked={Boolean(old)} /><Button disabled={busy || !draft.account_link_id || !draft.name.trim()} type="submit">{busy ? '正在保存…' : '保存品种资料'}</Button></form>
 }
 
 export function InvestmentTradeForm({ data, old, initialPosition, account, busy, onSave }: { data: InvestmentData; old?: InvestmentTrade; initialPosition?: string; account?: string; busy: boolean; onSave: (draft: InvestmentTradeDraft, request: string) => void }) {
-  const request = useRef(crypto.randomUUID())
+  const request = useRef(financeRequestId())
   const [positionId, setPositionId] = useState(old?.position_id || initialPosition || 'new')
   const [instrument, setInstrument] = useState(blankPosition(account || data.accounts[0]?.id || ''))
   const [action, setAction] = useState<InvestmentTradeDraft['action']>(old?.action || 'buy')
@@ -59,14 +61,15 @@ export function InvestmentTradeForm({ data, old, initialPosition, account, busy,
 }
 
 export function InvestmentLinkForm({ data, busy, onSave }: { data: InvestmentData; busy: boolean; onSave: (id: string, request: string) => void }) {
-  const request = useRef(crypto.randomUUID())
-  const available = data.sources.filter(row => !data.accounts.some(account => account.account_id === row.id))
+  const request = useRef(financeRequestId())
+  const available = unlinkedAccounts(data)
   const [selected, setSelected] = useState(available[0]?.id || '')
-  return <form className="space-y-4" onSubmit={e => { e.preventDefault(); if (selected && !busy) onSave(selected, request.current) }}><p className="text-sm text-muted-foreground">选择已有投资账户，即可开始登记买卖。</p><select aria-label="选择现有投资账户" className={selectClass} value={selected} onChange={e => setSelected(e.target.value)}>{available.map(row => <option key={row.id} value={row.id}>{row.name} · {row.currency}</option>)}</select>{!available.length ? <p className="text-sm">没有尚未关联的投资账户，请在原账户中设置“投资账户”类型。</p> : null}<Button type="submit" disabled={busy || !selected}>关联账户</Button></form>
+  if (!available.length) return <p>{data.sources.length ? '所有投资账户均已关联。' : '请先在账户管理中创建投资账户。'}</p>
+  return <form className="space-y-4" onSubmit={e => { e.preventDefault(); if (selected && !busy) onSave(selected, request.current) }}><p className="text-sm text-muted-foreground">选择已有投资账户，即可开始登记买卖。</p><select aria-label="选择现有投资账户" className={selectClass} value={selected} onChange={e => setSelected(e.target.value)}>{available.map(row => <option key={row.id} value={row.id}>{row.name} · {row.currency}</option>)}</select><Button type="submit" disabled={busy || !selected}>关联账户</Button></form>
 }
 
 export function InvestmentCashForm({ row, busy, onSave }: { row: InvestmentAccount; busy: boolean; onSave: (amount: string | null, date: string | null, request: string) => void }) {
-  const request = useRef(crypto.randomUUID())
+  const request = useRef(financeRequestId())
   const [value, setValue] = useState(row.cash == null ? '' : String(row.cash)), [date, setDate] = useState(localInput())
   return <form className="space-y-4" onSubmit={e => { e.preventDefault(); if (!busy) onSave(value || null, value ? new Date(date).toISOString() : null, request.current) }}><p className="text-sm">{row.name} · {row.currency}</p><p className="text-xs text-muted-foreground">填写对应时间的实际可用现金，此前变动视为已包含。</p><label className="block text-sm">确认可用现金<Input aria-label="投资核对现金" type="number" min="0" step="0.01" value={value} onChange={e => setValue(e.target.value)} placeholder="留空清除现金基准，恢复待核对" /></label><label className="block text-sm">现金对应时间<Input aria-label="投资现金对应时间" type="datetime-local" max={localInput()} required={Boolean(value)} value={date} onChange={e => setDate(e.target.value)} /></label><Button type="submit" disabled={busy}>{value ? '保存现金核对基准' : '清除现金基准'}</Button></form>
 }

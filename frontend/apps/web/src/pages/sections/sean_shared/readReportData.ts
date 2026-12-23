@@ -2,19 +2,49 @@ import { fetchWorkspaceTransactions, fetchWorkspaceCategories, fetchWorkspaceAcc
 import type { WorkspaceTransaction } from '@beecount/api-client'
 
 export const REPORT_LIMIT = 10000
-const PAGE_SIZE = 500
-export type ReportRange = { dateFrom?: string; dateTo?: string }
+const PAGE_SIZE = 2000
+export type ReportRange = { dateFrom?: string; dateTo?: string; txType?: 'expense' }
+export type Progress = { loaded: number; target: number }
 
-export async function readReportTransactions(token: string, ledgerId: string, range: ReportRange, current = () => true) {
-  const transactions: WorkspaceTransaction[] = []
-  let total = 0
-  for (let offset = 0; offset < REPORT_LIMIT; offset += PAGE_SIZE) {
+export async function readReportTransactions(token: string, ledgerId: string | undefined, range: ReportRange,
+  current = () => true, progress?: (value: Progress) => void) {
+  if (!current()) return null
+  const fetchPage = (offset: number) => fetchWorkspaceTransactions(token, {
+    ...(ledgerId === undefined ? {} : { ledgerId }), ...range, limit: PAGE_SIZE, offset,
+  })
+  const first = await fetchPage(0)
+  if (!current()) return null
+  const transactions: WorkspaceTransaction[] = [...first.items]
+  const total = first.total
+  const target = Math.min(total, REPORT_LIMIT)
+  let next = PAGE_SIZE
+  let loaded = transactions.length
+  let failed = false
+  const pages: WorkspaceTransaction[][] = []
+  async function worker() {
+    while (!failed && current() && next < target) {
+      const offset = next
+      next += PAGE_SIZE
+      const page = await fetchPage(offset)
+      if (failed || !current()) return
+      if (page.total !== total || page.items.length !== Math.min(PAGE_SIZE, target - offset)) {
+        throw new Error('Report changed during pagination')
+      }
+      pages[offset / PAGE_SIZE - 1] = page.items
+      loaded += page.items.length
+      progress?.({ loaded, target })
+    }
+  }
+  if (loaded === PAGE_SIZE && loaded < target) {
+    progress?.({ loaded, target })
+    try {
+      await Promise.all([worker(), worker(), worker()])
+    } catch (error) {
+      failed = true
+      throw error
+    }
     if (!current()) return null
-    const page = await fetchWorkspaceTransactions(token, { ledgerId, ...range, limit: PAGE_SIZE, offset })
-    if (!current()) return null
-    total = Math.max(total, page.total)
-    transactions.push(...page.items)
-    if (transactions.length >= page.total || page.items.length < PAGE_SIZE) break
+    for (const page of pages) transactions.push(...page)
   }
   return { transactions, total, truncated: transactions.length < total }
 }

@@ -44,7 +44,7 @@ export const setInvestmentGoals = (token: string, id: string, body: { request_id
 export const createInvestmentTrade = (token: string, body: InvestmentTradeDraft & { request_id: string }) => authedPost<InvestmentTrade>(`${base}/trades`, token, body)
 export const updateInvestmentTrade = (token: string, id: string, body: InvestmentTradeDraft & { request_id: string; revision: number }) => authedPut<InvestmentTrade>(`${base}/trades/${encodeURIComponent(id)}`, token, body)
 export const deleteInvestmentTrade = (token: string, id: string, body: { request_id: string; revision: number }) => authedDelete<InvestmentTrade>(`${base}/trades/${encodeURIComponent(id)}`, token, body)
-export const fetchInvestmentTrades = (token: string, query: { account_link_id?: string; position_id?: string; label?: string; kind?: InvestmentKind; date_from?: string; date_to?: string; offset?: number }) => {
+export const fetchInvestmentTrades = (token: string, query: { account_link_id?: string; position_id?: string; label?: string; kind?: InvestmentKind; date_from?: string; date_to?: string; offset?: number; limit?: number }) => {
   const params = new URLSearchParams(); for (const [key, value] of Object.entries(query)) if (value !== undefined) params.set(key, String(value))
   return authedGet<InvestmentTradePage>(`${base}/trades?${params}`, token)
 }

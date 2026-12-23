@@ -13,7 +13,7 @@ const axisAmount = (value: number) => Math.abs(value) >= 10000 ? `${Number((valu
 export function InvestmentTrendChart({ points, currency }: { points: (ReturnType<typeof investmentChartMonths>[number] & { net?: number | null; investment?: number | null })[]; currency: string }) {
   return <div className="rounded-xl border bg-muted/10 p-3 sm:p-5">
     <div className="mb-5 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">{series.map(item => <span key={item.key} className="inline-flex items-center gap-2"><span aria-hidden="true" className="h-0.5 w-4 rounded-full" style={{ backgroundColor: item.color }} />{item.name}</span>)}</div>
-    <div className="h-60 w-full sm:h-72" role="img" aria-label="近十二个月净投入本金、当月新增投入与快照市值；本金含期初，市值缺失不补造">
+    <div className="h-60 w-full sm:h-72" role="img" aria-label={`近 ${points.length} 个月净投入本金、当月新增投入与快照市值，包含期初本金`}>
       <ResponsiveContainer width="100%" height="100%"><LineChart accessibilityLayer data={points} margin={{ top: 12, right: 12, left: 0, bottom: 0 }}>
         <CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeOpacity={0.5} strokeDasharray="3 6" />
         <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }} tickMargin={12} minTickGap={32} tickFormatter={month => String(month).slice(2).replace('-', '/')} />
