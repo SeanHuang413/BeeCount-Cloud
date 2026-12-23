@@ -345,7 +345,7 @@ pnpm -C frontend/apps/web build
 
 ### Sean 分类图片预设
 
-- 分类预设位于 `frontend/packages/web-features/src/features/sean_category-icons/`，入口为分类编辑的“扩展图标”。当前共 141 项：109 个生活、收入及转账主题、32 个商家主题（12 个电商、16 个超市、4 个便利店）。名称、关键词、分组与独立资源必须同步维护，不能用未生成资源占位。
+- 分类预设位于 `frontend/packages/web-features/src/features/sean_category-icons/`，入口为分类编辑的“扩展图标”。当前共 203 项：保留原有 186 项，新增 17 个医疗、教育、旅行及居家生活预设；商家筛选分组仍为 12 个电商、16 个超市、4 个便利店。名称、关键词、分组与独立资源必须同步维护，不能用未生成资源占位。
 - 用户已确认柔和彩色插画风格：浅蓝、薄荷绿、暖黄、蜜桃、淡紫和珊瑚色，统一圆角描边、简洁主体、透明背景。优先批量重绘原生 SVG 并导出 PNG，保证整套风格及手机小尺寸辨识度；不要恢复为全图统一染色或逐张等待 AI 生成整套图库。
 - 正式矢量源为 `assets/pastel-vector-v2/`，由 `scripts/design_category_icons.py` 重建；`scripts/qa/render_category_icons.cjs` 使用可选 sharp 导出 512px 透明 PNG 和 42px/32px 总览，`--additions` 生成新增项目预览。前端只引用打包资源，不依赖 `output/` 或本地设计草稿。
 - 柔彩主体保持原色。收入角标为“＋”，支出角标为“－”，颜色取系统 `--income-rgb` / `--expense-rgb`，不得写死红绿；主题色缺失时使用中性回退并保留符号。转账使用独立“⇄”角标及 `--transfer-rgb`，不使用收入或支出色；该变量缺失时同样采用中性回退。角标按当前分类实际 `kind` 生成，不从预设名称猜测收支类型。

@@ -17,7 +17,7 @@
       "id": "merchant-xiaoxiang",
       "name": "小象超市",
       "file": "merchant-xiaoxiang",
-      "sourceSha256": "10d46d614d307b40f51bae02f94872ac0e2de1be816f2d0b4fbab9f8df205678",
+      "sourceSha256": "5ae77a52700067216af6f0032752218b38acdc20788693182e16573976868b4e",
       "variants": {
         "income": "merchant-xiaoxiang-income.png",
         "expense": "merchant-xiaoxiang-expense.png"
@@ -27,7 +27,7 @@
       "id": "merchant-dingdong",
       "name": "叮咚购物",
       "file": "merchant-dingdong",
-      "sourceSha256": "71a80f62d69355e837237db322515bee0077c62dd9c7942e3e1b481d88c1a813",
+      "sourceSha256": "e19b861fe111ead2777886dcf2a4b7e83066b6af3c5794271942d06dacba3bec",
       "variants": {
         "income": "merchant-dingdong-income.png",
         "expense": "merchant-dingdong-expense.png"
@@ -37,7 +37,7 @@
       "id": "payment",
       "name": "沙井老店",
       "file": "merchant-shajing",
-      "sourceSha256": "ef497d5b2c703ffeb0097d33325e0aaef89efe5513b4fd9bfd43aece7df23122",
+      "sourceSha256": "d717e69c8e7c1ac8029849e5b29f79696cdcf307101f66ce26816d1cad2359ef",
       "variants": {
         "income": "merchant-shajing-income.png",
         "expense": "merchant-shajing-expense.png"
