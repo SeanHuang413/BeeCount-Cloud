@@ -1,4 +1,5 @@
-import { useSyncRefresh } from '../../context/SyncSocketContext'
+import { clearReportReads } from '@beecount/api-client'
+import { useSeanRefresh } from '@beecount/web-features'
 import { Eye, EyeOff, RefreshCw } from 'lucide-react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { useEffect, useMemo, useState } from 'react'
@@ -68,7 +69,7 @@ function Dashboard({ storage, overview = false }: { storage: string; overview?: 
     setMasked(!masked)
     try { localStorage.setItem(storage, JSON.stringify(masked ? [] : ['金额'])) } catch { /* 仅本次生效 */ }
   }
-  useSyncRefresh(() => { if (overview) refresh(new Date()) })
+  useSeanRefresh(() => { if (overview) refresh(new Date()) })
   const report = useSeanReportData({ token, ledgerId: overview ? null : activeLedgerId, currency,
     periodKey: [month, annual, now.valueOf()].join('/'),
     range: () => dashboardPeriod(month, annual, new Date(), aligned).range })
@@ -104,7 +105,7 @@ function Dashboard({ storage, overview = false }: { storage: string; overview?: 
           {masked ? <Eye className="size-5 md:hidden" /> : <EyeOff className="size-5 md:hidden" />}
           <span className="hidden md:inline">{masked ? '显示金额' : '隐藏金额'}</span>
         </Button>
-        <Button variant="outline" className="max-md:w-10 max-md:px-0" aria-label="刷新" onClick={() => refresh(new Date())}>
+        <Button variant="outline" className="max-md:w-10 max-md:px-0" aria-label="刷新" onClick={() => { clearReportReads(); refresh(new Date()) }}>
           <RefreshCw className="size-4 md:hidden" /><span className="hidden md:inline">刷新</span>
         </Button>
       </div>

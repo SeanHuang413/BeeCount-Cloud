@@ -1,3 +1,5 @@
+import { clearReportReads } from '@beecount/api-client'
+import { useSeanRefresh } from '../../lib/useSeanRefresh'
 import { DashboardHelp } from '../sean_dashboard/Help'
 import { TrendDetailTable } from '../sean_finance/TrendDetailTable'
 import { useEffect, useState } from 'react'
@@ -15,6 +17,7 @@ const axisAmount = (value: number) => Math.abs(value) >= 10000 ? `${Number((valu
 export function TermTrends({ token }: { token: string }) {
   const [data, setData] = useState<Data | null>(null), [error, setError] = useState(''), [retry, setRetry] = useState(0)
   const [bank, setBank] = useState('all'), [currency, setCurrency] = useState('CNY'), [detail, setDetail] = useState<string | null>(null)
+  useSeanRefresh(() => setRetry(value => value + 1))
   useEffect(() => {
     let live = true
     setData(null); setError(''); setDetail(null)
@@ -43,7 +46,7 @@ export function TermTrends({ token }: { token: string }) {
   const banks = [...new Set(data?.terms.items.map(row => row.bank_name) || [])].sort()
   const metric = (name: string, value: number | null) => <div><p className="text-xs text-muted-foreground">{name}</p><p className="mt-1 break-words text-xl font-semibold tabular-nums">{value == null ? '待核对' : money(value, selectedCurrency)}</p></div>
   return <div className="mx-auto max-w-[1440px] space-y-5">
-    <div className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-2xl font-bold">定期趋势{data && <DashboardHelp title="定期数据" text={`已登记 ${terms.length} 张存单。更新于 ${new Date(data.terms.as_of).toLocaleString()}，按浏览器本地月份统计。`}/>}</h1><p className="mt-1 text-sm text-muted-foreground">近 12 个月 · {points[0].month} 至 {today}</p></div><Button variant="outline" onClick={() => setRetry(value => value + 1)}>刷新资料</Button></div>
+    <div className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-2xl font-bold">定期趋势{data && <DashboardHelp title="定期数据" text={`已登记 ${terms.length} 张存单。更新于 ${new Date(data.terms.as_of).toLocaleString()}，按浏览器本地月份统计。`}/>}</h1><p className="mt-1 text-sm text-muted-foreground">近 12 个月 · {points[0].month} 至 {today}</p></div><Button variant="outline" onClick={() => { clearReportReads(); setRetry(value => value + 1) }}>刷新资料</Button></div>
     <div className="flex flex-wrap items-center gap-3"><label className="flex items-center gap-2 text-sm">银行<select aria-label="趋势银行" className="h-9 max-w-full rounded-md border bg-background px-2" value={bank} onChange={event => { setBank(event.target.value); setDetail(null) }}><option value="all">全部银行</option>{banks.map(name => <option key={name}>{name}</option>)}</select></label><label className="flex items-center gap-2 text-sm">币种<select aria-label="趋势币种" className="h-9 rounded-md border bg-background px-2" value={selectedCurrency} onChange={event => { setCurrency(event.target.value); setDetail(null) }}>{(currencies.length ? currencies : ['CNY']).map(code => <option key={code}>{code}</option>)}</select></label></div>
     {error ? <p role="alert" className="text-destructive">{error}</p> : !data ? <p role="status" className="text-sm text-muted-foreground">正在读取存单及结算历史…</p> : <>
       <p className="text-sm text-muted-foreground">历史本金按当前存单资料与登记结算日期重建；本月截至目前，已到期未处理仍计入，不代表银行历史余额。</p>

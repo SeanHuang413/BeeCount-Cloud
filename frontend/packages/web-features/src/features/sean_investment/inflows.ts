@@ -40,24 +40,30 @@ export function monthlyInvestmentInflows(trades: InvestmentTrade[], positions: I
 }
 
 export async function readInvestmentInflows(token: string, asOf: string, live: () => boolean) {
-  const workspace = await fetchInvestments(token)
+  const fetchPage = (offset:number) => fetchInvestmentTrades(token, {date_to:asOf,offset,limit:200})
+  const [workspace,first] = await Promise.all([fetchInvestments(token),live() ? fetchPage(0) : null])
   const trades: InvestmentTrade[] = []
+  if (!first) return {workspace,trades,truncated:false,asOf}
   const seen = new Set<string>()
-  let offset = 0, truncated = false
-  let expectedTotal: number | null = null
-  while (live()) {
-    // Include all earlier trades: a one-year query cannot establish opening capital.
-    const page = await fetchInvestmentTrades(token, { date_to: asOf, offset, limit: 200 })
-    if (expectedTotal !== null && expectedTotal !== page.total) truncated = true
-    expectedTotal = page.total
-    if (!page.items.length && offset < page.total) truncated = true
-    for (const row of page.items) {
+  const limit = first.limit
+  if (!Number.isInteger(limit) || limit <= 0) throw new Error('Invalid investment page size')
+  const total = first.total
+  const target = Math.min(total,10000)
+  let truncated = first.total > target
+  function append(page:Awaited<ReturnType<typeof fetchPage>>, offset:number) {
+    if (page.total !== total || page.items.length !== Math.min(limit,total-offset)) truncated = true
+    for (const row of page.items.slice(0,target-offset)) {
       if (seen.has(row.id)) { truncated = true; continue }
-      seen.add(row.id); trades.push(row)
+      seen.add(row.id)
+      trades.push(row)
     }
-    offset += page.limit
-    if (offset >= page.total || !page.items.length) break
-    if (offset >= 10000) { truncated = true; break }
+  }
+  append(first,0)
+  for (let offset=limit; live() && offset<target; offset+=3*limit) {
+    const offsets = [offset,offset+limit,offset+2*limit].filter(n=>n<target)
+    const pages = await Promise.all(offsets.map(fetchPage))
+    if (!live()) break
+    pages.forEach((page,i)=>append(page,offsets[i]))
   }
   return { workspace, trades, truncated, asOf }
 }

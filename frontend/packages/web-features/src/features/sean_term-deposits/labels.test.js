@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { labelSections, share } from './summaryRows'
 import { sortTermDeposits, summarizeLabels } from './labels'
 
 const row = (id, days, start, extra = {}) => ({ id, status: 'active', days_remaining: days, start_date: start,
@@ -31,4 +32,18 @@ describe('term-deposit priorities and label classification', () => {
   it('groups by label identity so equally named labels do not accidentally merge', () => {
     expect(summarizeLabels([row('1', 1, ''), row('2', 1, '', { label_id: 'b' })])).toHaveLength(2)
   })
+})
+
+it('totals visible labels by currency and uses each subtotal as the share denominator', () => {
+  const [cny, usd] = labelSections(summarizeLabels([
+    row('1', 0, '', { principal: 1517 }),
+    row('2', 30, '', { principal: 1515, label_id: null, label_name: null }),
+    row('3', 31, '', { currency: 'USD', principal: 0.1 }),
+    row('4', 1, '', { currency: 'USD', principal: 0.2, label_id: 'b' }),
+    row('5', 0, '', { status: 'withdrawn' }),
+  ]))
+  expect(cny).toMatchObject({ currency: 'CNY', principal: 3032, count: 2, due: 1, soon: 1 })
+  expect(cny.rows.map(r => share(r.principal, cny.principal))).toEqual(['50.03%', '49.97%'])
+  expect(usd).toMatchObject({ currency: 'USD', principal: 0.3, count: 2, due: 0, soon: 1 })
+  expect(labelSections([])).toEqual([])
 })

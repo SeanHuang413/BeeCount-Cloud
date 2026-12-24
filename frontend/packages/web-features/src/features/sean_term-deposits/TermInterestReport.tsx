@@ -1,3 +1,4 @@
+import { useSeanRefresh } from '../../lib/useSeanRefresh'
 import { DashboardHelp } from '../sean_dashboard/Help'
 import { useEffect, useMemo, useState } from 'react'
 import { TriangleAlert } from 'lucide-react'
@@ -17,6 +18,7 @@ export function TermInterestReport({ token, refresh, bank, labelId }: Props) {
   const [retry, setRetry] = useState(0)
   const request = useMemo(() => ({ token }), [token, refresh, retry])
   const [result, setResult] = useState<{ request: typeof request; data?: Awaited<ReturnType<typeof fetchSeanTermInterest>>; error?: string }>()
+  useSeanRefresh(() => setRetry(value => value + 1))
   useEffect(() => {
     let live = true
     fetchSeanTermInterest(request.token).then(data => {

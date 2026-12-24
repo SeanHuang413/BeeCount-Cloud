@@ -116,6 +116,7 @@ const SeanTermTrendsPage = lazy(() => import('./pages/sections/sean_TermTrendsPa
 const SeanInvestmentTrendsPage = lazy(() => import('./pages/sections/sean_InvestmentTrendsPage').then(m => ({ default: m.SeanInvestmentTrendsPage })))
 const SeanTermDepositsPage = lazy(() => import('./pages/sections/sean_TermDepositsPage').then(m => ({ default: m.SeanTermDepositsPage })))
 const SeanTermDepositSummaryPage = lazy(() => import('./pages/sections/sean_TermDepositsPage').then(m => ({ default: m.SeanTermDepositSummaryPage })))
+const SeanTagAnalysisPage = lazy(() => import('./pages/sections/sean_TagAnalysisPage'))
 const SeanAccountReconciliationPage = lazy(() =>
   import('./pages/sections/sean_AccountReconciliationPage').then((m) => ({ default: m.SeanAccountReconciliationPage })),
 )
@@ -326,6 +327,7 @@ function AppRoutes() {
           <Route path="sean-dashboard" element={<Suspense fallback={<RouteFallback />}><SeanDashboardPage /></Suspense>} />
           <Route path="sean-finance-overview" element={<Suspense fallback={<RouteFallback />}><SeanFinanceOverviewPage /></Suspense>} />
           <Route path="sean-monthly-review" element={<Suspense fallback={<RouteFallback />}><SeanMonthlyReviewPage /></Suspense>} />
+          <Route path="sean-tag-analysis" element={<Suspense fallback={<RouteFallback />}><SeanTagAnalysisPage /></Suspense>} />
           <Route
             path="sean-account-reconciliation"
             element={<Suspense fallback={<RouteFallback />}><SeanAccountReconciliationPage /></Suspense>}

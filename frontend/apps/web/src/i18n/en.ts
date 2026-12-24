@@ -222,6 +222,7 @@ const en = {
   'nav.seanActualSpend': 'Actual Spend',
   'nav.seanCashflowCalendar': 'Cashflow Calendar',
   'nav.seanAnomalyDetection': 'Transaction Anomalies',
+  'nav.seanTagAnalysis': 'Tag Analysis',
   'nav.seanAccountReconciliation': 'Account Reconciliation',
   'nav.integrity': 'Data Integrity',
 

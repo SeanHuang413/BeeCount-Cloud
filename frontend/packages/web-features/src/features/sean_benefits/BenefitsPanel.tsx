@@ -1,3 +1,4 @@
+import { clearReportReads } from '@beecount/api-client'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Plus, RefreshCw, ShieldCheck } from 'lucide-react'
 import { Button, Card, Dialog, DialogContent, DialogDescription, DialogTitle } from '@beecount/ui'
@@ -42,7 +43,7 @@ export function BenefitsPanel({ token, version }: { token: string; version: numb
     <header className="flex items-start justify-between gap-3">
       <div><h1 className="flex items-center gap-2 text-2xl font-semibold"><ShieldCheck className="text-primary" />保障与权益</h1>
         <p className="mt-2 text-sm text-muted-foreground">个人账户跨账本共享。流水仅保存在云端，手机同步账户余额，不计入日常收支和预算。</p></div>
-      <Button variant="outline" disabled={loading} onClick={() => void load()}><RefreshCw className={loading ? 'mr-2 size-4 animate-spin' : 'mr-2 size-4'} />刷新</Button>
+      <Button variant="outline" disabled={loading} onClick={() => { clearReportReads(); void load() }}><RefreshCw className={loading ? 'mr-2 size-4 animate-spin' : 'mr-2 size-4'} />刷新</Button>
     </header>
     {error && <p role="alert" className="text-destructive">读取失败，暂不能修改。{error}</p>}
     {notice && <p role="status" className="text-sm text-primary">{notice}</p>}

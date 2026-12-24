@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { ReportCache } from './sean_shared/SeanReportCache'
+import { clearReportReads } from '@beecount/api-client'
+import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { type WorkspaceAccount, type WorkspaceTransaction } from '@beecount/api-client'
 import { SeanCreditCardsPanel } from '@beecount/web-features'
 import { Button } from '@beecount/ui'
 import { useAuth } from '../../context/AuthContext'
-import { useSyncRefresh } from '../../context/SyncSocketContext'
+import { useSeanRefresh } from '@beecount/web-features'
 import { readReportAccounts, readReportTransactions } from './sean_shared/readReportData'
 
 type Snapshot = {
@@ -39,6 +41,7 @@ function CreditCardsWorkspace({ token }: { token: string }) {
   const [data, setData] = useState<Snapshot | null>(null)
   const [error, setError] = useState(false)
   const [busy, setBusy] = useState(true)
+  const cache = useContext(ReportCache)
   const generation = useRef(0)
   const load = useCallback(async () => {
     const id = ++generation.current
@@ -46,15 +49,16 @@ function CreditCardsWorkspace({ token }: { token: string }) {
     setBusy(true)
     setError(false)
     try {
-      const next = await readCards(token, active)
+      const next = await (cache?.read(['credit-cards',token],new Date(),
+        current=>readCards(token,current)).promise ?? readCards(token,active))
       if (active()) setData(next)
     } catch {
       if (active()) { setData(null); setError(true) }
     } finally {
       if (active()) setBusy(false)
     }
-  }, [token])
-  useSyncRefresh(() => { void load() })
+  }, [cache,token])
+  useSeanRefresh(() => { void load() })
   useEffect(() => {
     void load()
     let timer: ReturnType<typeof setTimeout>
@@ -73,7 +77,7 @@ function CreditCardsWorkspace({ token }: { token: string }) {
         <h1 className="text-2xl font-bold">信用卡中心</h1>
         <p className="mt-1 text-sm text-muted-foreground">全部可见账本 · 含已隐藏的信用卡 · 按账户原币分组</p>
       </div>
-      <Button variant="outline" disabled={busy} onClick={() => void load()}>{busy ? '读取中…' : '刷新'}</Button>
+      <Button variant="outline" disabled={busy} onClick={() => { clearReportReads(); void load() }}>{busy ? '读取中…' : '刷新'}</Button>
     </header>
     {error && <p role="alert" className="text-destructive">读取信用卡或交易失败，请刷新重试。</p>}
     {data?.incompleteAccounts && <p role="alert">账户达到 10,000 条上限，部分信用卡可能未列出。</p>}

@@ -4,7 +4,7 @@ import { parseRoute, routePath } from './router'
 
 describe('router path mapping', () => {
   it('round-trips cloud reimbursement and monthly review pages', () => {
-    for (const section of ['sean-dashboard', 'sean-credit-cards', 'sean-reimbursements', 'sean-monthly-review', 'sean-term-trends', 'sean-investment-trends', 'sean-term-deposits', 'sean-term-deposit-summary', 'sean-investment-summary', 'sean-investment-positions', 'sean-investment-trades'] as const) {
+    for (const section of ['sean-dashboard', 'sean-finance-overview', 'sean-credit-cards', 'sean-reimbursements', 'sean-monthly-review', 'sean-term-trends', 'sean-investment-trends', 'sean-term-deposits', 'sean-term-deposit-summary', 'sean-investment-summary', 'sean-investment-positions', 'sean-investment-trades'] as const) {
       const route = { kind: 'app' as const, ledgerId: '', section }
       expect(parseRoute(routePath(route))).toEqual(route)
     }
@@ -49,6 +49,11 @@ expect(parseRoute('/app/workspace/transactions')).toEqual({
       kind: 'app',
       ledgerId: '',
       section: 'sean-anomaly-detection'
+    })
+    expect(parseRoute('/app/sean-benefits')).toEqual({
+      kind: 'app',
+      ledgerId: '',
+      section: 'sean-benefits'
     })
     expect(parseRoute('/app/sean-account-reconciliation')).toEqual({
       kind: 'app',

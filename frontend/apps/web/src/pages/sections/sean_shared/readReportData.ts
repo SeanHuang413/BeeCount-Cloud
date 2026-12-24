@@ -7,16 +7,16 @@ export type ReportRange = { dateFrom?: string; dateTo?: string; txType?: 'expens
 export type Progress = { loaded: number; target: number }
 
 export async function readReportTransactions(token: string, ledgerId: string | undefined, range: ReportRange,
-  current = () => true, progress?: (value: Progress) => void) {
+  current = () => true, progress?: (value: Progress) => void, capacity = REPORT_LIMIT, preview?: (rows: WorkspaceTransaction[]) => void) {
   if (!current()) return null
   const fetchPage = (offset: number) => fetchWorkspaceTransactions(token, {
-    ...(ledgerId === undefined ? {} : { ledgerId }), ...range, limit: PAGE_SIZE, offset,
+    ...(ledgerId === undefined ? {} : { ledgerId }), ...range, limit: Math.min(PAGE_SIZE, capacity - offset), offset,
   })
   const first = await fetchPage(0)
   if (!current()) return null
   const transactions: WorkspaceTransaction[] = [...first.items]
   const total = first.total
-  const target = Math.min(total, REPORT_LIMIT)
+  const target = Math.min(total, capacity)
   let next = PAGE_SIZE
   let loaded = transactions.length
   let failed = false
@@ -36,6 +36,7 @@ export async function readReportTransactions(token: string, ledgerId: string | u
     }
   }
   if (loaded === PAGE_SIZE && loaded < target) {
+    preview?.(first.items.filter(t=>!t.exclude_from_budget).slice(0, 5))
     progress?.({ loaded, target })
     try {
       await Promise.all([worker(), worker(), worker()])
@@ -65,3 +66,13 @@ export const readReportCategories = (token: string, ledgerId: string, current?: 
   readReportEntities((offset) => fetchWorkspaceCategories(token, { ledgerId, limit: PAGE_SIZE, offset }), current)
 export const readReportAccounts = (token: string, current?: () => boolean) =>
   readReportEntities((offset) => fetchWorkspaceAccounts(token, { limit: PAGE_SIZE, offset }), current)
+
+
+// The selected month is already complete. Only fetch the disjoint earlier interval.
+export async function readBudgetEarlier(token: string, ledger: string, from: string, until: string,
+  monthCount: number, current: () => boolean, progress: (value: Progress) => void) {
+  const capacity = REPORT_LIMIT - monthCount
+  if (capacity <= 0) return null
+  return readReportTransactions(token, ledger, {dateFrom:from,dateTo:until,txType:'expense'},
+    current, progress, capacity)
+}

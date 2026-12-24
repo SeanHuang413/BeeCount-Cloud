@@ -1,3 +1,5 @@
+import { clearReportReads } from '@beecount/api-client'
+import { useSeanRefresh } from '../../lib/useSeanRefresh'
 import { DashboardHelp } from '../sean_dashboard/Help'
 import { financeRequestId } from '../sean_finance/financeRequestId'
 import { TrendDetailTable } from '../sean_finance/TrendDetailTable'
@@ -33,6 +35,7 @@ export function InvestmentHistory({ token, account: fixedAccount }: { token: str
     catch (e) { if (id === generation.current) { setRows([]); setError(e instanceof Error ? e.message : '投资快照读取失败') } }
     finally { if (id === generation.current) setLoading(false) }
   }, [token, months])
+  useSeanRefresh(() => { void load() }, busy)
   useEffect(() => { setRows([]); setDetail(null); void load(); return () => { generation.current++ } }, [load])
   const accountOptions = [...new Map([...rows.flatMap(row => row.data.accounts.map(item => [item.id, item] as const)), ...(inflows?.workspace.accounts || []).map(item => [item.id, item] as const)]).values()]
   const currencies = [...new Set(accountOptions.filter(a => account === 'all' || a.id === account).map(a => a.currency))].sort()
@@ -58,10 +61,10 @@ export function InvestmentHistory({ token, account: fixedAccount }: { token: str
   const metric = (label: string, value: number | null, color = '') => <div className="min-w-0"><p className="text-xs text-muted-foreground">{label}</p><p className={`mt-1 break-words text-base font-semibold tabular-nums md:text-2xl ${color}`}>{amount(value, selectedCurrency)}</p></div>
   return <Card><CardHeader className="p-4 md:p-5"><div className="flex flex-wrap items-center justify-between gap-3"><CardTitle className="text-base">本金与市值<DashboardHelp title="投资数据" text={`${period.first_month} 至 ${period.current_month} ${period.timezone || ''}，${points.length} 个月有快照。` + (inflows ? `全历史流水 ${inflows.trades.length} 笔，更新于 ${new Date(inflows.asOf).toLocaleString()}。` : '')}/></CardTitle><div className="flex w-full min-w-0 flex-wrap items-center gap-2 md:w-auto"><select disabled={busy} aria-label="投资趋势账户" className="h-9 w-full min-w-0 md:w-auto md:max-w-xs rounded-md border bg-background px-2 text-sm" value={account} onChange={e => { setSelectedAccount(e.target.value); setDetail(null) }}><option value="all">全部投资账户</option>{accountOptions.map(item => <option key={item.id} value={item.id}>{item.name} · {item.currency}</option>)}</select><select disabled={busy} aria-label="投资趋势范围" className="h-9 rounded-md border bg-background px-2 text-sm" value={months} onChange={e => setMonths(Number(e.target.value))}>{[3, 6, 12].map(n => <option key={n} value={n}>近 {n} 个月</option>)}</select><select disabled={busy} aria-label="投资趋势币种" className="h-9 rounded-md border bg-background px-2 text-sm" value={selectedCurrency} onChange={e => setCurrency(e.target.value)}>{(currencies.length ? currencies : ['CNY']).map(c => <option key={c}>{c}</option>)}</select><Button size="sm" disabled={busy || loading} onClick={() => void save()}>{busy ? '正在采集…' : '采集当前投资'}</Button><ReportHelp label="投资快照与趋势说明" text="净投入本金＝截至该月的累计买入及配股支出（含买入费用）－累计卖出净回款；包含展示期间之前的期初金额。卖出可使本金下降；负值表示卖出净回款已超过累计买入支出，不强行归零。当月新增投入只统计当月买入及配股支出，不减卖出。分红、红利再投、独立费用和送股拆股不计入这两条本金线；不是证券账户净入金。按云端时区分月，历史月份截至月末，本月截至查询时刻。全历史最多读一万笔，超限或分页不稳定不展示本金金额。市值单独使用真实快照，缺失月份不补造。" /></div></div></CardHeader>
     <CardContent className="space-y-4 px-4 pb-4 md:px-5 md:pb-5">
-      {error ? <p role="alert" className="text-sm text-destructive">{error} <Button size="sm" variant="outline" onClick={() => void load()}>重试读取</Button></p> : null}{loading ? <p className="text-sm text-muted-foreground">正在读取本金流水与市值快照…</p> : null}
+      {error ? <p role="alert" className="text-sm text-destructive">{error} <Button size="sm" variant="outline" onClick={() => { clearReportReads(); void load() }}>重试读取</Button></p> : null}{loading ? <p className="text-sm text-muted-foreground">正在读取本金流水与市值快照…</p> : null}
       {inflows ? <>{inflows.truncated ? <p className="text-sm text-destructive">全历史流水超过 10,000 笔或读取期间发生变化，净投入与新增投入均未展示；市值快照独立展示。</p> : null}{flow.unmatched ? <p className="text-sm text-destructive">{flow.unmatched} 笔买卖记录无法匹配品种或日期，本金金额待核对。</p> : null}<div className="grid grid-cols-2 gap-3 rounded-xl border bg-muted/20 p-4 md:grid-cols-3 md:divide-x [&>div:first-child]:col-span-2 md:[&>div:first-child]:col-span-1 md:[&>div+div]:pl-5">{metric('当前净投入本金', monthly[0].net)}{metric('本月新增投入', monthly[0].investment)}{metric('上月末净投入本金', monthly[1]?.net ?? null)}</div><InvestmentTrendChart points={chartPoints} currency={selectedCurrency} />
         </> : null}
-      {inflowError ? <p role="alert" className="text-sm text-destructive">{inflowError}<Button variant="outline" size="sm" onClick={() => void load()}>重试读取</Button></p> : null}
+      {inflowError ? <p role="alert" className="text-sm text-destructive">{inflowError}<Button variant="outline" size="sm" onClick={() => { clearReportReads(); void load() }}>重试读取</Button></p> : null}
       {(inflows || points.length > 0) && <>
         <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
           <h2 className="font-semibold">月度明细 · {selectedCurrency}</h2>

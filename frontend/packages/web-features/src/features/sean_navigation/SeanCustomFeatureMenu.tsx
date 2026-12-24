@@ -33,6 +33,7 @@ const GROUPS = [
     id: 'analysis', label: 'nav.group.seanAnalysis', icon: ChartNoAxesCombined,
     items: [
       ['sean-category-trends', 'nav.seanCategoryTrends'],
+      ['sean-tag-analysis', 'nav.seanTagAnalysis'],
       ['sean-account-reconciliation', 'nav.seanAccountReconciliation'],
     ],
   },

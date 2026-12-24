@@ -189,6 +189,7 @@ const zhTW = {
   'nav.seanActualSpend': '實際支出',
   'nav.seanCashflowCalendar': '資金日曆',
   'nav.seanAnomalyDetection': '異常交易檢測',
+  'nav.seanTagAnalysis': '標籤分析',
   'nav.seanAccountReconciliation': '帳戶對帳',
   'nav.integrity': '資料完整性',
 

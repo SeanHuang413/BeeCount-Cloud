@@ -1,3 +1,4 @@
+import { clearReportReads } from '@beecount/api-client'
 import { readReportAccounts } from './sean_shared/readReportData'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -14,7 +15,7 @@ import {
 import { SeanAssetsCenterPanel } from '@beecount/web-features'
 
 import { useAuth } from '../../context/AuthContext'
-import { useSyncRefresh } from '../../context/SyncSocketContext'
+import { useSeanRefresh } from '@beecount/web-features'
 import { dispatchOpenDetailAccount } from '../../lib/txDialogEvents'
 
 export function SeanAssetsPage() {
@@ -66,7 +67,7 @@ export function SeanAssetsPage() {
   }, [token, baseCurrency])
 
   useEffect(() => { void load(); return () => { generation.current++ } }, [load])
-  useSyncRefresh(() => { void load() })
+  useSeanRefresh(() => { void load() })
 
   return <div className="mx-auto max-w-[1440px]">{accountTruncated ? <p className="mb-4 text-sm text-expense">账户达到 10,000 条读取上限，资产总览可能不完整。</p> : null}<SeanAssetsCenterPanel
     accounts={accounts}
@@ -76,7 +77,7 @@ export function SeanAssetsPage() {
     overrides={overrides}
     loading={loading}
     error={error}
-    onRefresh={() => void load()}
+    onRefresh={() => { clearReportReads(); void load() }}
     onOpenAccount={(account) => dispatchOpenDetailAccount(account as WorkspaceAccount, { defaultScope: 'all' })}
     onManageAccounts={() => navigate('/app/accounts')}
   /></div>

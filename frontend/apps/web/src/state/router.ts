@@ -53,6 +53,7 @@ export const APP_SECTIONS: AppSection[] = [
   'sean-investment-summary',
   'sean-investment-positions',
   'sean-investment-trades',
+  'sean-tag-analysis',
   'sean-account-reconciliation',
 ]
 
@@ -167,6 +168,8 @@ function parseRootSection(parts: string[]): AppSection {
       return 'sean-investment-positions'
     case 'sean-investment-trades':
       return 'sean-investment-trades'
+    case 'sean-tag-analysis':
+      return 'sean-tag-analysis'
     case 'sean-account-reconciliation':
       return 'sean-account-reconciliation'
     case 'admin/users':
@@ -287,6 +290,7 @@ export function parseRoute(pathname: string): AppRoute {
     || parts[1] === 'sean-investment-summary'
     || parts[1] === 'sean-investment-positions'
     || parts[1] === 'sean-investment-trades'
+    || parts[1] === 'sean-tag-analysis'
     || parts[1] === 'sean-account-reconciliation'
   ) {
     return { kind: 'app', ledgerId: '', section: parseRootSection(parts.slice(1)) }
@@ -374,6 +378,8 @@ export function routePath(route: AppRoute): string {
       return '/app/sean-investment-positions'
     case 'sean-investment-trades':
       return '/app/sean-investment-trades'
+    case 'sean-tag-analysis':
+      return '/app/sean-tag-analysis'
     case 'sean-account-reconciliation':
       return '/app/sean-account-reconciliation'
     case 'settings-profile':

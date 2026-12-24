@@ -1,3 +1,6 @@
+import { clearReportReads, reportGet } from './reportSession'
+import { trackReportRead } from './reportActivity'
+export { observeReportReads } from './reportActivity'
 import { extractApiError } from './errors'
 
 export const API_BASE = (import.meta as any).env?.VITE_API_BASE_URL || '/api/v1'
@@ -160,7 +163,11 @@ async function authedFetch(makeRequest: FetchMaker, token: string): Promise<Resp
   }
 }
 
-export async function authedGet<T>(path: string, token: string): Promise<T> {
+export function authedGet<T>(path: string, token: string): Promise<T> {
+  return reportGet(path, token, () => trackReportRead(path, getResponse<T>(path, token)))
+}
+
+async function getResponse<T>(path: string, token: string): Promise<T> {
   const res = await authedFetch(
     (tok) =>
       fetch(`${API_BASE}${path}`, {
@@ -172,6 +179,10 @@ export async function authedGet<T>(path: string, token: string): Promise<T> {
     token
   )
   return parseResponse<T>(res)
+}
+
+function invalidateAfterWrite(path: string, res: Response) {
+  if (res.ok && /^\/(write|sean-finance|sean-investments|ledgers|read|import|sync\/push)(?:[/?]|$)/.test(path)) clearReportReads()
 }
 
 export async function authedPost<T>(
@@ -192,6 +203,7 @@ export async function authedPost<T>(
       }),
     token
   )
+  invalidateAfterWrite(path, res)
   return parseResponse<T>(res)
 }
 
@@ -208,6 +220,7 @@ export async function authedPatch<T>(path: string, token: string, body: unknown)
       }),
     token
   )
+  invalidateAfterWrite(path, res)
   return parseResponse<T>(res)
 }
 
@@ -224,6 +237,7 @@ export async function authedPut<T>(path: string, token: string, body: unknown): 
       }),
     token
   )
+  invalidateAfterWrite(path, res)
   return parseResponse<T>(res)
 }
 
@@ -243,5 +257,6 @@ export async function authedDelete<T>(path: string, token: string, body?: unknow
       }),
     token
   )
+  invalidateAfterWrite(path, res)
   return parseResponse<T>(res)
 }

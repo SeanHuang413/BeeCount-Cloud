@@ -1,4 +1,6 @@
-"""Private analysis overlays. Only read official ledger projections."""
+"""Private analysis overlays. Official projections and budget events are read-only."""
+import math
+import re
 from datetime import datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal
@@ -12,7 +14,8 @@ from sqlalchemy.orm import Mapped, Session, mapped_column
 from ..database import Base, get_db
 from ..deps import get_current_user, require_scopes
 from ..ledger_access import require_accessible_ledger_by_external_id
-from ..models import Ledger, ReadTxProjection, User
+from ..models import Ledger, ReadBudgetProjection, ReadTxProjection, SyncChange, User
+from ..projection import _as_bool
 from ..routers.read._shared import _is_ledger_deleted
 from ..routers.read.ledgers import list_budgets
 from ..security import SCOPE_WEB_READ, SCOPE_WEB_WRITE
@@ -92,11 +95,124 @@ def records(db: Session, user: User, ledger: Ledger, start: str, end: str,
         valid = (row.data["currency"] == ledger.currency and row.data["day"] == ledger.month_start_day
                  and tx is not None and tx.source_change_id == row.data["change"]
                  and receipt(tx, ledger) == row.data["amount"])
-        result.append(dict(kind="allocation", source=row.source, revision=row.revision, valid=valid, **row.data))
+        label = (tx.note or tx.category_name or "报销收入") if valid and tx else None
+        result.append(dict(kind="allocation", source=row.source, revision=row.revision,
+                           valid=valid, label=label, **row.data))
     return result
 
 
 MONTH = r"^[0-9]{4}-(0[1-9]|1[0-2])$"
+
+
+class BudgetSettings(Base):
+    __tablename__ = "sean_budget_history"
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    ledger_id: Mapped[str] = mapped_column(ForeignKey("ledgers.id", ondelete="CASCADE"), primary_key=True, index=True)
+    source: Mapped[str] = mapped_column(String(255), primary_key=True)
+    revision: Mapped[str] = mapped_column(String(36))
+    data: Mapped[dict] = mapped_column(JSON)
+
+
+class StartMonths(BaseModel):
+    revision: str = Field(max_length=36)
+    months: dict[str, str]
+
+
+class StartEdit(StartMonths):
+    ledger_id: str
+    offset: int = Field(ge=-840, le=840)
+
+
+@router.get("/start-months", dependencies=[Depends(require_scopes(SCOPE_WEB_READ))])
+def read_starts(ledger_id: str, user: User = Depends(get_current_user),
+                db: Session = Depends(get_db)) -> StartMonths:
+    ledger = access(db, user, ledger_id)
+    row = db.get(BudgetSettings, (user.id, ledger.id, "start_months"))
+    return StartMonths(revision=row.revision if row else "", months=row.data if row else {})
+
+
+@router.post("/start-months", dependencies=[Depends(require_scopes(SCOPE_WEB_WRITE))])
+def save_starts(body: StartEdit, user: User = Depends(get_current_user),
+                db: Session = Depends(get_db)) -> StartMonths:
+    lock_user(db, user)
+    ledger = access(db, user, body.ledger_id, True)
+    row = db.get(BudgetSettings, (user.id, ledger.id, "start_months"))
+    if body.revision != (row.revision if row else ""):
+        raise HTTPException(409, "起始月已在其他窗口更新，请刷新后重试")
+    allowed = {"total" if b.type == "total" else f"category:{b.category_id}"
+               for b in list_budgets(body.ledger_id, current_user=user, db=db)
+               if b.period == "monthly" and (b.type == "total" or b.category_id)}
+    today = datetime.now(timezone(timedelta(minutes=body.offset)))
+    current = (today.replace(day=1) - timedelta(days=int(today.day < ledger.month_start_day))).strftime("%Y-%m")
+    for key, month in body.months.items():
+        if row and row.data.get(key) == month:
+            continue
+        target = key.removeprefix("end:")
+        latest = "9999-12" if key.startswith("end:") else current
+        if target not in allowed or not re.fullmatch(MONTH, month) or not "0001-01" <= month <= latest:
+            raise HTTPException(422, "请检查预算分类及起止年月")
+    for target in allowed:
+        start = body.months.get(target, body.months.get("total"))
+        end = body.months.get("end:" + target, body.months.get("end:total"))
+        if start and end and start > end:
+            raise HTTPException(422, "结束月不能早于起始月，请检查分类及继承的总预算日期")
+    if row is None:
+        row = BudgetSettings(user_id=user.id, ledger_id=ledger.id, source="start_months")
+        db.add(row)
+    result = StartMonths(revision=str(uuid4()), months=body.months)
+    row.revision, row.data = result.revision, result.months
+    db.commit()
+    return result
+
+
+class BudgetVersion(BaseModel):
+    at: datetime
+    amount: float
+    enabled: bool
+    period: str
+    type: str | None = None
+    category_id: str | None = None
+    deleted: bool = False
+
+
+@router.get("/history", dependencies=[Depends(require_scopes(SCOPE_WEB_READ))])
+def history(ledger_id: str, include_archived: bool = False, user: User = Depends(get_current_user),
+            db: Session = Depends(get_db)) -> dict[str, list[BudgetVersion]]:
+    ledger = access(db, user, ledger_id)
+    active = set(db.scalars(select(ReadBudgetProjection.sync_id).where(
+        ReadBudgetProjection.ledger_id == ledger.id)))
+    events = db.scalars(select(SyncChange).where(
+        SyncChange.ledger_id == ledger.id, SyncChange.entity_type == "budget"
+    ).order_by(SyncChange.change_id))
+    versions: dict[str, list[BudgetVersion]] = {}
+    states: dict[str, dict] = {}
+    for event in events:
+        key = event.entity_sync_id
+        if not include_archived and key not in active:
+            continue
+        if event.action == "delete":
+            if include_archived and versions.get(key):
+                versions[key].append(versions[key][-1].model_copy(update={
+                    "at": as_utc(event.updated_at), "enabled": False, "deleted": True}))
+            else:
+                versions.pop(key, None)
+            states.pop(key, None)
+            continue
+        # Mobile updates may only contain the changed fields.
+        state = states.setdefault(key, {})
+        for field in ("amount", "enabled", "period", "type", "categoryId"):
+            if event.payload_json.get(field) is not None:
+                state[field] = event.payload_json[field]
+        try:
+            value = float(state.get("amount", 0))
+        except (TypeError, ValueError, OverflowError):
+            continue
+        if math.isfinite(value) and value > 0:
+            versions.setdefault(key, []).append(BudgetVersion(
+                at=as_utc(event.updated_at), amount=value, enabled=_as_bool(state.get("enabled")),
+                period=str(state.get("period") or "monthly"), type=state.get("type"),
+                category_id=str(state["categoryId"]) if state.get("categoryId") else None))
+    return {key: rows for key, rows in versions.items() if key in active or rows[-1].deleted}
 
 
 @router.get("", dependencies=[Depends(require_scopes(SCOPE_WEB_READ))])

@@ -1,3 +1,5 @@
+import { clearReportReads } from '@beecount/api-client'
+import { useSeanRefresh } from '../../lib/useSeanRefresh'
 import { DashboardHelp } from '../sean_dashboard/Help'
 import { defaultPageSize, lastOffset, RecordPager } from '../sean_finance/RecordPager'
 import { TermOverview } from './TermOverview'
@@ -52,8 +54,9 @@ export function SeanTermDepositsPanel({ token, mode, ledger = null }: { token: s
   const [historyError, setHistoryError] = useState(false)
   const generation = useRef(0), guard = useRef(false)
   const load = useCallback(async () => { const request = ++generation.current; setLoading(true); setError(''); try { const rows = await fetchSeanTermDeposits(token); if (request === generation.current) setData(rows) } catch { if (request === generation.current) { setData(null); setError('定期资料加载失败，请刷新重试。') } } finally { if (request === generation.current) setLoading(false) } }, [token])
+  useSeanRefresh(() => { void load() }, busy)
   useEffect(() => { setData(null); void load(); return () => { generation.current++ } }, [load])
-  useEffect(() => { let live = true; setEvents(null); setHistoryError(false); if (historyId) fetchSeanTermEvents(token, historyId).then(rows => { if (live) setEvents(rows) }).catch(() => { if (live) setHistoryError(true) }); return () => { live = false } }, [historyId, token])
+  useEffect(() => { let live = true; setEvents(null); setHistoryError(false); if (historyId) fetchSeanTermEvents(token, historyId).then(rows => { if (live) setEvents(rows) }).catch(() => { if (live) setHistoryError(true) }); return () => { live = false } }, [historyId, token, data])
   const mutate = async (work: () => Promise<unknown>) => {
     if (guard.current) return; guard.current = true; setBusy(true); setError('')
     const request = generation.current
@@ -83,7 +86,7 @@ export function SeanTermDepositsPanel({ token, mode, ledger = null }: { token: s
           {summary && <DashboardHelp title="定期汇总" text={"仅统计个人账户。定期本金已包含在账户余额中。确认续存或支取时，可自动记入实际利息收入。银行信息未设置时显示账户名称。" + (data ? `共登记 ${items.length} 张，更新于 ${new Date(data.as_of).toLocaleString()}。` : "")} />}
         </div>
       </div>
-      <div className="flex flex-wrap gap-2">{!summary ? <Button variant="outline" disabled={loading || busy} onClick={() => setManageLabels(true)}>管理标签</Button> : null}<Button variant="outline" disabled={loading || busy} onClick={() => void load()}>刷新资料</Button>{!summary ? <><Button disabled={loading || busy || !accounts.length} onClick={() => setModal({ kind: 'new' })}>登记定期</Button><ReportHelp label="定期登记说明" text="定期本金属于现有账户余额，不重复增加资产。确认续存或支取后，可自动记入实际利息收入。银行取自已有储蓄账户。" /></> : null}</div></div>
+      <div className="flex flex-wrap gap-2">{!summary ? <Button variant="outline" disabled={loading || busy} onClick={() => setManageLabels(true)}>管理标签</Button> : null}<Button variant="outline" disabled={loading || busy} onClick={() => { clearReportReads(); void load() }}>刷新资料</Button>{!summary ? <><Button disabled={loading || busy || !accounts.length} onClick={() => setModal({ kind: 'new' })}>登记定期</Button><ReportHelp label="定期登记说明" text="定期本金属于现有账户余额，不重复增加资产。确认续存或支取后，可自动记入实际利息收入。银行取自已有储蓄账户。" /></> : null}</div></div>
     {error && !modal ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}{loading ? <p className="text-sm text-muted-foreground">正在读取账户及存单…</p> : null}
     {summary ? <div className="flex flex-wrap items-center gap-3"><label className="flex flex-wrap items-center gap-2 text-sm">银行<select aria-label="筛选银行" className="h-9 max-w-full rounded-md border bg-background px-2" value={bank} onChange={e => setBank(e.target.value)}><option value="all">全部银行／账户</option>{[...new Set([...accounts.map(a => a.bank_name), ...items.map(d => d.bank_name)])].map(name => <option key={name}>{name}</option>)}</select></label><label className="flex items-center gap-2 text-sm">标签<select aria-label="筛选定期标签" className="h-9 max-w-full rounded-md border bg-background px-2" value={label} onChange={e => setLabel(e.target.value)}><option value="all">全部标签</option><option value="unclassified">未分类</option>{termLabels.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>{label !== 'all' ? <TermLabelBadge name={termLabels.find(item => item.id === label)?.name} /> : null}{!summary ? <label className="flex items-center gap-2 text-sm">存期<select aria-label="筛选定期存期" className="h-9 max-w-full rounded-md border bg-background px-2" value={term} onChange={e => setTerm(e.target.value)}><option value="all">全部存期</option>{availableTerms(items).map(months => <option key={months} value={String(months)}>{termName(months)}</option>)}</select></label> : null}</div> : data ? <TermDepositFilters data={data} value={{ bank, label, term, status }} count={rows.length} disabled={busy} onChange={patch => { setOffset(0); if (patch.bank !== undefined) setBank(patch.bank); if (patch.label !== undefined) setLabel(patch.label); if (patch.term !== undefined) setTerm(patch.term); if (patch.status !== undefined) setStatus(patch.status) }} /> : null}
     {summary ? <>

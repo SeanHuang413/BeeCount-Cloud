@@ -1,3 +1,4 @@
+import { useSeanRefresh } from '../../lib/useSeanRefresh'
 import { DashboardHelp } from '../sean_dashboard/Help'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { addSeanReceipt, createSeanClaim, deleteSeanClaim, deleteSeanReceipt, fetchSeanClaims, type SeanReimbursementClaim, type WorkspaceTransaction } from '@beecount/api-client'
@@ -27,7 +28,9 @@ export function SeanReimbursementsPanel({ scopeText, token, ledgerId, currency, 
   const [expanded, setExpanded] = useState<string | null>(null)
   const generation = useRef(0)
   const mutateGuard = useRef(false)
-  useEffect(() => { const request = ++generation.current; setRows([]); setError(''); fetchSeanClaims(token, ledgerId).then(x => { if (request === generation.current) setRows(x) }).catch(() => { if (request === generation.current) setError('待收清单加载失败，请刷新重试。') }); return () => { generation.current++ } }, [token, ledgerId])
+  const [revision, setRevision] = useState(0)
+  useSeanRefresh(()=>setRevision(v=>v+1), busy)
+  useEffect(() => { const request = ++generation.current; setRows([]); setError(''); fetchSeanClaims(token, ledgerId).then(x => { if (request === generation.current) setRows(x) }).catch(() => { if (request === generation.current) setError('待收清单加载失败，请刷新重试。') }); return () => { generation.current++ } }, [token, ledgerId, revision])
   const mutate = async (work: () => Promise<unknown>) => {
     if (mutateGuard.current) return
     mutateGuard.current = true; setBusy(true); setError(''); const request = generation.current

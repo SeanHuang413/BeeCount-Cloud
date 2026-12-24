@@ -29,3 +29,5 @@ export * from './seanRecordTransfer'
 
 export * from './seanBenefits'
 export * from './seanBudgetAnalysis'
+
+export { installReportSession, clearReportReads, notifyReportSync, subscribeReportSync } from './reportSession'

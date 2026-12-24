@@ -1,3 +1,4 @@
+import { BudgetIcon } from './BudgetIcons'
 import { CartesianGrid, LineChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Card } from '@beecount/ui'
 import type { analyze, Line as Row } from './analysis'
@@ -25,7 +26,7 @@ export function BalanceChart({result, used, money}: {result: Result; used: (r:Ro
   return <Card className="min-w-0 space-y-4 p-4">
     <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs">
       {result.lines.map((row,i)=><span key={row.id} className="inline-flex items-center gap-1.5">
-        <span className="h-2.5 w-2.5 rounded-full" style={{backgroundColor:color(i)}}/>{row.name}
+        <span className="h-2.5 w-2.5 rounded-full" style={{backgroundColor:color(i)}}/><BudgetIcon id={row.id}/>{row.name}
       </span>)}
     </div>
     {(['spent','balance'] as const).map(metric=><section key={metric}>

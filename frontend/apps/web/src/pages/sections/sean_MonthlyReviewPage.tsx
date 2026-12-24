@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { fetchReadBudgetUsage, fetchSeanAssetTrace, fetchSeanClaims, type ReadBudgetUsage, type SeanAssetTrace, type SeanReimbursementClaim } from '@beecount/api-client'
 import { SeanMonthlyReviewPanel } from '@beecount/web-features'
-import { useSyncRefresh } from '../../context/SyncSocketContext'
+import { useSeanRefresh } from '@beecount/web-features'
 import { useAuth } from '../../context/AuthContext'
 import { useLedgers } from '../../context/LedgersContext'
 import { SeanReportScope, reportScopeText } from './sean_shared/SeanReportScope'
@@ -13,7 +13,7 @@ export function SeanMonthlyReviewPage() {
   const { activeLedgerId, currency } = useLedgers()
   const [month, setMonth] = useState(monthKey)
   const [refresh, setRefresh] = useState(0)
-  useSyncRefresh(() => setRefresh(v => v + 1))
+  useSeanRefresh(() => setRefresh(v => v + 1))
   const [extra, setExtra] = useState<{ key: string; trace: SeanAssetTrace | null; claims: SeanReimbursementClaim[] | null; usage: ReadBudgetUsage | null; error: boolean } | null>(null)
   const key = JSON.stringify([token, activeLedgerId, month, refresh])
   const report = useSeanReportData({ token, ledgerId: activeLedgerId, currency, budgets: true, periodKey: month, range: () => { const [y, m] = month.split('-').map(Number); return { dateFrom: new Date(y, m - 13, 1).toISOString(), dateTo: new Date(y, m, 1).toISOString() } } })

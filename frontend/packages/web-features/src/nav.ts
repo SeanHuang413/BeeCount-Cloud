@@ -42,6 +42,7 @@ export type AppSection =
   | 'sean-investment-summary'
   | 'sean-investment-positions'
   | 'sean-investment-trades'
+  | 'sean-tag-analysis'
   | 'sean-account-reconciliation'
 
 export type NavItem = {
