@@ -4,10 +4,12 @@ import { monthlyCard } from './monthlyCard'
 
 import type { DashboardExtras } from '@beecount/web-features'
 import { createRequestQueue } from '../../../lib/sean_requestQueue'
-import { readReportAccounts } from './readReportData'
+import { readCardAccounts } from './readCardSnapshot'
+import type { ContextType } from 'react'
+import type { ReportCache } from './SeanReportCache'
 
 export async function dashboardExtras(token: string, ledger: string, currency: string, primary: string,
-  p: Period, valid: () => boolean, hidden: string[], publish: (data: DashboardExtras) => void, view: 'dashboard' | 'overview') {
+  p: Period, valid: () => boolean, hidden: string[], publish: (data: DashboardExtras) => void, view: 'dashboard' | 'overview', cache: ContextType<typeof ReportCache> = null) {
   const overview = view === 'overview'
   // Leave connections available for the active ledger and account queries.
   const queue = createRequestQueue(4)
@@ -39,7 +41,7 @@ export async function dashboardExtras(token: string, ledger: string, currency: s
     try { return await promise } catch { warnings.add(name + '读取失败'); return null }
   }
 
-  const accountsReady = readReportAccounts(token, valid).then(rows => {
+  const accountsReady = readCardAccounts(token, cache, valid).then(rows => {
     if (rows?.truncated) warnings.add('账户达到读取上限，资产与账单可能不完整')
     if (!rows) throw new Error('Obsolete account request')
     const accounts = rows.items
@@ -122,7 +124,7 @@ export async function dashboardExtras(token: string, ledger: string, currency: s
     const amounts: NonNullable<DashboardExtras['cards']> = []
     for (let i = 0; valid() && i < cards.length; i += 2) {
       await Promise.all(cards.slice(i, i + 2).map(async card => {
-        const bill = await read('信用卡账单', monthlyCard(token, card, asOf, !p.current))
+        const bill = await read('信用卡账单', monthlyCard(token, card, asOf, !p.current, cache))
         if (!bill) {
           warnings.add('部分信用卡账单资料不完整、交易超过 10,000 笔、币种不一致或未设置日期，已排除')
           return

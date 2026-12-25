@@ -1,8 +1,9 @@
+import { ReportCache } from './sean_shared/SeanReportCache'
 import { clearReportReads } from '@beecount/api-client'
 import { useSeanRefresh } from '@beecount/web-features'
 import { Eye, EyeOff, RefreshCw } from 'lucide-react'
 import { NavLink, useNavigate } from 'react-router-dom'
-import { useEffect, useMemo, useState } from 'react'
+import { useContext, useEffect, useMemo, useState } from 'react'
 import { DashboardHelp, DashboardPanel, dashboardPeriod, dashboardMonth, MonthSwitcher } from '@beecount/web-features'
 import { Button } from '@beecount/ui'
 import { useAuth } from '../../context/AuthContext'
@@ -32,6 +33,7 @@ export function SeanDashboardPage() {
 }
 
 function Dashboard({ storage, overview = false }: { storage: string; overview?: boolean }) {
+  const cache = useContext(ReportCache)
   const navigate = useNavigate()
   const { token, profileMe } = useAuth()
   const { activeLedgerId, currency, currentLedger } = useLedgers()
@@ -86,9 +88,9 @@ function Dashboard({ storage, overview = false }: { storage: string; overview?: 
     if (!request) return
     let valid = true
     void dashboardExtras(request.token, request.ledger, request.currency, request.primary,
-      request.period, () => valid, noHiddenModules, data => set({ request, data }), overview ? 'overview' : 'dashboard')
+      request.period, () => valid, noHiddenModules, data => set({ request, data }), overview ? 'overview' : 'dashboard', cache)
     return () => { valid = false }
-  }, [request, overview])
+  }, [request, overview, cache])
   const extra = result?.request === request ? result : undefined
   const year = now.getFullYear()
   const pickYear = (y: number) => select(y === year ? today : y + '-12')

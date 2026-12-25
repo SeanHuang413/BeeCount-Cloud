@@ -17,7 +17,9 @@ describe('credit card center', () => {
       tx('2026-01-15', 20, { tx_type: 'transfer', from_account_id: 'cash', to_account_id: 'a' }),
       tx('2026-01-09', 100),
     ])
-    expect(c.due).toBe(100)
+    expect(c.statement.statementDue).toBe(100)
+    expect(c.ordinary.paid).toBe(20)
+    expect(c.due).toBe(80)
     expect(c.debt).toBe(80)
     expect(c.usage).toBe(40)
     expect(c.entries).toHaveLength(1)

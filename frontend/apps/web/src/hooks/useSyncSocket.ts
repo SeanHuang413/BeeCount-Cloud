@@ -191,10 +191,7 @@ export function useSyncSocket({
       if (typeof document === 'undefined') return
       if (document.hidden) return
       handleOnline()
-      // If the socket is up, also trigger a pull to fill gaps created while tab was hidden.
-      if (socketRef.current?.readyState === WebSocket.OPEN) {
-        handlersRef.current.onOpen?.()
-      }
+      // The poller owns visibility catch-up, even when this socket is offline.
     }
 
     window.addEventListener('online', handleOnline)

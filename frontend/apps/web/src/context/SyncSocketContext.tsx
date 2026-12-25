@@ -11,7 +11,8 @@ import {
 import { getStoredDeviceId, getStoredUserId } from '@beecount/api-client'
 
 import { useSyncSocket } from '../hooks/useSyncSocket'
-import { drainPull, startPoller, type SyncChangeEnvelope } from '../state/sync-client'
+import { watchTabSync } from '../state/tabSync'
+import { startPoller, type PollerControls, type SyncChangeEnvelope } from '../state/sync-client'
 import { useAuth } from './AuthContext'
 
 /**
@@ -92,13 +93,12 @@ function wsUrl(token: string): string {
  * (AppShell 自己订了,各 Page 无需关心 profile 事件)。
  */
 export function SyncSocketProvider({ children }: { children: ReactNode }) {
-  const { token } = useAuth()
+  const { token, sessionUserId } = useAuth()
   const subscribersRef = useRef<Set<Subscriber>>(new Set())
 
-  const syncUserIdRef = useRef<string>('')
-  if (!syncUserIdRef.current) {
-    syncUserIdRef.current = getStoredUserId() || ''
-  }
+  const userId = sessionUserId || getStoredUserId()
+  const poll = useRef<PollerControls | null>(null)
+  const tabs = useRef<ReturnType<typeof watchTabSync> | null>(null)
   const syncDeviceId = useMemo(() => getStoredDeviceId(), [token])
 
   const emit = useCallback((payload: SyncEventPayload) => {
@@ -134,40 +134,35 @@ export function SyncSocketProvider({ children }: { children: ReactNode }) {
     buildUrl: wsBuildUrl,
     onEvent: (payload: unknown) => {
       if (!payload || typeof payload !== 'object') return
-      emit(payload as SyncEventPayload)
+      const event = payload as SyncEventBase
+      if (event.type === 'sync_change') tabs.current?.announce(event.serverCursor)
+      emit(event)
     },
-    onOpen: () => {
-      // 重连补拉:拉 since cursor 以来的所有 change,合并成一条 batch 广播。
-      const userId = syncUserIdRef.current
-      if (!token || !userId) return
-      void drainPull(token, userId, syncDeviceId).then((res) => {
-        if (res.changes.length > 0) {
-          emit({ type: 'sync_change_batch', changes: res.changes })
-        }
-      })
-    },
+    onOpen: () => { void poll.current?.tickNow() },
   })
 
-  // Polling fallback:WS 通道健康时 since-filter 让它基本 no-op,断网 / 代理
-  // 杀连接场景下兜底。收到 changes 时一样广播 sync_change_batch。
   useEffect(() => {
-    if (!token) return
-    const userId = syncUserIdRef.current
-    if (!userId) return
+    if (!token || !userId) return
+    const bridge = watchTabSync(userId, serverCursor => {
+      emit({ type: 'sync_change', serverCursor, source: 'peer' })
+    })
+    tabs.current = bridge
     const poller = startPoller({
-      token,
-      userId,
-      deviceId: syncDeviceId,
-      onChanges: (changes) => {
-        if (changes.length > 0) {
-          emit({ type: 'sync_change_batch', changes })
-        }
+      token, userId, deviceId: syncDeviceId,
+      checkPeer: bridge.check,
+      onChanges: (changes, cursor) => {
+        bridge.pulled(cursor)
+        emit({ type: 'sync_change_batch', changes })
       },
     })
+    poll.current = poller
     return () => {
+      poll.current = null
+      tabs.current = null
+      bridge.stop()
       poller.stop()
     }
-  }, [token, syncDeviceId, emit])
+  }, [token, userId, syncDeviceId, emit])
 
   const value = useMemo<SyncSocketContextValue>(
     () => ({ _emit: emit, _subscribe: subscribe }),

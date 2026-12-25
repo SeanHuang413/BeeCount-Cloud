@@ -1,3 +1,7 @@
+import { useAccountSort } from '../sean_credit-cards/useAccountSort'
+import { compareAccounts, type Ranks } from '../sean_credit-cards/accountSort'
+import { accountOrder } from './assetCenter'
+import type { ReactNode } from 'react'
 import { ReportHelp } from '../../lib/ReportHelp'
 import { useMemo } from 'react'
 import type {
@@ -36,6 +40,8 @@ import { FilteredAssetOverview } from './FilteredAssetOverview'
 import { LiquidFundsOverview } from './LiquidFundsOverview'
 
 type Props = {
+  user?: string
+  ranks?: Ranks
   accounts: ReadAccount[]
   history: NetWorthHistory | null
   baseCurrency: string
@@ -96,7 +102,7 @@ function accountIcon(type: string | null) {
   return WalletCards
 }
 
-function AccountRow({ row, onOpen, overallTotals, showGroupHeader = true, showDetails = true }: { row: ReadAccount; onOpen: (row: ReadAccount) => void; overallTotals: { assets: Record<string, number>; liabilities: Record<string, number> }; showGroupHeader?: boolean; showDetails?: boolean }) {
+function AccountRow({ sortControl, row, onOpen, overallTotals, showGroupHeader = true, showDetails = true }: { sortControl?: ReactNode; row: ReadAccount; onOpen: (row: ReadAccount) => void; overallTotals: { assets: Record<string, number>; liabilities: Record<string, number> }; showGroupHeader?: boolean; showDetails?: boolean }) {
   const groupedRow = row as ReadAccount & { __sean_group_start?: boolean; __sean_group?: string; __sean_group_count?: number; __sean_group_totals?: { currency: string; value: number }[] }
   const displayType = seanAccountType(row)
   const Icon = accountIcon(displayType)
@@ -121,7 +127,7 @@ function AccountRow({ row, onOpen, overallTotals, showGroupHeader = true, showDe
     displayType === 'credit_card' && row.payment_due_day ? `还款日 ${row.payment_due_day} 日` : null,
   ].filter(Boolean).join(' · ')
   return <>
-    {showGroupHeader && groupedRow.__sean_group_start ? <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-b border-border/70 bg-muted/40 px-3 py-2 first:mt-0"><span className="text-xs font-semibold text-foreground">{GROUP_LABELS[groupedRow.__sean_group || 'other'] || '其他资产'} <span className="font-normal text-muted-foreground">{groupedRow.__sean_group_count || 0} 个账户</span></span><span className="flex flex-wrap gap-x-2 font-mono text-xs text-muted-foreground">{groupedRow.__sean_group_totals?.map((total) => { const overall = liability ? overallTotals.liabilities[total.currency] : overallTotals.assets[total.currency]; return <span key={total.currency}>{money(total.value, total.currency)}{overall > 0 ? ` · 占${liability ? '总负债' : '总资产'} ${((total.value / overall) * 100).toFixed(1)}%` : ''}</span> })}</span></div> : null}
+    {showGroupHeader && groupedRow.__sean_group_start ? <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-b border-border/70 bg-muted/40 px-3 py-1 first:mt-0"><div className="flex min-h-8 flex-1 items-center justify-between gap-2 whitespace-nowrap"><span className="text-xs font-semibold text-foreground">{GROUP_LABELS[groupedRow.__sean_group || 'other'] || '其他资产'} <span className="font-normal text-muted-foreground">{groupedRow.__sean_group_count || 0} 个账户</span></span>{sortControl}</div><span className="flex flex-wrap gap-x-2 font-mono text-xs text-muted-foreground">{groupedRow.__sean_group_totals?.map((total) => { const overall = liability ? overallTotals.liabilities[total.currency] : overallTotals.assets[total.currency]; return <span key={total.currency}>{money(total.value, total.currency)}{overall > 0 ? ` · 占${liability ? '总负债' : '总资产'} ${((total.value / overall) * 100).toFixed(1)}%` : ''}</span> })}</span></div> : null}
     <button
       type="button"
       onClick={() => showDetails && onOpen(row)}
@@ -185,9 +191,17 @@ function DedicatedAccountCard({ title, rows, onOpen, overallTotals }: { title: s
 }
 
 export function SeanAssetsCenterPanel(props: Props) {
+  const savings = useAccountSort('savings_card', props.user)
+  const credit = useAccountSort('credit_card', props.user)
   const summary = useMemo(
-    () => buildSeanAssetCenterSummary(props.accounts, props.baseCurrency, props.rates, props.overrides),
-    [props.accounts, props.baseCurrency, props.rates, props.overrides],
+    () => buildSeanAssetCenterSummary(props.accounts, props.baseCurrency, props.rates, props.overrides, (a, b) => {
+      const group = seanAssetGroup(a)
+      if (props.ranks && group === seanAssetGroup(b) && (group === 'savings_card' || group === 'credit_card')) {
+        return compareAccounts(a, b, group === 'credit_card' ? credit.value : savings.value, props.ranks)
+      }
+      return accountOrder(a, b)
+    }),
+    [props.accounts, props.baseCurrency, props.rates, props.overrides, props.ranks, credit.value, savings.value],
   )
   const converted = summary.converted
   const overallTotals = useMemo(() => ({
@@ -234,9 +248,9 @@ export function SeanAssetsCenterPanel(props: Props) {
     {props.accounts.length && !props.error ? <LiquidFundsOverview accounts={props.accounts} baseCurrency={props.baseCurrency} rates={props.rates} overrides={props.overrides} /> : null}
     {props.accounts.length ? <div className="grid gap-4 xl:grid-cols-5"><Card className="xl:col-span-3"><CardHeader><CardTitle className="flex items-center justify-between gap-2">净资产趋势<ReportHelp label="净资产趋势说明" text="显示现有净资产历史接口返回的最近 12 个月变化，采用完整资产口径，包含社会保障和保险。" /></CardTitle></CardHeader><CardContent><div className="h-72">{trend.length ? <ResponsiveContainer width="100%" height="100%"><AreaChart data={trend}><defs><linearGradient id="seanAssetGradient" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.35}/><stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/></linearGradient></defs><CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false}/><XAxis dataKey="bucket" tickFormatter={(value) => String(value).slice(5)} axisLine={false} tickLine={false}/><YAxis width={52} tickFormatter={compact} axisLine={false} tickLine={false}/><Tooltip formatter={((value: number) => [money(value, props.baseCurrency || summary.buckets[0]?.currency || 'CNY'), '净资产']) as never} labelFormatter={(label) => `${label}`}/><Area type="monotone" dataKey="net_worth" stroke="hsl(var(--primary))" strokeWidth={2.5} fill="url(#seanAssetGradient)"/></AreaChart></ResponsiveContainer> : <div className="flex h-full items-center justify-center text-sm text-muted-foreground">暂无趋势数据</div>}</div></CardContent></Card><Card className="xl:col-span-2"><CardHeader><CardTitle className="flex items-center justify-between gap-2">资产构成<ReportHelp label="资产构成说明" text="只统计正余额资产，负债单独列示；不同币种不按原值混合。分组颜色固定，图例显示金额及其占正余额资产的比例。" /></CardTitle>{summary.buckets.length > 1 ? <CardDescription>多币种构成请查看下方分币种账户。</CardDescription> : null}</CardHeader><CardContent><div className="h-52">{composition.length ? <ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={composition} dataKey="value" nameKey="name" innerRadius={58} outerRadius={84} paddingAngle={3}>{composition.map((item) => <Cell key={item.name} fill={item.color}/>)}</Pie><Tooltip formatter={((value: number, name: string) => [money(value, summary.buckets[0]?.currency || 'CNY'), name]) as never}/></PieChart></ResponsiveContainer> : <div className="flex h-full items-center justify-center text-sm text-muted-foreground">{summary.buckets.length > 1 ? '多币种构成保持独立' : '暂无可展示资产'}</div>}</div><div className="grid gap-2 sm:grid-cols-2">{composition.map((item) => <div key={item.name} className="flex min-w-0 items-center gap-2 rounded-lg bg-muted/30 px-2.5 py-2 text-xs"><span className="h-2 w-2 shrink-0 rounded-full" style={{ background: item.color }}/><span className="min-w-0 flex-1 truncate text-muted-foreground">{item.name}</span><span className="shrink-0 text-right"><span className="block font-mono font-medium text-foreground">{money(item.value, summary.buckets[0]?.currency || 'CNY')}</span><span className="block text-[10px] text-muted-foreground">{compositionTotal > 0 ? `${((item.value / compositionTotal) * 100).toFixed(1)}%` : '0.0%'}</span></span></div>)}</div></CardContent></Card></div> : null}
     {props.accounts.length ? <div className="grid items-start gap-4 xl:grid-cols-2">
-      <Card><CardHeader><CardTitle className="flex items-center justify-between gap-2">资产账户<ReportHelp label="资产账户说明" text="按类型分组，四大行优先排列。账户占本组比例和分组占总资产比例分别计算；余额保留原币及正负符号。" /></CardTitle><CardDescription>{regularAssets.length} 个账户</CardDescription></CardHeader><CardContent className="divide-y divide-border/60 p-2">{regularAssets.length ? regularAssets.map((row) => <AccountRow key={row.id} row={row} onOpen={props.onOpenAccount} overallTotals={overallTotals}/>) : <p className="p-6 text-sm text-muted-foreground">暂无普通资产账户。</p>}</CardContent></Card>
+      <Card><CardHeader><CardTitle className="flex items-center justify-between gap-2">资产账户<ReportHelp label="资产账户说明" text="储蓄卡按近 90 天收支及转账笔数统计活跃度。账户占本组比例和分组占总资产比例分别计算；余额保留原币及正负符号。" /></CardTitle><CardDescription>{regularAssets.length} 个账户</CardDescription></CardHeader><CardContent className="divide-y divide-border/60 p-2">{regularAssets.length ? regularAssets.map((row) => <AccountRow sortControl={seanAssetGroup(row) === 'savings_card' ? savings.control : undefined} key={row.id} row={row} onOpen={props.onOpenAccount} overallTotals={overallTotals}/>) : <p className="p-6 text-sm text-muted-foreground">暂无普通资产账户。</p>}</CardContent></Card>
       <div className="space-y-4">
-        <Card><CardHeader><CardTitle className="flex items-center justify-between gap-2">负债账户<ReportHelp label="负债账户说明" text="信用卡和贷款独立展示，欠款为负、溢缴款为正。信用卡仅设置额度后显示使用率；占本组金额与额度使用率是不同指标。" /></CardTitle></CardHeader><CardContent className="divide-y divide-border/60 p-2">{summary.liabilities.length ? summary.liabilities.map((row) => <AccountRow key={row.id} row={row} onOpen={props.onOpenAccount} overallTotals={overallTotals}/>) : <p className="p-6 text-sm text-muted-foreground">目前没有负债账户。</p>}</CardContent></Card>
+        <Card><CardHeader><CardTitle className="flex items-center justify-between gap-2">负债账户<ReportHelp label="负债账户说明" text="信用卡和贷款独立展示，欠款为负、溢缴款为正。信用卡仅设置额度后显示使用率；占本组金额与额度使用率是不同指标。" /></CardTitle></CardHeader><CardContent className="divide-y divide-border/60 p-2">{summary.liabilities.length ? summary.liabilities.map((row) => <AccountRow sortControl={seanAssetGroup(row) === 'credit_card' ? credit.control : undefined} key={row.id} row={row} onOpen={props.onOpenAccount} overallTotals={overallTotals}/>) : <p className="p-6 text-sm text-muted-foreground">目前没有负债账户。</p>}</CardContent></Card>
         {socialProtectionAccounts.length ? <DedicatedAccountCard title="社会保障" rows={socialProtectionAccounts} onOpen={props.onOpenAccount} overallTotals={overallTotals} /> : null}
         {insuranceAccounts.length ? <DedicatedAccountCard title="保险" rows={insuranceAccounts} onOpen={props.onOpenAccount} overallTotals={overallTotals} /> : null}
       </div>

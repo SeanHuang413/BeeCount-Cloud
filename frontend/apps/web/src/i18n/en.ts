@@ -2,12 +2,12 @@ const en = {
   'nav.group.seanInvestments': 'Investments',
   'nav.seanInvestmentSummary': 'Investment overview',
   'nav.seanInvestmentPositions': 'Holdings',
-  'nav.seanInvestmentTrades': 'Trade records',
+  'nav.seanInvestmentTrades': 'Investment trades',
   'nav.group.seanTermDeposits': 'Term deposit management',
   'nav.seanTermDepositSummary': 'Deposit summary',
   'nav.seanTermDeposits': 'Deposit list',
 
-  'nav.group.seanAnalysis': 'Financial analysis',
+  'nav.group.seanAnalysis': 'Income & expense analysis',
   'nav.group.seanAssets': 'Assets',
 
   'nav.seanReimbursements': 'Reimbursements',

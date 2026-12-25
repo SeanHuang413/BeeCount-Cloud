@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 
 import {
@@ -108,8 +108,11 @@ export function AppShell({ token, onLogout }: Props) {
     [activeLedgerId, setActiveLedgerId]
   )
 
+  const ledgerRequest = useRef(0)
   const refreshLedgers = useCallback(async () => {
+    const id = ++ledgerRequest.current
     const rows = await fetchReadLedgers(token)
+    if (id !== ledgerRequest.current) return
     setLedgers(rows)
     reconcileActiveLedger(rows)
   }, [token, reconcileActiveLedger])
@@ -321,22 +324,22 @@ function AppShellSyncReactor({
     void refreshProfile()
   })
 
-  useSyncEvent('sync_change', () => {
-    void refreshLedgers()
-  })
-  useSyncEvent('backup_restore', () => {
-    void refreshLedgers()
-  })
-  useSyncEvent('sync_change_batch', () => {
-    void refreshLedgers()
-  })
-  // §7 共享账本:member_change(joined/role_changed/removed)可能改动用户的
-  // 可见 ledger 集合(被加入新共享账本 / 被踢)。刷一次列表让 sidebar 立即
-  // 反映。SharedLedgerResources cache 单独由 SharedLedgerResourcesProvider
-  // 监听同一事件做 per-ledger invalidate。
-  useSyncEvent('member_change', () => {
-    void refreshLedgers()
-  })
+  // Let every cache listener invalidate before the ledger list starts reading.
+  const latest = useRef(refreshLedgers)
+  latest.current = refreshLedgers
+  const timer = useRef<number | undefined>()
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+  function scheduleLedgers() {
+    if (timer.current !== undefined) return
+    timer.current = window.setTimeout(() => {
+      timer.current = undefined
+      void latest.current().catch(err => console.warn('[AppShell] ledger refresh failed', err))
+    }, 350)
+  }
+  useSyncEvent('sync_change', scheduleLedgers)
+  useSyncEvent('sync_change_batch', scheduleLedgers)
+  useSyncEvent('backup_restore', scheduleLedgers)
+  useSyncEvent('member_change', scheduleLedgers)
 
   return null
 }

@@ -107,9 +107,9 @@ export function AppHeader({ onOpenLogs, onOpenAbout }: Props) {
   }
 
   return (
-    <div className="sticky top-0 z-50 px-2 pb-2 pt-3 md:px-6 md:pt-4">
+    <div className="sticky top-0 z-50 px-2 py-1 md:px-6 md:pb-2 md:pt-4">
       <header className="card mx-auto w-full max-w-[1440px] px-2 md:px-5">
-        <div className="flex h-14 items-center justify-between gap-2 md:gap-3">
+        <div className="flex h-12 items-center md:h-14 justify-between gap-2 md:gap-3">
           <div className="flex min-w-0 items-center gap-1.5 md:gap-2.5">
             <button
               type="button"
@@ -315,7 +315,7 @@ export function AppHeader({ onOpenLogs, onOpenAbout }: Props) {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 border-t border-border/50 py-2 md:hidden">
+        <div className="flex items-center gap-2 border-t border-border/50 py-1 md:hidden">
           {ledgers.length > 0 ? (
             <Select value={activeLedgerId || undefined} onValueChange={setActiveLedgerId}>
               <SelectTrigger className="h-8 flex-1 border-border/50 bg-background/60 text-xs">

@@ -84,7 +84,7 @@ export function bankAccountPriority(account: ReadAccount): number {
   return majorBankIndex === -1 ? 50 : majorBankIndex
 }
 
-function accountOrder(a: ReadAccount, b: ReadAccount): number {
+export function accountOrder(a: ReadAccount, b: ReadAccount): number {
   const groupOrder: Record<string, number> = {
     savings_card: 0, credit_card: 0, cash: 60, electronic_cash: 70,
     investment: 80, social_fund: 81, real_estate: 82, vehicle: 83,
@@ -122,6 +122,7 @@ export function buildSeanAssetCenterSummary(
   baseCurrency: string,
   rates: ExchangeRatesResponse | null,
   overrides: ExchangeRateOverride[],
+  compare?: (a: ReadAccount, b: ReadAccount) => number,
 ): SeanAssetCenterSummary {
   const buckets = [...splitByCurrency(accounts).entries()]
     .map(([currency, rows]) => ({ currency, ...seanCurrencySummary(rows), accounts: rows }))
@@ -167,10 +168,10 @@ export function buildSeanAssetCenterSummary(
     converted,
     assets: markGroupStarts(accounts
       .filter((row) => !LIABILITY_TYPES.has(seanAccountType(row)))
-      .sort(accountOrder)),
+      .sort(compare ?? accountOrder)),
     liabilities: markGroupStarts(accounts
       .filter((row) => LIABILITY_TYPES.has(seanAccountType(row)))
-      .sort(accountOrder)),
+      .sort(compare ?? accountOrder)),
     liquidAssets: accounts
       .filter((row) => LIQUID_TYPES.has(seanAccountType(row)) && accountBalance(row) > 0)
       .sort((a, b) => accountBalance(b) - accountBalance(a)),

@@ -1,7 +1,16 @@
-import type { WorkspaceAccount, WorkspaceTransaction as Tx } from '@beecount/api-client'
+import { ordinaryRepayment, uniqueCardRows } from './ordinaryRepayment'
+import { ordinaryBills } from './mixedBills'
+import { transferHistory } from './transfers'
+import { dueDate, project, shift } from './plans'
+import type { CardSettings, WorkspaceAccount, WorkspaceTransaction as Tx } from '@beecount/api-client'
 import { computeCreditCardStatementFromBalanceAndRecentRows } from '../../lib/creditCardStatement'
 
+import type { HistorySlice } from './readRepayments'
+
 export type CardData = {
+  repayments?: Map<string,HistorySlice>
+  statementError?: boolean
+  plans?: CardSettings[] | null
   accounts: WorkspaceAccount[]
   rows: Tx[]
   from: Date
@@ -20,11 +29,11 @@ export function entryKind(tx: Tx, id: string) {
   return tx.tx_type === 'income' ? '退款或收入' : '消费'
 }
 
-export function analyzeCards({ accounts, rows, from, now, total }: CardData) {
+export function analyzeCards({ accounts, rows, from, now, total, repayments, statementError, plans = [] }: CardData) {
   const truncated = total > rows.length
   const cutoff = truncated ? new Date(rows[rows.length - 1]?.happened_at).getTime() : from.getTime()
   const index = new Map(accounts.map(a => [a.id, [] as Tx[]]))
-  for (const tx of rows) {
+  for (const tx of uniqueCardRows(rows)) {
     const transfer = tx.tx_type === 'transfer'
     const source = transfer ? tx.from_account_id ?? tx.account_id : tx.account_id
     if (source) index.get(source)?.push(tx)
@@ -67,13 +76,31 @@ export function analyzeCards({ accounts, rows, from, now, total }: CardData) {
       months[i].items.push(tx)
       if (date.getFullYear() === now.getFullYear() && feeCategories.has(tx.category_name?.trim() || '')) fees.push(tx)
     }
+    if (statementError) reason = "信用卡流水读取失败"
     const statement = reason ? null : candidate
     const limit = account.credit_limit
+    const settings = plans?.find(p => p.account === account.id)
+    const slice = repayments?.get(account.id)
+    const history = settings ? transferHistory(slice?.rows ?? [], account.id, currency, account.payment_due_day,
+      now, slice?.start ?? NaN) : undefined
+    if (history && settings?.mode==='mixed') {
+      history.bill=ordinaryBills(account,slice?.rows??[],now,history.cutoff)
+    }
+    const plan = settings && settings.currency === currency ? project(settings,now,account.payment_due_day,history) : null
+    const ordinary = plans !== null && !settings && statement ? ordinaryRepayment(statement, transactions, now) : null
+    const due = settings ? plan?.due ?? null : ordinary?.due ?? null
+    const date = plan ? plan.date : statement?.cycle.dueDate
+    const days = plan ? date ? Math.round((date.getTime()-new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime())/86400000) : null
+      : statement?.cycle.daysUntilDue ?? null
+    // A 30-day window can contain two payment dates, even if the first is settled.
+    const next = plan && date ? shift(plan.month,1) : null
+    const following = next ? dueDate(next,account.payment_due_day) : null
+    const extra30 = plan && following && following <= new Date(now.getFullYear(),now.getMonth(),now.getDate()+30)
+      ? plan.pending.reduce((sum,row)=>sum+(row.month===next ? row.amount : 0),0)/100 : 0
     return {
-      account, currency, debt, credit, months, statement, entries, fees, reason, skipped,
+      history, extra30, account, currency, debt, credit, months, statement, entries, fees, reason, skipped,
       usage: limit && limit > 0 ? debt / limit * 100 : null,
-      due: statement ? round(statement.statementDue) : null,
-      days: statement?.cycle.daysUntilDue ?? null,
+      ordinary, due, days, settings, plan, date,
     }
   })
 }
@@ -89,7 +116,7 @@ export function summarize(cards: AnalyzedCard[]) {
   return {
     debt: round(cards.reduce((n, card) => n + card.debt, 0)),
     due: billed.length ? round(billed.reduce((n, card) => n + card.due!, 0)) : null,
-    week: dueWithin(7), month: dueWithin(30), scheduled,
+    week: dueWithin(7), month: round(dueWithin(30)+billed.reduce((sum,c)=>sum+c.extra30,0)), scheduled,
     missing: cards.length - billed.length,
     undated: billed.filter(card => card.days === null && card.due! > 0).length,
   }

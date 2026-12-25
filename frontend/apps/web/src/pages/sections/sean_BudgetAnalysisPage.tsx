@@ -9,7 +9,8 @@ import { useAuth } from '../../context/AuthContext'
 import { useLedgers } from '../../context/LedgersContext'
 import { SeanReportScope, reportScopeText } from './sean_shared/SeanReportScope'
 import { ReportCache } from './sean_shared/SeanReportCache'
-import { readBudgetEarlier, type Progress } from './sean_shared/readReportData'
+import { readTransactionRange } from './sean_shared/transactionRanges'
+import { readBudgetEarlier, REPORT_LIMIT, type Progress } from './sean_shared/readReportData'
 import { useSeanReportData } from './sean_shared/useSeanReportData'
 
 export default function SeanBudgetAnalysisPage() {
@@ -65,9 +66,9 @@ function Center({ ledger, token, day, currency, viewer }: {
     range: () => ({dateFrom, dateTo, txType:'expense'}) })
   const {previewMap, ensureLoadedMany} = useAttachmentCache()
   useEffect(()=>{
-    const ids = report.categories.flatMap(c=>c.icon_cloud_file_id ? [c.icon_cloud_file_id] : [])
-    if (ids.length) ensureLoadedMany(ids)
-  },[report.categories,ensureLoadedMany])
+    const ids = report.iconCategories?.flatMap(c=>c.icon_cloud_file_id ? [c.icon_cloud_file_id] : [])
+    if (ids?.length) ensureLoadedMany(ids)
+  },[report.iconCategories,ensureLoadedMany])
   const stamp = report.started
   const cache = useContext(ReportCache)
   const raw = report.metadata?.transactions
@@ -78,10 +79,12 @@ function Center({ ledger, token, day, currency, viewer }: {
     if (!raw || yearFrom === dateFrom) return
     let active = true
     const progress = (value:Progress)=>{if (active) setEarlier({raw,progress:value})}
-    const read = (current:()=>boolean, publish:(p:Progress)=>void) =>
-      readBudgetEarlier(token,ledger,yearFrom,dateFrom,raw.length,current,publish)
-    const request = cache ? cache.read(['earlier',token,ledger,yearFrom,dateFrom,raw.length],new Date(),read,
-      update=>{if (!Array.isArray(update)) progress(update)}).promise : read(()=>active,progress)
+    const remaining = REPORT_LIMIT - raw.length
+    const request = cache && remaining > 0
+      ? readTransactionRange(cache, token, ledger, new Date(),
+          { dateFrom: yearFrom, dateTo: dateFrom, txType: 'expense' },
+          update => { if (!Array.isArray(update)) progress(update) }, remaining).promise.then(result => result?.tx ?? null)
+      : readBudgetEarlier(token, ledger, yearFrom, dateFrom, raw.length, () => active, progress)
     request.then(data=>{if(active) setEarlier({raw,data})})
       .catch(()=>{if(active) setEarlier({raw,failed:true})})
     return ()=>{active=false}
@@ -98,7 +101,7 @@ function Center({ ledger, token, day, currency, viewer }: {
     setRecords(undefined)
     setError('')
     if (stamp) Promise.all([
-      cache?.read(['budget-history',token,ledger],new Date(),()=>readBudgetHistory(token,ledger)).promise
+      cache?.read(['budget-history',token,ledger],new Date(),()=>readBudgetHistory(token,ledger),undefined,180_000).promise
         ?? readBudgetHistory(token, ledger),
       readBudgetAnalysis(token, ledger, start, end, offsets ? {dateFrom,dateTo} : undefined),
     ]).then(([versions, data]) => {

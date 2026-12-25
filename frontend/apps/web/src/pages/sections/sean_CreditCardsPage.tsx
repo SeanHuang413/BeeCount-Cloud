@@ -1,36 +1,13 @@
 import { ReportCache } from './sean_shared/SeanReportCache'
-import { clearReportReads } from '@beecount/api-client'
+import { clearReportReads, saveCardPlans } from '@beecount/api-client'
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { type WorkspaceAccount, type WorkspaceTransaction } from '@beecount/api-client'
 import { SeanCreditCardsPanel } from '@beecount/web-features'
 import { Button } from '@beecount/ui'
 import { useAuth } from '../../context/AuthContext'
 import { useSeanRefresh } from '@beecount/web-features'
-import { readReportAccounts, readReportTransactions } from './sean_shared/readReportData'
+import { readCardAccounts, readCardSnapshot, type CardSnapshot } from './sean_shared/readCardSnapshot'
 
-type Snapshot = {
-  accounts: WorkspaceAccount[]
-  rows: WorkspaceTransaction[]
-  now: Date
-  from: Date
-  total: number
-  incompleteAccounts: boolean
-}
-
-async function readCards(token: string, active: () => boolean): Promise<Snapshot | null> {
-  const result = await readReportAccounts(token, active)
-  if (!result || !active()) return null
-  const accounts = result.items.filter(a => a.account_type === 'credit_card')
-  const now = new Date()
-  const from = new Date(now.getFullYear(), now.getMonth() - 11, 1)
-  // Cross-ledger scan includes future postings for opening-balance reconstruction.
-  const resultRows = accounts.length
-    ? await readReportTransactions(token, undefined, { dateFrom: from.toISOString() }, active)
-    : { transactions: [], total: 0 }
-  if (!resultRows) return null
-  const { transactions: rows, total } = resultRows
-  return { accounts, now, from, rows, total, incompleteAccounts: result.truncated }
-}
+type Snapshot = CardSnapshot & { incompleteAccounts: boolean }
 
 export function SeanCreditCardsPage() {
   const { token } = useAuth()
@@ -39,6 +16,7 @@ export function SeanCreditCardsPage() {
 
 function CreditCardsWorkspace({ token }: { token: string }) {
   const [data, setData] = useState<Snapshot | null>(null)
+  const { profileMe } = useAuth()
   const [error, setError] = useState(false)
   const [busy, setBusy] = useState(true)
   const cache = useContext(ReportCache)
@@ -49,9 +27,17 @@ function CreditCardsWorkspace({ token }: { token: string }) {
     setBusy(true)
     setError(false)
     try {
-      const next = await (cache?.read(['credit-cards',token],new Date(),
-        current=>readCards(token,current)).promise ?? readCards(token,active))
-      if (active()) setData(next)
+      const result = await readCardAccounts(token, cache, active)
+      if (!active() || !result) return
+      if (!result.items.some(a => a.account_type === 'credit_card')) {
+        setData({ accounts: [], now: new Date(), from: new Date(), plans: [], repayments: undefined, rows: [], total: 0, statementError: false, incompleteAccounts: result.truncated })
+        return
+      }
+      const snapshot = await readCardSnapshot(token, cache, result.items, active, preview => {
+        if (active()) setData(previous => previous && !previous.pending && previous.accounts.length
+          ? previous : { ...preview, incompleteAccounts: result.truncated })
+      })
+      if (active()) setData({ ...snapshot, incompleteAccounts: result.truncated })
     } catch {
       if (active()) { setData(null); setError(true) }
     } finally {
@@ -71,17 +57,20 @@ function CreditCardsWorkspace({ token }: { token: string }) {
     return () => { generation.current++; clearTimeout(timer) }
   }, [load])
 
-  return <main className="mx-auto max-w-[1440px] space-y-5">
+  return <main className="mx-auto max-w-[1440px] space-y-2 sm:space-y-5">
     <header className="flex items-center justify-between gap-3">
       <div>
-        <h1 className="text-2xl font-bold">信用卡中心</h1>
-        <p className="mt-1 text-sm text-muted-foreground">全部可见账本 · 含已隐藏的信用卡 · 按账户原币分组</p>
+        <h1 className="text-xl font-bold sm:text-2xl">信用卡中心</h1>
+        <p className="mt-1 text-xs text-muted-foreground sm:text-sm">全部可见账本 · 含已隐藏的信用卡 · 按账户原币分组</p>
       </div>
-      <Button variant="outline" disabled={busy} onClick={() => { clearReportReads(); void load() }}>{busy ? '读取中…' : '刷新'}</Button>
+      <Button className="shrink-0" variant="outline" disabled={busy} onClick={() => { clearReportReads(); void load() }}>{busy ? '读取中…' : '刷新'}</Button>
     </header>
     {error && <p role="alert" className="text-destructive">读取信用卡或交易失败，请刷新重试。</p>}
     {data?.incompleteAccounts && <p role="alert">账户达到 10,000 条上限，部分信用卡可能未列出。</p>}
-    {data && (data.accounts.length ? <SeanCreditCardsPanel {...data} /> :
+    {data && (data.accounts.length ? <SeanCreditCardsPanel {...data} user={profileMe?.user_id} save={async body=>{
+      await saveCardPlans(token,body)
+      await load()
+    }} /> :
       <div className="rounded-xl border p-8 text-center">未找到信用卡。请在官方账户页面将账户类型设为信用卡。</div>)}
   </main>
 }

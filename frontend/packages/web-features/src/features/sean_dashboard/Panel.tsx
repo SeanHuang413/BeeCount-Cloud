@@ -1,3 +1,4 @@
+import { useSeanRefresh } from '../../lib/useSeanRefresh'
 import { FlowTrend } from './FlowTrend'
 import { CategoryTrend } from './CategoryTrend'
 import { MonthlySummary, MonthlyBudgets, type MonthlyData } from './MonthlyOverview'
@@ -24,6 +25,7 @@ export function DashboardPanel({ assetToken, overview = false, p, transactions, 
   const a = useMemo(() => analyzePeriod(transactions, p, truncated), [transactions, p, truncated])
   const [detail, open] = useState<{ title: string; lines: string[]; summary?: string } | null>(null)
   const [limit, more] = useState(60)
+  useSeanRefresh(() => open(null))
   const money = (v?: number | null, c = currency) => masked ? '••••' : v == null ? '—' : financeMoney(v, c)
   const percent = (v?: number | null) => masked ? '••••' : v == null ? '—' : v.toFixed(2) + '%'
   const x: DashboardExtras = extra ?? { pending: [], base: currency, series: [], warnings: [], reminders: [] }

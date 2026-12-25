@@ -62,3 +62,36 @@ it('never lets a late response replace fresh data after a mobile change',async()
   await pending
   expect(await read()).toBe(1)
 })
+
+it('does not evict the ledger for investment edits, but invalidates trades and holdings', async () => {
+  const accounts = '/read/workspace/accounts'
+  const trades = '/sean-investments/trades?limit=15&offset=0'
+  await read(accounts)
+  await read(trades)
+  await read(path)
+  expect(await read(trades)).toBe(2)
+  await authedPost('/sean-investments/prices','session',{})
+  expect(await read(accounts)).toBe(1)
+  expect(await read(trades)).toBe(5)
+  expect(await read(path)).toBe(6)
+})
+
+it.each(['close','renew'])('invalidates ledger data on deposit %s, including interest posting', async action => {
+  const accounts = '/read/workspace/accounts'
+  const terms = '/sean-finance/term-deposits'
+  await read(accounts)
+  await read(terms + '/a/events')
+  await authedPost(terms + '/a/' + action,'session',{})
+  expect(await read(accounts)).toBe(4)
+  expect(await read(terms + '/a/events')).toBe(5)
+})
+
+it('isolates event history from ordinary cache pressure and never retains bulk transaction pages', async () => {
+  const terms = '/sean-finance/term-deposits'
+  const page = '/read/workspace/transactions?limit=2000'
+  await read(terms)
+  for (let i=0; i<70; i++) await read(terms + '/' + i + '/events')
+  expect(await read(terms)).toBe(1)
+  expect(await read(terms + '/0/events')).toBe(2)
+  expect(await read(page)).not.toBe(await read(page))
+})

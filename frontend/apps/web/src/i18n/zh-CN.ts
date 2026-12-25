@@ -2,12 +2,12 @@ const zhCN = {
   'nav.group.seanInvestments': '投资管理',
   'nav.seanInvestmentSummary': '投资总览',
   'nav.seanInvestmentPositions': '持仓管理',
-  'nav.seanInvestmentTrades': '交易记录',
+  'nav.seanInvestmentTrades': '投资交易记录',
   'nav.group.seanTermDeposits': '定期管理',
   'nav.seanTermDepositSummary': '定期汇总',
   'nav.seanTermDeposits': '存单列表',
 
-  'nav.group.seanAnalysis': '财务分析',
+  'nav.group.seanAnalysis': '收支分析',
   'nav.group.seanAssets': '资产管理',
 
   'nav.seanReimbursements': '报销待收清单',

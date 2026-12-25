@@ -2,12 +2,12 @@ const zhTW = {
   'nav.group.seanInvestments': '投資管理',
   'nav.seanInvestmentSummary': '投資總覽',
   'nav.seanInvestmentPositions': '持倉管理',
-  'nav.seanInvestmentTrades': '交易記錄',
+  'nav.seanInvestmentTrades': '投資交易記錄',
   'nav.group.seanTermDeposits': '定期管理',
   'nav.seanTermDepositSummary': '定期彙總',
   'nav.seanTermDeposits': '存單列表',
 
-  'nav.group.seanAnalysis': '財務分析',
+  'nav.group.seanAnalysis': '收支分析',
   'nav.group.seanAssets': '資產管理',
 
   'nav.seanReimbursements': '報銷待收清單',

@@ -182,7 +182,7 @@ async function getResponse<T>(path: string, token: string): Promise<T> {
 }
 
 function invalidateAfterWrite(path: string, res: Response) {
-  if (res.ok && /^\/(write|sean-finance|sean-investments|ledgers|read|import|sync\/push)(?:[/?]|$)/.test(path)) clearReportReads()
+  if (res.ok && /^\/(write|sean-finance|sean-investments|ledgers|read|import|sync\/push)(?:[/?]|$)/.test(path)) clearReportReads(path)
 }
 
 export async function authedPost<T>(

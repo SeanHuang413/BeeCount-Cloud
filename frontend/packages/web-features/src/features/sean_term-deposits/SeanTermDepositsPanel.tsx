@@ -1,3 +1,4 @@
+import { CompactButton, CompactControls, useCompactControl } from '../sean_finance/CompactControls'
 import { clearReportReads } from '@beecount/api-client'
 import { useSeanRefresh } from '../../lib/useSeanRefresh'
 import { DashboardHelp } from '../sean_dashboard/Help'
@@ -43,6 +44,7 @@ function CloseForm({ row, action, busy, onSave, token, ledger }: { token: string
 
 export function SeanTermDepositsPanel({ token, mode, ledger = null }: { token: string; mode: 'summary' | 'management'; ledger?: ReadLedger | null }) {
   const [summaryView, setSummaryView] = useState<'labels' | 'accounts' | 'maturity' | 'interest'>('labels')
+  const filters = useCompactControl()
   const [data, setData] = useState<SeanTermData | null>(null)
   const [error, setError] = useState(''), [loading, setLoading] = useState(false), [busy, setBusy] = useState(false)
   const [modal, setModal] = useState<Modal | null>(null)
@@ -79,16 +81,27 @@ export function SeanTermDepositsPanel({ token, mode, ledger = null }: { token: s
   useEffect(() => { if (data && offset !== start) setOffset(start) }, [data, offset, start])
   const totals = useMemo(() => summarizeTerms(selected), [selected])
   const summary = mode === 'summary'
-  return <div className="mx-auto max-w-[1440px] space-y-5"><div className="flex flex-wrap justify-end gap-2"><RecordTransfer token={token} domain="term" disabled={loading || busy} onImported={() => { void load() }} /></div><div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+  const activeFilters = [bank, label, summary ? 'all' : term].filter(v => v !== 'all').length
+  return <div className="mx-auto max-w-[1440px] space-y-2 md:space-y-5"><div className="flex flex-wrap items-center gap-1 md:items-start md:justify-between md:gap-3 [&>h1]:mr-auto md:[&>h1]:mr-0">
+      <div className="flex flex-wrap items-center max-md:mr-auto gap-x-4 gap-y-1">
         <div className="relative flex items-center gap-1 [&>span]:static [&_[role=tooltip]]:left-0 [&_[role=tooltip]]:right-auto">
-          <h1 className="text-2xl font-bold">{summary ? '定期汇总' : '存单列表'}</h1>
+          <h1 className="text-base font-bold md:text-2xl">{summary ? '定期汇总' : '存单列表'}</h1>
           {summary && <DashboardHelp title="定期汇总" text={"仅统计个人账户。定期本金已包含在账户余额中。确认续存或支取时，可自动记入实际利息收入。银行信息未设置时显示账户名称。" + (data ? `共登记 ${items.length} 张，更新于 ${new Date(data.as_of).toLocaleString()}。` : "")} />}
         </div>
       </div>
-      <div className="flex flex-wrap gap-2">{!summary ? <Button variant="outline" disabled={loading || busy} onClick={() => setManageLabels(true)}>管理标签</Button> : null}<Button variant="outline" disabled={loading || busy} onClick={() => { clearReportReads(); void load() }}>刷新资料</Button>{!summary ? <><Button disabled={loading || busy || !accounts.length} onClick={() => setModal({ kind: 'new' })}>登记定期</Button><ReportHelp label="定期登记说明" text="定期本金属于现有账户余额，不重复增加资产。确认续存或支取后，可自动记入实际利息收入。银行取自已有储蓄账户。" /></> : null}</div></div>
+      <div className="contents md:flex md:flex-wrap md:items-center md:gap-2">
+      {data && <CompactButton label="筛选" control={filters} active={activeFilters} />}
+      <div className="hidden md:contents">
+        <RecordTransfer token={token} domain="term" disabled={loading || busy} onImported={() => { void load() }} />
+      </div>
+      {!summary && <CompactControls>
+        <Button variant="outline" disabled={loading || busy} onClick={() => setManageLabels(true)}>管理标签</Button>
+        <Button variant="outline" disabled={loading || busy} onClick={() => { clearReportReads('/sean-finance/term-deposits'); void load() }}>刷新资料</Button>
+        <ReportHelp label="定期登记说明" text="定期本金属于现有账户余额，不重复增加资产。确认续存或支取后，可自动记入实际利息收入。银行取自已有储蓄账户。" />
+      </CompactControls>}
+      {summary && <Button className="max-md:h-9 max-md:px-2 max-md:text-xs" variant="outline" disabled={loading || busy} onClick={() => { clearReportReads('/sean-finance/term-deposits'); void load() }}><span className="md:hidden">刷新</span><span className="hidden md:inline">刷新资料</span></Button>}{!summary ? <><Button className="max-md:h-9 max-md:px-2 max-md:text-xs" disabled={loading || busy || !accounts.length} onClick={() => setModal({ kind: 'new' })}>登记定期</Button></> : null}</div></div>
     {error && !modal ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}{loading ? <p className="text-sm text-muted-foreground">正在读取账户及存单…</p> : null}
-    {summary ? <div className="flex flex-wrap items-center gap-3"><label className="flex flex-wrap items-center gap-2 text-sm">银行<select aria-label="筛选银行" className="h-9 max-w-full rounded-md border bg-background px-2" value={bank} onChange={e => setBank(e.target.value)}><option value="all">全部银行／账户</option>{[...new Set([...accounts.map(a => a.bank_name), ...items.map(d => d.bank_name)])].map(name => <option key={name}>{name}</option>)}</select></label><label className="flex items-center gap-2 text-sm">标签<select aria-label="筛选定期标签" className="h-9 max-w-full rounded-md border bg-background px-2" value={label} onChange={e => setLabel(e.target.value)}><option value="all">全部标签</option><option value="unclassified">未分类</option>{termLabels.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>{label !== 'all' ? <TermLabelBadge name={termLabels.find(item => item.id === label)?.name} /> : null}{!summary ? <label className="flex items-center gap-2 text-sm">存期<select aria-label="筛选定期存期" className="h-9 max-w-full rounded-md border bg-background px-2" value={term} onChange={e => setTerm(e.target.value)}><option value="all">全部存期</option>{availableTerms(items).map(months => <option key={months} value={String(months)}>{termName(months)}</option>)}</select></label> : null}</div> : data ? <TermDepositFilters data={data} value={{ bank, label, term, status }} count={rows.length} disabled={busy} onChange={patch => { setOffset(0); if (patch.bank !== undefined) setBank(patch.bank); if (patch.label !== undefined) setLabel(patch.label); if (patch.term !== undefined) setTerm(patch.term); if (patch.status !== undefined) setStatus(patch.status) }} /> : null}
+    {summary ? <CompactControls control={filters}><div className="flex flex-wrap items-center gap-3 max-md:mt-2 max-md:[&_select]:max-w-[65vw]"><label className="flex flex-wrap items-center gap-2 text-sm">银行<select aria-label="筛选银行" className="h-9 max-w-full rounded-md border bg-background px-2" value={bank} onChange={e => setBank(e.target.value)}><option value="all">全部银行／账户</option>{[...new Set([...accounts.map(a => a.bank_name), ...items.map(d => d.bank_name)])].map(name => <option key={name}>{name}</option>)}</select></label><label className="flex items-center gap-2 text-sm">标签<select aria-label="筛选定期标签" className="h-9 max-w-full rounded-md border bg-background px-2" value={label} onChange={e => setLabel(e.target.value)}><option value="all">全部标签</option><option value="unclassified">未分类</option>{termLabels.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>{label !== 'all' ? <TermLabelBadge name={termLabels.find(item => item.id === label)?.name} /> : null}{!summary ? <label className="flex items-center gap-2 text-sm">存期<select aria-label="筛选定期存期" className="h-9 max-w-full rounded-md border bg-background px-2" value={term} onChange={e => setTerm(e.target.value)}><option value="all">全部存期</option>{availableTerms(items).map(months => <option key={months} value={String(months)}>{termName(months)}</option>)}</select></label> : null}</div></CompactControls> : data ? <TermDepositFilters filters={filters} data={data} value={{ bank, label, term, status }} count={rows.length} disabled={busy} onChange={patch => { setOffset(0); if (patch.bank !== undefined) setBank(patch.bank); if (patch.label !== undefined) setLabel(patch.label); if (patch.term !== undefined) setTerm(patch.term); if (patch.status !== undefined) setStatus(patch.status) }} /> : null}
     {summary ? <>
       <TermOverview totals={totals} />
       <Tabs><TabsList role="group" aria-label="定期汇总分析">{([['labels', '标签汇总'], ['accounts', '银行账户'], ['maturity', '到期分析'], ['interest', '实际利息']] as const).map(([view, title]) => <TabsTrigger key={view} active={summaryView === view} aria-pressed={summaryView === view} onClick={() => setSummaryView(view)}>{title}</TabsTrigger>)}</TabsList>

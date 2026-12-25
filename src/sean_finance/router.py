@@ -14,6 +14,7 @@ from ..security import SCOPE_WEB_READ, SCOPE_WEB_WRITE
 from ..time_utils import as_utc
 from .assets import capture, capture_json, month_trace
 from .budget_analysis import router as budget_router
+from .card_plans import router as card_plans_router
 from .locking import lock_user
 from .models import AssetCapture, ReimbursementClaim, ReimbursementReceipt
 from .schemas import CaptureRequest, ClaimRequest, ReceiptRequest
@@ -24,6 +25,7 @@ from .transfer import router as transfer_router
 router = APIRouter(prefix="/sean-finance", tags=["Sean finance"])
 router.include_router(term_router)
 router.include_router(budget_router)
+router.include_router(card_plans_router)
 router.include_router(term_reports_router)
 router.include_router(transfer_router)
 READ = Depends(require_scopes(SCOPE_WEB_READ))

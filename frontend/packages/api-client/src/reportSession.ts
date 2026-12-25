@@ -1,6 +1,6 @@
 type ReportSession = {
   read<T>(token: string, path: string, load: () => Promise<T>): Promise<T>
-  clear: () => void
+  clear: (path?: string) => void
 }
 
 let session: ReportSession | undefined
@@ -14,8 +14,8 @@ export function installReportSession(next: ReportSession) {
   }
 }
 
-export function clearReportReads() {
-  session?.clear()
+export function clearReportReads(path?: string) {
+  session?.clear(path)
 }
 
 export function notifyReportSync() {

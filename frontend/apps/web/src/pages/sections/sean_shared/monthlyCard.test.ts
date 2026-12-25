@@ -1,3 +1,4 @@
+import { createReportCache } from './SeanReportCache'
 import { expect, it, vi } from 'vitest'
 import type { WorkspaceAccount, WorkspaceTransaction } from '@beecount/api-client'
 import { monthlyCard } from './monthlyCard'
@@ -29,4 +30,17 @@ it('shows the historical statement before repayments even if paid in full later'
   vi.mocked(fetchAccountTransactionsSince).mockResolvedValueOnce({ items, truncated: false })
   expect(await monthlyCard('token', { ...card, balance: 0 }, new Date(2026, 0, 31), true))
     .toEqual({ due: new Date(2026, 0, 5), amount: 100 })
+})
+
+it('uses the complete global card scan for monthly reminders without a second transfer query', async () => {
+  const cache = createReportCache()
+  const transactions = [
+    { tx_type: 'transfer', to_account_id: 'cc', amount: 30, happened_at: '2026-01-03T12:00:00' },
+    { tx_type: 'expense', account_id: 'cc', amount: 100, happened_at: '2025-12-20T12:00:00' },
+  ]
+  await cache.read(['card-activity','token',+new Date(2025,0,1)],new Date(),async () =>
+    ({ transactions, total:2, truncated:false })).promise
+  vi.mocked(fetchAccountTransactionsSince).mockClear()
+  expect((await monthlyCard('token',card,new Date(2026,0,28),false,cache))?.amount).toBe(70)
+  expect(fetchAccountTransactionsSince).not.toHaveBeenCalled()
 })

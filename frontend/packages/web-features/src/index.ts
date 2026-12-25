@@ -74,7 +74,9 @@ export { categoryPresetFile } from './features/sean_category-icons/presetFile'
 export { categoryPresetPalette } from './features/sean_category-icons/presetColors'
 
 export { TermTrends } from './features/sean_term-deposits/TermTrends'
+export { readInvestmentInflows } from './features/sean_investment/inflows'
 export { InvestmentHistory } from './features/sean_investment/InvestmentHistory'
+export { readRepayments } from './features/sean_credit-cards/readRepayments'
 export { SeanCreditCardsPanel } from './features/sean_credit-cards/SeanCreditCardsPanel'
 export * from './features/sean_dashboard'
 
@@ -87,3 +89,8 @@ export { monthsFor as budgetMonths, shift as shiftBudgetMonth } from './features
 export { periodLabel as budgetPeriodLabel } from './lib/budgetUsage'
 
 export { useSeanRefresh } from './lib/useSeanRefresh'
+
+export { rankAccounts, type Ranks } from './features/sean_credit-cards/accountSort'
+export { analyzeCards as analyzeSortCards } from './features/sean_credit-cards/analysis'
+
+export { ordinaryRepayment, uniqueCardRows } from './features/sean_credit-cards/ordinaryRepayment'

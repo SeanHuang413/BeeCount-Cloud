@@ -16,20 +16,24 @@ const axisAmount = (value: number) => Math.abs(value) >= 10000 ? `${Number((valu
 
 export function TermTrends({ token }: { token: string }) {
   const [data, setData] = useState<Data | null>(null), [error, setError] = useState(''), [retry, setRetry] = useState(0)
+  const [preview, setPreview] = useState<SeanTermData | null>(null)
   const [bank, setBank] = useState('all'), [currency, setCurrency] = useState('CNY'), [detail, setDetail] = useState<string | null>(null)
   useSeanRefresh(() => setRetry(value => value + 1))
   useEffect(() => {
     let live = true
-    setData(null); setError(''); setDetail(null)
+    setPreview(null); setData(null); setError(''); setDetail(null)
     const load = async () => {
       const terms = await fetchSeanTermDeposits(token)
+      if (!live) return
+      setPreview(terms)
       const ended = terms.items.filter(row => !['active', 'cancelled'].includes(row.status))
       const history: Record<string, SeanTermEvent[]> = {}
-      let index = 0
+      let index = 0, failed = false
       await Promise.all(Array.from({ length: Math.min(4, ended.length) }, async () => {
-        while (live && index < ended.length) {
+        while (live && !failed && index < ended.length) {
           const row = ended[index++]
-          history[row.id] = await fetchSeanTermEvents(token, row.id)
+          try { history[row.id] = await fetchSeanTermEvents(token, row.id) }
+          catch (error) { failed = true; throw error }
         }
       }))
       if (live) setData({ terms, history })
@@ -37,19 +41,19 @@ export function TermTrends({ token }: { token: string }) {
     void load().catch(() => { if (live) setError('趋势资料读取失败，请重试；未使用不完整资料绘制曲线。') })
     return () => { live = false }
   }, [token, retry])
-  const terms = data?.terms.items.filter(row => bank === 'all' || row.bank_name === bank) || []
+  const source = data?.terms ?? preview
+  const terms = source?.items.filter(row => bank === 'all' || row.bank_name === bank) || []
   const currencies = [...new Set(terms.filter(row => row.status !== 'cancelled').map(row => row.currency))].sort()
   const selectedCurrency = currencies.includes(currency) ? currency : currencies[0] || 'CNY'
-  const today = localDate(data ? new Date(data.terms.as_of) : new Date())
-  const { points, fallback, unknown, unknownInvestment } = principalTrend(terms, data?.history || {}, today, selectedCurrency)
+  const today = localDate(source ? new Date(source.as_of) : new Date())
+  const { points, fallback, unknown, unknownInvestment } = principalTrend(data ? terms : [], data?.history || {}, today, selectedCurrency)
   const selected = points.find(point => point.month === detail)
-  const banks = [...new Set(data?.terms.items.map(row => row.bank_name) || [])].sort()
+  const banks = [...new Set(source?.items.map(row => row.bank_name) || [])].sort()
   const metric = (name: string, value: number | null) => <div><p className="text-xs text-muted-foreground">{name}</p><p className="mt-1 break-words text-xl font-semibold tabular-nums">{value == null ? '待核对' : money(value, selectedCurrency)}</p></div>
-  return <div className="mx-auto max-w-[1440px] space-y-5">
-    <div className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-2xl font-bold">定期趋势{data && <DashboardHelp title="定期数据" text={`已登记 ${terms.length} 张存单。更新于 ${new Date(data.terms.as_of).toLocaleString()}，按浏览器本地月份统计。`}/>}</h1><p className="mt-1 text-sm text-muted-foreground">近 12 个月 · {points[0].month} 至 {today}</p></div><Button variant="outline" onClick={() => { clearReportReads(); setRetry(value => value + 1) }}>刷新资料</Button></div>
-    <div className="flex flex-wrap items-center gap-3"><label className="flex items-center gap-2 text-sm">银行<select aria-label="趋势银行" className="h-9 max-w-full rounded-md border bg-background px-2" value={bank} onChange={event => { setBank(event.target.value); setDetail(null) }}><option value="all">全部银行</option>{banks.map(name => <option key={name}>{name}</option>)}</select></label><label className="flex items-center gap-2 text-sm">币种<select aria-label="趋势币种" className="h-9 rounded-md border bg-background px-2" value={selectedCurrency} onChange={event => { setCurrency(event.target.value); setDetail(null) }}>{(currencies.length ? currencies : ['CNY']).map(code => <option key={code}>{code}</option>)}</select></label></div>
-    {error ? <p role="alert" className="text-destructive">{error}</p> : !data ? <p role="status" className="text-sm text-muted-foreground">正在读取存单及结算历史…</p> : <>
-      <p className="text-sm text-muted-foreground">历史本金按当前存单资料与登记结算日期重建；本月截至目前，已到期未处理仍计入，不代表银行历史余额。</p>
+  return <div className="mx-auto max-w-[1440px] space-y-2 md:space-y-5">
+    <div className="flex flex-wrap items-center gap-2 md:items-start md:justify-between md:gap-3 [&>h1]:mr-auto md:[&>h1]:mr-0"><div><h1 className="text-lg font-bold md:text-2xl">定期趋势{data && <DashboardHelp title="定期数据" text={`已登记 ${terms.length} 张存单。更新于 ${new Date(data.terms.as_of).toLocaleString()}，按浏览器本地月份统计。历史本金按当前存单资料与登记结算日期重建；本月截至目前，已到期未处理仍计入，不代表银行历史余额。`}/>}</h1><p className="mt-0.5 text-xs text-muted-foreground md:mt-1 md:text-sm">近 12 个月 · {points[0].month} 至 {today}</p></div><Button className="ml-auto max-md:h-9 max-md:px-2 max-md:text-xs" variant="outline" onClick={() => { clearReportReads('/sean-finance/term-deposits'); setRetry(value => value + 1) }}>刷新资料</Button></div>
+    <div className="flex flex-wrap items-center gap-3"><label className="flex items-center gap-2 text-sm">银行<select aria-label="趋势银行" className="h-9 max-w-[42vw] md:max-w-full rounded-md border bg-background px-2" value={bank} onChange={event => { setBank(event.target.value); setDetail(null) }}><option value="all">全部银行</option>{banks.map(name => <option key={name}>{name}</option>)}</select></label><label className="flex items-center gap-2 text-sm">币种<select aria-label="趋势币种" className="h-9 rounded-md border bg-background px-2" value={selectedCurrency} onChange={event => { setCurrency(event.target.value); setDetail(null) }}>{(currencies.length ? currencies : ['CNY']).map(code => <option key={code}>{code}</option>)}</select></label></div>
+    {error ? <p role="alert" className="text-destructive">{error}</p> : !data ? <p role="status" className="text-sm text-muted-foreground">{preview ? '已读取 ' + terms.length + ' 张存单，正在核对结算历史…' : '正在读取存单…'}</p> : <>
       {fallback || unknown || unknownInvestment ? <p role="status" className="text-sm text-amber-700 dark:text-amber-400">{fallback ? `${fallback} 张旧存单缺少结算日期，使用系统操作日期重建。` : ''}{unknown ? `${unknown} 张已结束存单缺少结束日期，受影响月份留空断开。` : ''}{unknownInvestment ? `${unknownInvestment} 张续存记录缺少追加金额，对应月份投入留空。` : ''}</p> : null}
       <Card><CardHeader><div className="flex items-center justify-between gap-2"><CardTitle>月末定期本金 · {selectedCurrency}</CardTitle><ReportHelp label="定期趋势计算说明" text={help} /></div></CardHeader><CardContent className="space-y-5">
         <div className="grid grid-cols-2 gap-4 text-sm">{metric('当前登记本金', points[11].value)}{metric('上月末本金', points[10].value)}{metric('本月新增投入', points[11].investment)}</div>

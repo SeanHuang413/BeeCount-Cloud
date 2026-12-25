@@ -1,3 +1,4 @@
+import { useSeanRefresh } from '../../lib/useSeanRefresh'
 import { BudgetIcon } from './BudgetIcons'
 import { DashboardHelp } from '../sean_dashboard/Help'
 import { useMemo, useState } from 'react'
@@ -35,6 +36,7 @@ export function BudgetAnalysis(props: Props) {
   const [sort, setSort] = useState('超支优先')
   const [filter, setFilter] = useState('全部')
   const [detail, setDetail] = useState<Trace>()
+  useSeanRefresh(() => setDetail(undefined))
   const timeline = useMemo(() => props.history && {history: props.history, current, startMonths:props.startMonths}, [props.history, current, props.startMonths])
   const result = useMemo(() => analyze(months, day, budgets, categories, transactions, records, timeline),
     [months.join(), day, budgets, categories, transactions, records, timeline])

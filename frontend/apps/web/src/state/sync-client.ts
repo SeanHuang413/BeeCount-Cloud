@@ -19,13 +19,14 @@ export interface SyncPullResponse {
   has_more: boolean
 }
 
-function cursorKey(userId: string): string {
+export function cursorKey(userId: string): string {
   return `beecount.sync.cursor.${userId}`
 }
 
 export function loadCursor(userId: string): number {
   if (typeof window === 'undefined') return 0
-  const raw = window.localStorage.getItem(cursorKey(userId))
+  let raw: string | null
+  try { raw = window.localStorage.getItem(cursorKey(userId)) } catch { return 0 }
   const parsed = raw ? Number.parseInt(raw, 10) : 0
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 0
 }
@@ -35,7 +36,7 @@ export function saveCursor(userId: string, cursor: number): void {
   if (!Number.isFinite(cursor) || cursor <= 0) return
   const current = loadCursor(userId)
   if (cursor <= current) return
-  window.localStorage.setItem(cursorKey(userId), String(cursor))
+  try { window.localStorage.setItem(cursorKey(userId), String(cursor)) } catch { /* Still deliver the batch. */ }
 }
 
 export function clearCursor(userId: string): void {
@@ -51,9 +52,12 @@ export function clearCursor(userId: string): void {
 export async function drainPull(
   token: string,
   userId: string,
-  deviceId: string | null
+  deviceId: string | null,
+  active = () => true,
+  start = loadCursor(userId),
+  signal?: AbortSignal,
 ): Promise<{ changes: SyncChangeEnvelope[]; cursor: number }> {
-  let cursor = loadCursor(userId)
+  let cursor = start
   const collected: SyncChangeEnvelope[] = []
   // Cap the drain loop so a misbehaving server can't spin us forever.
   for (let iteration = 0; iteration < 50; iteration += 1) {
@@ -62,7 +66,7 @@ export async function drainPull(
     params.set('limit', '1000')
     if (deviceId) params.set('device_id', deviceId)
     const url = `${API_BASE}/sync/pull?${params.toString()}`
-    const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } })
+    const res = await fetch(url, { signal, headers: { Authorization: `Bearer ${token}` } })
     if (!res.ok) {
       // Non-OK stops the drain; callers decide how to surface.
       break
@@ -73,10 +77,11 @@ export async function drainPull(
     }
     if (typeof body.server_cursor === 'number' && body.server_cursor > cursor) {
       cursor = body.server_cursor
-      saveCursor(userId, cursor)
     }
-    if (!body.has_more) break
+    if (!body.has_more || !active()) break
   }
+  // Persist only pages that can be delivered together. A failed later page must not hide earlier changes.
+  if (active()) saveCursor(userId, cursor)
   return { changes: collected, cursor }
 }
 
@@ -95,35 +100,91 @@ export function startPoller(params: {
   token: string
   userId: string
   deviceId: string | null
-  onChanges: (changes: SyncChangeEnvelope[]) => void
+  onChanges: (changes: SyncChangeEnvelope[], cursor: number) => void
+  checkPeer?: () => void
 }): PollerControls {
   let stopped = false
-  let inflight = false
-  async function tick() {
-    if (stopped || inflight) return
-    if (typeof document !== 'undefined' && document.hidden) return
-    inflight = true
+  let running: Promise<void> | undefined
+  let resumeTimer: ReturnType<typeof setTimeout> | undefined
+  let resumedDuringPull = false
+  let localCursor = 0
+  let lastStart = -Infinity
+  let controller: AbortController | undefined
+
+  async function pull() {
+    if (stopped) return
+    const run = new AbortController()
+    controller = run
+    const timer = setTimeout(() => run.abort(), 20_000)
     try {
-      const { changes } = await drainPull(params.token, params.userId, params.deviceId)
-      if (changes.length > 0 && !stopped) {
-        params.onChanges(changes)
-      }
-    } catch (_) {
-      // Swallow network errors — next tick will retry.
+      const { changes, cursor } = await drainPull(params.token, params.userId, params.deviceId,
+        () => !stopped && !run.signal.aborted, Math.max(localCursor, loadCursor(params.userId)), run.signal)
+      if (stopped || run.signal.aborted) return
+      localCursor = cursor
+      if (changes.length) params.onChanges(changes, cursor)
     } finally {
-      inflight = false
+      clearTimeout(timer)
+      controller = undefined
     }
   }
 
-  const interval = setInterval(tick, POLL_INTERVAL_MS)
-  // Run once on start so a freshly-mounted page picks up anything missed.
-  void tick()
+  function offline() { controller?.abort() }
 
+  function tick(): Promise<void> {
+    if (stopped || document.hidden || navigator.onLine === false) return Promise.resolve()
+    clearTimeout(resumeTimer)
+    if (running) return running
+    params.checkPeer?.()
+    lastStart = Date.now()
+    // On secure origins a peer already draining this user's stream will
+    // publish the cursor via storage. Other origins still share in-tab work.
+    const request = navigator.locks
+      ? navigator.locks.request('beecount.pull.' + params.userId, { ifAvailable: true },
+          async lock => { if (lock) await pull() }).then(() => undefined)
+      : pull()
+    running = request.catch(() => {
+      // Keep the cursor unchanged on network failure. The next tick retries.
+    }).finally(() => {
+      running = undefined
+      if (resumedDuringPull && !stopped) {
+        resumedDuringPull = false
+        resume()
+      }
+    })
+    return running
+  }
+
+  // Mobile browsers often fire pageshow, online and visibilitychange together.
+  function resume() {
+    if (stopped || document.hidden || navigator.onLine === false) return
+    if (running) {
+      if (controller?.signal.aborted || Date.now() - lastStart >= 500) resumedDuringPull = true
+      return
+    }
+    clearTimeout(resumeTimer)
+    resumeTimer = setTimeout(() => { void tick() }, 120)
+  }
+  function pageShow(event: PageTransitionEvent) {
+    if (event.persisted) resume()
+  }
+  document.addEventListener('visibilitychange', resume)
+  window.addEventListener('online', resume)
+  window.addEventListener('offline', offline)
+  window.addEventListener('pageshow', pageShow)
+  const interval = setInterval(tick, POLL_INTERVAL_MS)
+  // A socket opening during startup joins this same pull.
+  void Promise.resolve().then(tick)
   return {
-    stop: () => {
+    stop() {
       stopped = true
       clearInterval(interval)
+      clearTimeout(resumeTimer)
+      document.removeEventListener('visibilitychange', resume)
+      window.removeEventListener('online', resume)
+      window.removeEventListener('offline', offline)
+      offline()
+      window.removeEventListener('pageshow', pageShow)
     },
-    tickNow: () => tick()
+    tickNow: () => Date.now() - lastStart < 500 ? running ?? Promise.resolve() : tick(),
   }
 }
