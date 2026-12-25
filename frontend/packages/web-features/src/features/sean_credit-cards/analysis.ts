@@ -107,7 +107,14 @@ export function analyzeCards({ accounts, rows, from, now, total, repayments, sta
 
 export type AnalyzedCard = ReturnType<typeof analyzeCards>[number]
 
+export function displayCard(card: AnalyzedCard): AnalyzedCard {
+  const month=card.plan?.calendarMonth
+  if (!card.plan || !month) return card
+  return {...card, due:month.due, plan:{...card.plan,...month}}
+}
+
 export function summarize(cards: AnalyzedCard[]) {
+  const displayed = cards.map(displayCard).filter(card=>card.due!==null)
   const billed = cards.filter(card => card.due !== null)
   const scheduled = billed.filter(card => card.days !== null && card.due! > 0)
     .sort((a, b) => a.days! - b.days!)
@@ -115,9 +122,9 @@ export function summarize(cards: AnalyzedCard[]) {
     n + (card.days! <= days ? card.due! : 0), 0))
   return {
     debt: round(cards.reduce((n, card) => n + card.debt, 0)),
-    due: billed.length ? round(billed.reduce((n, card) => n + card.due!, 0)) : null,
+    due: displayed.length ? round(displayed.reduce((n, card) => n + card.due!, 0)) : null,
     week: dueWithin(7), month: round(dueWithin(30)+billed.reduce((sum,c)=>sum+c.extra30,0)), scheduled,
-    missing: cards.length - billed.length,
+    missing: cards.length - displayed.length,
     undated: billed.filter(card => card.days === null && card.due! > 0).length,
   }
 }

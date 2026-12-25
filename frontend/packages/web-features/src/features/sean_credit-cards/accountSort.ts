@@ -37,7 +37,7 @@ export function rankAccounts(rows: WorkspaceTransaction[], cards: AnalyzedCard[]
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 89)
   const credit = new Map(cards.map(card => [card.account.id, card]))
   for (const card of cards) {
-    ranks.set(card.account.id, { ...empty, ...paymentDays(card, today), due: card.due })
+    ranks.set(card.account.id, { ...empty, ...paymentDays(card, today), due: card.plan?.calendarMonth ? card.plan.calendarMonth.due : card.due })
   }
   const seen = new Set<string>()
   for (const tx of rows) {

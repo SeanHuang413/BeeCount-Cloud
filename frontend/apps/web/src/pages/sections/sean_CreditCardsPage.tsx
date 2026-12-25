@@ -1,7 +1,7 @@
 import { ReportCache } from './sean_shared/SeanReportCache'
 import { clearReportReads, saveCardPlans } from '@beecount/api-client'
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { SeanCreditCardsPanel } from '@beecount/web-features'
+import { readRepayments, SeanCreditCardsPanel } from '@beecount/web-features'
 import { Button } from '@beecount/ui'
 import { useAuth } from '../../context/AuthContext'
 import { useSeanRefresh } from '@beecount/web-features'
@@ -67,9 +67,27 @@ function CreditCardsWorkspace({ token }: { token: string }) {
     </header>
     {error && <p role="alert" className="text-destructive">读取信用卡或交易失败，请刷新重试。</p>}
     {data?.incompleteAccounts && <p role="alert">账户达到 10,000 条上限，部分信用卡可能未列出。</p>}
-    {data && (data.accounts.length ? <SeanCreditCardsPanel {...data} user={profileMe?.user_id} save={async body=>{
-      await saveCardPlans(token,body)
-      await load()
+    {data && (data.accounts.length ? <SeanCreditCardsPanel {...data} user={profileMe?.user_id} save={async (body,saved)=>{
+      const before=generation.current
+      const result=await saveCardPlans(token,body)
+      saved()
+      if (busy || before!==generation.current || data.pending || !data.plans || data.now.toDateString()!==new Date().toDateString()) {
+        await load()
+        return
+      }
+      const id=++generation.current
+      const active=()=>generation.current===id
+      const now=new Date()
+      const plans=data.plans.filter(p=>p.account!==body.account)
+      const repayments=new Map(data.repayments)
+      repayments.delete(body.account)
+      if (result) {
+        plans.push(result)
+        const history=await readRepayments(token,{accounts:data.accounts,now},[result],active).catch(()=>undefined)
+        const slice=history?.get(body.account)
+        if (slice) repayments.set(body.account,slice)
+      }
+      if (active()) setData({...data,now,plans,repayments})
     }} /> :
       <div className="rounded-xl border p-8 text-center">未找到信用卡。请在官方账户页面将账户类型设为信用卡。</div>)}
   </main>

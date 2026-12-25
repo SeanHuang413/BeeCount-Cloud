@@ -111,6 +111,26 @@ export function project(settings: CardSettings, now: Date, day?: number | null, 
     c.rows.push(entry)
     return entry
   }))
+  // A late debit may identify the preceding installment by its exact amount.
+  // Keep ambiguous payments in their original interval and never mutate shared history.
+  if (settings.mode==='loan' && day) {
+    for (const key of [...cycles.keys()].sort()) {
+      const previous = cycles.get(key)!
+      const nextKey=shift(key,1)
+      const next=cycles.get(nextKey) ?? (history?.byMonth.has(nextKey) ? cycle(nextKey) : undefined)
+      if (!next || key>=month || previous.unknown || next.unknown ||
+          previous.correction!=null || next.correction!=null ||
+          !previous.total || previous.records.length || previous.rows.length!==1 || previous.baseline ||
+          next.rows.length>1 || next.baseline || next.total===previous.total) continue
+      const matches = next.records.filter(tx=>monthKey(new Date(tx.happened_at))===key &&
+        Math.round(tx.amount*100)===previous.total)
+      if (matches.length!==1) continue
+      previous.records=matches
+      previous.credit=previous.transfers=previous.total
+      next.records=next.records.filter(tx=>tx!==matches[0])
+      next.credit=next.transfers=next.transfers-previous.total
+    }
+  }
   for (const [key,c] of cycles) {
     if (!mixed) {
       allocate(c,key<=month)
@@ -136,9 +156,22 @@ export function project(settings: CardSettings, now: Date, day?: number | null, 
   }))
   const active = progress.filter(v=>v.paid<v.plan.terms).map(v=>({...v.plan,paid:v.paid}))
   const pending = entries.flat().filter(r=>r.paid<r.amount).map(r=>({...r,amount:r.amount-r.paid}))
+  // Keep upcoming reminders independent of the calendar month displayed on a loan.
+  const displayMonth = settings.mode==='loan' ? monthKey(now) : month
+  const displayCycle = cycles.get(displayMonth)
   const current = cycles.get(month)!
   const amount = pending.reduce((sum,r)=>sum+(r.month===month?r.amount:0),0)
   const paid = Math.min(current.total,Math.max(current.credit,current.baseline))
   const due = invalid || current.unknown ? null : (current.total-paid)/100
-  return {active,pending,progress,month,amount,mixed,bills:mixed?cycles:null,date:dueDate(month,day),current,paid,due}
+  // nextMonth keeps the due date itself in the current repayment period.
+  const pastDueMonths = new Set(settings.mode==='loan' && day
+    ? pending.filter(row=>row.month<month).map(row=>row.month) : [])
+  const calendarMonth = displayMonth===month ? null : {
+    month:displayMonth, date:dueDate(displayMonth,day),
+    current:displayCycle ?? cycle(displayMonth),
+    paid:displayCycle?.rows.reduce((sum,row)=>sum+row.paid,0) ?? 0,
+    due:invalid || displayCycle?.unknown ? null :
+      (displayCycle?.rows.reduce((sum,row)=>sum+row.amount-row.paid,0) ?? 0)/100,
+  }
+  return {calendarMonth,pastDueMonths,loanCycles:settings.mode==="loan"?cycles:null,active,pending,progress,month,amount,mixed,bills:mixed?cycles:null,date:dueDate(month,day),current,paid,due}
 }

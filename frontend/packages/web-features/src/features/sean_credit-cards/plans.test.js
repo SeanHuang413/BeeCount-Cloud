@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { analyzeCards, summarize } from './analysis'
+import { analyzeCards, displayCard, summarize } from './analysis'
 import { dueDate, project, schedule } from './plans'
 
 const p = {name:'loan',start:'2026-01',terms:36,paid:0,method:'annuity',basis:'rate',principal:10000000,value:45000,upfront:0}
@@ -66,6 +66,46 @@ describe('App transfer matching',()=>{
   function card(rows,config=loan,overrides={}) {
     return analyzeCards({...data,repayments:new Map([['a',{start:0,rows}]]),plans:[config],...overrides})[0]
   }
+  it('matches a unique late equal-principal debit once across December and January',()=>{
+    const plan={...p,start:'2026-12',method:'equal'}
+    const [first,second]=schedule(plan).rows
+    const options={now:new Date(2026,11,25),accounts:[{...data.accounts[0],payment_due_day:15}]}
+    const debit=tx(first.amount/100,'d',{happened_at:'2026-12-16T08:00:00'})
+    const config={...loan,plans:[plan]}
+    const result=card([debit,debit],config,options)
+    expect(result.plan.progress[0].paid).toBe(1)
+    expect(result.plan.progress[0].rows[0].parts[0].tx.id).toBe('d')
+    expect(result.due).toBe(second.amount/100)
+    expect(result.plan.current.records).toHaveLength(0)
+    const finalPlan={...fixed,start:'2026-12',terms:1}
+    const final=card([{...debit,amount:3000}],{...loan,plans:[finalPlan]},{...options,now:new Date(2027,2,1)})
+    expect(final.plan.progress[0].paid).toBe(1)
+    expect(card([],config,options).plan.progress[0].paid).toBe(0)
+    expect(card([debit],{...config,corrections:{'2026-12':0}},options).plan.progress[0].rows[0].paid).toBe(0)
+    expect(card([{...debit,amount:second.amount/100}],config,options).due).toBe(0)
+    expect(card([{...debit,amount:3000}],{...loan,plans:[{...fixed,start:'2026-12'}]},options).plan.progress[0].rows[0].paid).toBe(0)
+  })
+  it('keeps the paid December loan on screen while scheduling January separately',()=>{
+    const config={...loan,plans:[{...p,start:'2026-12',method:'equal',principal:15497162,value:28657}]}
+    const rows=[tx(4674.86,'dec',{happened_at:'2026-12-15T09:00:00'})]
+    const options={now:new Date(2026,11,25),accounts:[{...data.accounts[0],billing_day:null,payment_due_day:15}]}
+    const c=card(rows,config,options)
+    expect(displayCard(c).plan).toMatchObject({month:'2026-12',paid:467486,due:0})
+    expect(summarize([c])).toMatchObject({due:0,week:0,month:4664.56})
+    expect(summarize([c]).scheduled[0].due).toBe(4664.56)
+    expect(displayCard(card([],config,options)).due).toBe(4674.86)
+    expect(displayCard(card(rows,config,{...options,now:new Date(2027,0,1)})).due).toBe(4664.56)
+  })
+  it('only flags unpaid loan months after the due day, independent of billing day',()=>{
+    const check=(date,day,rows=[])=>card(rows,loan,{
+      now:new Date(2026,0,date,23,59),accounts:[{...data.accounts[0],billing_day:null,payment_due_day:day}],
+    }).plan.pastDueMonths
+    expect([...check(14,15)]).toEqual([])
+    expect([...check(15,15)]).toEqual([])
+    expect([...check(16,15)]).toEqual(['2026-01'])
+    expect([...check(16,15,[tx(3000,'paid',{happened_at:'2026-01-15T12:00:00'})])]).toEqual([])
+    expect([...check(16,null)]).toEqual([])
+  })
   it('counts distinct inbound transfers once, even outside the statement cycle',()=>{
     const a=tx(1000)
     const c=card([a,a,tx(500,'2'),tx(500,'1',{ledger_id:'B'}),tx(10,'3',{tx_type:'income'}),

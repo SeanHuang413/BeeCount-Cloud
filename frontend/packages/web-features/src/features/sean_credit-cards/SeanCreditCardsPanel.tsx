@@ -4,6 +4,7 @@ import type { CardSettings } from '@beecount/api-client'
 import { Settings2 } from 'lucide-react'
 import { PlanDialog } from './PlanDialog'
 import { PlanCalendar } from './PlanCalendar'
+import { LoanDetails } from './LoanDetails'
 import { PlanRows } from './PlanRows'
 import { monthKey } from './plans'
 import { DashboardHelp } from '../sean_dashboard/Help'
@@ -13,7 +14,7 @@ import { Button, Card, Dialog, DialogContent, DialogDescription, DialogHeader, D
 import type { WorkspaceTransaction as Tx } from '@beecount/api-client'
 import { ReportHelp } from '../../lib/ReportHelp'
 import { formatCreditCycleRange } from '../../lib/creditCardStatement'
-import { analyzeCards, entryKind, summarize, type AnalyzedCard, type CardData } from './analysis'
+import { analyzeCards, displayCard, entryKind, summarize, type AnalyzedCard, type CardData } from './analysis'
 
 const number = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const money = (value: number | null) => value === null ? '—' : number.format(value)
@@ -24,7 +25,7 @@ const muted = 'text-xs text-muted-foreground'
 const heading = 'text-lg font-semibold tracking-tight'
 type Detail = { title: string; items: Tx[]; card?: AnalyzedCard }
 
-type Save = (settings: CardSettings) => Promise<void>
+type Save = (settings: CardSettings, saved:()=>void) => Promise<void>
 export function SeanCreditCardsPanel(data: CardData & {save:Save; user?:string; pending?: 'statements' | 'repayments'}) {
   const { accounts, rows, total, now, from, plans, statementError, repayments, save } = data
   const cards = useMemo(() => {
@@ -90,6 +91,8 @@ function Center({ ranks, user, cards, now, cutoff, partial, save, ready, stateme
   const manage = cards.find(card => card.account.id === manageId)
   const setManage = (card: AnalyzedCard | null) => setManageId(card?.account.id ?? null)
   const hasPlans = cards.some(c=>c.plan?.active.length)
+  const [loanId,setLoanId]=useState<string|null>(null)
+  const loan=cards.find(c=>c.account.id===loanId)
   const [selection, setSelection] = useState<{ account: string } | { month: string } | 'fees' | null>(null)
   const [cardId, setCardId] = useState('')
   const stats = summarize(cards)
@@ -135,7 +138,7 @@ function Center({ ranks, user, cards, now, cutoff, partial, save, ready, stateme
           <p className="mt-0.5 break-all text-lg font-bold sm:mt-2 sm:text-2xl">{money(value)}</p>
         </div>)}
       </div>
-      {cards.some(c=>c.settings) && <p className={muted}>信用卡分期随账单结清，贷款按转入匹配。往期未结单独核对。</p>}
+      {cards.some(c=>c.settings) && <p className={muted}>信用卡分期随账单结清，贷款按转入匹配。</p>}
       {stats.missing > 0 && <p className="mt-2 text-sm text-expense">{stats.missing} 张卡应还未确定，已从应还汇总和日历排除。</p>}
       {stats.undated > 0 && <p className="text-sm text-expense">{stats.undated} 张有应还金额的卡缺少还款日，未计入近期应还和日历。</p>}
       {skipped > 0 && <p className="text-sm text-expense">消费和费用已排除 {skipped} 笔与卡片币种不一致的支出。</p>}
@@ -144,20 +147,21 @@ function Center({ ranks, user, cards, now, cutoff, partial, save, ready, stateme
       <section className="min-w-0 space-y-3">
         <div className="flex items-center justify-between gap-2"><h2 className={heading}>多卡对比</h2>{sort.control}</div>
         <div className="grid gap-3 md:grid-cols-2">
-          {[...cards].sort((a,b) => compareAccounts(a.account,b.account,sort.value,ranks)).map(c => {
+          {[...cards].sort((a,b) => compareAccounts(a.account,b.account,sort.value,ranks)).map(source => {
+            const c = displayCard(source)
             const a = c.account
             return <Card key={a.id} className="flex min-w-0 flex-col gap-3 p-4">
               <div className="flex items-center gap-3">
                 <span className="rounded-xl bg-primary/15 p-2"><CreditCard className="h-5 w-5" /></span>
                 <div className="min-w-0 flex-1">
                   <h3 className="break-words font-semibold">{name(c)}{a.hidden && '（隐藏）'}</h3>
-                  <p className={muted}>{a.bank_name && a.bank_name + ' · '}账单日 {a.billing_day ? a.billing_day + ' 日' : '未设置'} · 还款日 {a.payment_due_day ? a.payment_due_day + ' 日' : '未设置'}</p>
+                  <p className={muted}>{a.bank_name && a.bank_name + ' · '}{c.settings?.mode!=='loan' && <>账单日 {a.billing_day ? a.billing_day + ' 日' : '未设置'} · </>}还款日 {a.payment_due_day ? a.payment_due_day + ' 日' : '未设置'}</p>
                 </div>
                 {ready && <button aria-label={name(c)+' 还款设置'} className="shrink-0 rounded-lg p-2 text-muted-foreground hover:bg-muted" onClick={()=>setManage(c)}><Settings2 className="h-4 w-4"/></button>}
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div><p className={muted}>{c.plan?.mixed?'App 账面欠款':'当前欠款'}</p><b className="break-all">{money(c.debt)}</b></div>
-                <div><p className={muted}>本期待还</p><b className="break-all">{money(c.due)}</b></div>
+                <div><p className={muted}>{c.plan?.loanCycles?'本月待还':'本期待还'}</p><b className="break-all">{money(c.due)}</b></div>
               </div>
               {c.credit > 0 && <span className="text-sm text-income">{c.plan?.mixed?'App 账面余额 +':'溢缴款 '}{money(c.credit)}</span>}
               {c.usage === null ? <p className={muted}>未设信用额度</p> : <div>
@@ -173,13 +177,17 @@ function Center({ ranks, user, cards, now, cutoff, partial, save, ready, stateme
               </div>}
               {c.plan && c.plan.progress.length>0 && <PlanRows plan={c.plan} open={index=>{focus(index);setManage(c)}}/>}
               {c.plan && c.plan.due!==null && c.plan.current.total>0 && <p className={muted}>
-                本期 {money(c.plan.current.total/100)} · <span className="text-income">{!c.plan.due?'已还清':c.plan.paid?'部分还款':'待还款'}{c.plan.paid>0 && ' '+money(c.plan.paid/100)}</span>
+                {c.plan.loanCycles?'本月应还':'本期'} {money(c.plan.current.total/100)} · <span className="text-income">{!c.plan.due?'已还清':c.plan.paid?'部分还款':'待还款'}{c.plan.paid>0 && ' '+money(c.plan.paid/100)}</span>
               </p>}
               {c.plan && c.plan.due===null && <p className={muted}>{c.plan.current.bill?.reason || (c.plan.current.incomplete?'流水不全或币种不符':'本期应还待核对')}，暂未汇总。</p>}
+              {c.settings?.mode==='loan' ? <button className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-left text-sm hover:underline" onClick={()=>setLoanId(a.id)} disabled={!c.plan}>
+                <span>{c.plan?.date?'还款日 '+day(c.plan.date):c.plan?.month??'计划不可用，请核对币种'}</span>
+                <span className="flex items-center">还款明细<ChevronRight className="h-4 w-4"/></span>
+              </button> : <>
               {c.plan?.pending.some(r=>r.month<c.plan!.month) && <p className={muted}>往期未结或流水不足，请核对。</p>}
               {c.statement ? <button className="mt-auto flex items-center justify-between border-t pt-3 text-sm hover:underline" onClick={() => open(c)}>
                 <span>{formatCreditCycleRange(c.statement.cycle)}</span><span className="flex items-center">{c.plan?.mixed?'App 原账单':'账单明细'} <ChevronRight className="h-4 w-4" /></span>
-              </button> : <p className="mt-auto border-t pt-3 text-sm text-muted-foreground">{c.reason}{c.settings?'，原账单明细不可用':'，暂无应还金额估算'}</p>}
+              </button> : <p className="mt-auto border-t pt-3 text-sm text-muted-foreground">{c.reason}{c.settings?'，原账单明细不可用':'，暂无应还金额估算'}</p>}</>}
             </Card>
           })}
         </div>
@@ -226,6 +234,7 @@ function Center({ ranks, user, cards, now, cutoff, partial, save, ready, stateme
       </div>
       <p className={muted}>仅按信用卡年费、分期手续费、取现手续费、信用卡利息等明确的支出分类识别，已包含在上方消费内。未单独记账或仅写在备注中的费用无法识别。</p>
     </Card>}
+    {loan?.plan?.loanCycles && <LoanDetails card={displayCard(loan)} close={()=>setLoanId(null)}/>}
     {manage && ready && <PlanDialog card={manage} now={now} save={save} initialFocus={focusPlan} close={()=>{focus(null);setManage(null)}}/>}
     <Dialog open={!!detail} onOpenChange={visible => { if (!visible) setSelection(null) }}>
       <DialogContent className="flex max-h-[85dvh] max-w-2xl flex-col overflow-hidden">

@@ -27,8 +27,15 @@ export function PlanRows({plan,open}:{plan:NonNullable<AnalyzedCard['plan']>;ope
     return {closed,button}
   })
   const closed=items.filter(i=>i.closed)
+  const overdue=plan.pending.filter(r=>plan.pastDueMonths.has(r.month))
+  const latest=plan.progress.flatMap(p=>p.rows).filter(r=>r.parts.length).sort((a,b)=>b.month.localeCompare(a.month))[0]
   return <div className="divide-y rounded-lg bg-muted/40">
     {items.filter(i=>!i.closed).map(i=>i.button)}
+    {plan.loanCycles && latest && <p className="p-2 text-xs">最近匹配 {latest.month} · 第 {latest.index} 期 · 已还 {money(latest.paid)}</p>}
+    {plan.loanCycles && overdue.length>0 && <p className="p-2 text-xs text-destructive">
+      {overdue[0].month} 第 {overdue[0].index} 期 · {overdue[0].unknown?'流水不全或币种不符':(overdue[0].paid?'部分还款':'未足额匹配')+'，差额 '+money(overdue[0].amount)}
+      {overdue.length>1 && ' · 共 '+overdue.length+' 期待核对'}
+    </p>}
     {closed.length>0 && <details>
       <summary className="cursor-pointer p-2 text-xs text-muted-foreground">已结清 · {closed.length} 笔</summary>
       {closed.map(i=>i.button)}

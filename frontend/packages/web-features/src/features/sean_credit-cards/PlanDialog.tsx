@@ -137,16 +137,17 @@ function Editor({initial,done,cancel}:{initial:CardPlan;done:(p:CardPlan)=>void;
   </>
 }
 
-export function PlanDialog({card,now,save,close,initialFocus=null}:{initialFocus?:number|null;card:AnalyzedCard;now:Date;save:(s:CardSettings)=>Promise<void>;close:()=>void}) {
+export function PlanDialog({card,now,save,close,initialFocus=null}:{initialFocus?:number|null;card:AnalyzedCard;now:Date;save:(s:CardSettings,saved:()=>void)=>Promise<void>;close:()=>void}) {
   const [selected,select]=useState(initialFocus)
   const a=card.account
-  const month=nextMonth(now,a.payment_due_day)
+  const upcoming=nextMonth(now,a.payment_due_day)
   const old=card.settings
   const [form,set]=useState<CardSettings>({account:a.id,currency:card.currency,revision:'',plans:[],mode:'loan',...old,
-    month,ordinary:old?.month===month?old.ordinary:null})
+    month:upcoming,ordinary:old?.month===upcoming?old.ordinary:null})
   const [editing,edit]=useState<number|null>(null)
   const [error,fail]=useState('')
   const [busy,wait]=useState(false)
+  const [saved,setSaved]=useState(false)
   const [dirty,mark]=useState(false)
   const change=(patch:Partial<CardSettings>)=>{set({...form,...patch});mark(true);fail('')}
   const cancel=()=>{if(!busy && (!(dirty || editing!==null) || window.confirm('放弃未保存的修改？'))) close()}
@@ -154,7 +155,7 @@ export function PlanDialog({card,now,save,close,initialFocus=null}:{initialFocus
   const mixed=form.mode==='mixed'
   const history=useMemo(()=>card.history ?? transferHistory([],a.id,card.currency,a.payment_due_day,now,NaN),[card,now,a])
   const projection=useMemo(()=>project(form,now,a.payment_due_day,history),[form,now,a,history])
-  const {current,paid,due}=projection
+  const {current,paid,due,month}=projection.calendarMonth ?? projection
   const corrected=form.corrections?.[month]
   const correct=(value:number|null)=>{
     const corrections={...form.corrections}
@@ -166,14 +167,18 @@ export function PlanDialog({card,now,save,close,initialFocus=null}:{initialFocus
   async function submit(reset=false) {
     if(reset && !window.confirm('删除这张卡的全部 Web 计划并恢复普通账单？App 数据不变。')) return
     wait(true)
-    try {await save({...form,currency:card.currency,mode:reset?'normal':form.mode,plans:reset||manual?[]:form.plans,ordinary:reset||!manual?null:form.ordinary}); close()}
+    try {await save({...form,month,currency:card.currency,mode:reset?'normal':form.mode,plans:reset||manual?[]:form.plans,ordinary:reset||!manual?null:form.ordinary},()=>setSaved(true)); close()}
     catch {fail('保存失败，请检查输入。若其他设备已修改，请关闭后刷新。');wait(false)}
   }
   return <Dialog open onOpenChange={v=>{if(!v) cancel()}}>
     <DialogContent className="flex max-h-[90dvh] w-[95vw] max-w-xl flex-col gap-3 overflow-hidden p-4">
+      {busy && <div role="status" className="absolute inset-0 z-50 flex items-center justify-center gap-2 rounded-lg bg-background/95 text-sm font-medium">
+        <span className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent"/>
+        {saved?'已保存，正在核对还款流水…':'正在保存设置…'}
+      </div>}
       <DialogTitle className="pr-7 truncate">{a.name} · {editing!==null?'编辑计划':selected!==null?'分期详情':'还款设置'}</DialogTitle>
       <DialogDescription>{card.currency || '账户原币'} · {a.payment_due_day?'每月 '+a.payment_due_day+' 日还款':'App 未设置还款日'} · {month}</DialogDescription>
-      <div key={editing!==null?'edit':selected??'list'} className="min-h-0 space-y-3 overflow-y-auto overscroll-contain text-sm tabular-nums">
+      <div ref={el=>el?.toggleAttribute('inert',busy)} key={editing!==null?'edit':selected??'list'} className="min-h-0 space-y-3 overflow-y-auto overscroll-contain text-sm tabular-nums">
         {editing!==null ? <Editor initial={form.plans[editing]??empty(month)} cancel={()=>edit(null)} done={p=>{
           const plans=[...form.plans];plans[editing]=p;change({plans});edit(null)
         }}/> : <>
