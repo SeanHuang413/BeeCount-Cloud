@@ -82,9 +82,13 @@ export function analyzeCards({ accounts, rows, from, now, total, repayments, sta
     const settings = plans?.find(p => p.account === account.id)
     const slice = repayments?.get(account.id)
     const history = settings ? transferHistory(slice?.rows ?? [], account.id, currency, account.payment_due_day,
-      now, slice?.start ?? NaN) : undefined
+      now, slice?.start ?? NaN, settings.mode === 'mixed' ? {
+        account, firstMonth: settings.plans.map(p => p.start).sort()[0] ?? '',
+      } : undefined) : undefined
     if (history && settings?.mode==='mixed') {
-      history.bill=ordinaryBills(account,slice?.rows??[],now,history.cutoff)
+      const credits = new Set([...history.byMonth.values()].flat().filter(tx => tx.tx_type === 'income'))
+      // A repayment discount must not also reduce the next statement.
+      history.bill=ordinaryBills(account,(slice?.rows??[]).filter(tx => !credits.has(tx)),now,history.cutoff)
     }
     const plan = settings && settings.currency === currency ? project(settings,now,account.payment_due_day,history) : null
     const ordinary = plans !== null && !settings && statement ? ordinaryRepayment(statement, transactions, now) : null

@@ -18,10 +18,12 @@ export function ordinaryRepayment(statement: CreditCardStatement, rows: Tx[], no
   const billed = Math.round(statement.statementDue * 100)
   let paid = 0
   for (const tx of rows) {
-    if (tx.tx_type !== 'transfer' || tx.to_account_id !== id ||
-        (tx.from_account_id ?? tx.account_id) === id || !(tx.amount > 0)) continue
+    const incoming = tx.tx_type === 'transfer' && tx.to_account_id === id &&
+      (tx.from_account_id ?? tx.account_id) !== id
+    if (!incoming && !(tx.tx_type === 'income' && tx.account_id === id)) continue
+    if (!(tx.amount > 0) || !Number.isSafeInteger(Math.round(tx.amount * 100))) continue
     const at = Date.parse(tx.happened_at)
-    // Transfers before this boundary are already reflected in statementDue.
+    // Earlier credits are already reflected in statementDue.
     if (at >= +statement.cycle.endExclusive && at <= +now) paid += Math.round(tx.amount * 100)
   }
   return { paid: Math.min(billed, paid) / 100, due: Math.max(0, billed - paid) / 100 }

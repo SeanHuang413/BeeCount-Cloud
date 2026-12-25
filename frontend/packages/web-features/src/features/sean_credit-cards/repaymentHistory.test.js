@@ -22,7 +22,8 @@ it('counts 20 out of 36 periods across the history boundary without extending co
   fetchPage.mockResolvedValue({items:all,total:all.length})
   const data={...snapshot,rows,total:rows.length}
   const repayments=await read(data)
-  expect(fetchPage).toHaveBeenCalledWith('token',expect.objectContaining({txType:'transfer',accountSyncId:'a',
+  expect(fetchPage.mock.calls[0][1].txType).toBeUndefined()
+  expect(fetchPage).toHaveBeenCalledWith('token',expect.objectContaining({accountSyncId:'a',
     dateFrom:new Date(2025,3,26).toISOString(),dateTo:new Date(+snapshot.now+1).toISOString()}))
   const c=analyzeCards({...data,repayments,plans:[config]})[0]
   expect(c.plan.progress[0].paid).toBe(20)
@@ -95,6 +96,20 @@ it('matches accumulated transfers and reserves manually covered amounts',()=>{
   expect(c.due).toBe(4664.56)
 })
 
+it('combines loan interest subsidies with transfers only on the receiving account',()=>{
+  const income={...tx('i',46.94),account_id:'a',tx_type:'income',to_account_id:null}
+  const c=match([tx('t',800),income,income,{...income,id:'other',account_id:'b'}],[small])
+  expect(c.plan.current.transfers).toBe(84694)
+  expect(c.plan.progress[0].paid).toBe(1)
+})
+
+it.each([9,10])('leaves only the exact shortfall after a %s subsidy',amount=>{
+  const income={...tx('i',amount),account_id:'a',tx_type:'income',to_account_id:null}
+  const c=match([tx('t',2990),income],[{...small,value:300000}])
+  expect(c.due).toBe(10-amount)
+  expect(c.plan.progress[0].paid).toBe(amount===10?1:0)
+})
+
 describe('credit installments follow the entire bill',()=>{
   const mixed={...config,mode:'mixed',plans:[{...fixed,start:small.start},small],ordinary:50000}
   const item=(id,amount,date,kind='expense')=>({...tx(id,amount,new Date(date+'T12:00:00')),tx_type:kind,account_id:'a',to_account_id:null})
@@ -106,6 +121,11 @@ describe('credit installments follow the entire bill',()=>{
     return analyzeCards({...snapshot,accounts:[a],now,plans:[s],rows:items,total:items.length,
       repayments:new Map([['a',{start:0,rows:items}]])})[0]
   }
+  it('credits a post-statement discount once across consecutive bills',()=>{
+    const items=[purchase,refund,tx('t',7780),item('discount',6.75,'2026-12-18','income'),rows[3]]
+    expect(bill(items).due).toBe(0)
+    expect(bill(items,new Date(2027,0,15)).due).toBe(5861.50)
+  })
   it('reads the full spending cycle and repayment interval in one account query',async()=>{
     fetchPage.mockResolvedValue({items:rows,total:rows.length})
     await read(snapshot,[mixed])

@@ -76,15 +76,15 @@ function Preview({plan, progress, expanded=false, bills}:{
             <summary className="cursor-pointer py-1">整单 {money(bill.total)} · 已还 {money(Math.min(bill.total,Math.max(bill.credit,bill.baseline)))}</summary>
             <p>普通净额 {money(bill.ordinary)} · 本期分期 {money(bill.rows.reduce((n,row)=>n+row.amount,0))}</p>
             {bill.records.map(tx=><p className="mt-1 break-all" key={JSON.stringify([tx.ledger_id,tx.id])}>
-              {new Date(tx.happened_at).toLocaleDateString()} · {tx.from_account_name || tx.ledger_name} · 整单转入 <span className="text-income">{money(Math.round(tx.amount*100))}</span>
+              {new Date(tx.happened_at).toLocaleDateString()} · {tx.from_account_name || tx.ledger_name} · {tx.tx_type==='income'?'收入抵扣':'整单转入'} <span className="text-income">{money(Math.round(tx.amount*100))}</span>
             </p>)}
           </details>}
           {entry?.corrected && <p className="text-xs text-muted-foreground">手动校正</p>}
           {!!entry?.parts.length && <details className="mt-1 text-xs">
-            <summary className="cursor-pointer py-1 text-income">{entry.inferred?'推算分配':'匹配转入'} · {entry.parts.length} 笔</summary>
+            <summary className="cursor-pointer py-1 text-income">{entry.inferred?'推算分配':'匹配还款'} · {entry.parts.length} 笔</summary>
             {entry.parts.map(({tx,cents})=><div className="mt-1 rounded bg-muted/60 p-2" key={JSON.stringify([tx.ledger_id,tx.id])}>
               <p className="break-words">{new Date(tx.happened_at).toLocaleDateString()} · {tx.from_account_name || tx.account_name || '转入'} · {tx.ledger_name}</p>
-              <p>转入 {money(Math.round(tx.amount*100))} · 本期抵扣 {money(cents)}</p>
+              <p>{tx.tx_type==='income'?'收入':'转入'} {money(Math.round(tx.amount*100))} · 本期抵扣 {money(cents)}</p>
               {tx.note && <p className="break-all text-muted-foreground">{tx.note}</p>}
             </div>)}
           </details>}
@@ -194,7 +194,7 @@ export function PlanDialog({card,now,save,close,initialFocus=null}:{initialFocus
           {(form.plans.length>0 || manual) && <section className="rounded-xl bg-muted/60 p-3">
             <div className="mb-2 flex justify-between text-xs">
               <strong>{due===null?(mixed && (!current.bill || !old)?'保存后核算':current.bill?.reason || '待核对'):!current.total?'本期无应还':!due?'已还清':paid?'部分还款':'待还款'}</strong>
-              <span className="text-muted-foreground">{corrected!=null?'手动校正':current.baseline?'含手动期数':'转入自动抵扣'}</span>
+              <span className="text-muted-foreground">{corrected!=null?'手动校正':current.baseline?'含手动期数':'自动抵扣'}</span>
             </div>
             <div className="grid grid-cols-3 gap-1 text-xs">
               {(['本期应还','已还','剩余'] as const).map((label,i)=><div key={label}>
@@ -222,16 +222,16 @@ export function PlanDialog({card,now,save,close,initialFocus=null}:{initialFocus
           {selected===null && <>
           {!manual && <Button disabled={form.plans.length>=30} variant="outline" className="w-full" onClick={()=>edit(form.plans.length)}>＋ 新增贷款或分期</Button>}
           <details className="text-xs">
-            <summary className="cursor-pointer py-2 text-sm">本期转入 · {current.records.length} 笔　{money(current.transfers)}</summary>
+            <summary className="cursor-pointer py-2 text-sm">本期还款 · {current.records.length} 笔　{money(current.transfers)}</summary>
             <p className="text-muted-foreground">{current.start.toLocaleDateString()} 至今 · {mixed?'按整单抵扣，不逐笔分配。':'优先匹配同额计划，超额不结转。'}</p>
             {current.records.map(r=><div className="flex justify-between gap-2 py-2" key={r.ledger_id+':'+r.id}>
-              <span className="break-all">{new Date(r.happened_at).toLocaleDateString()} · {r.from_account_name || r.ledger_name}</span>
+              <span className="break-all">{new Date(r.happened_at).toLocaleDateString()} · {r.tx_type==='income'?'收入抵扣':r.from_account_name || r.ledger_name}</span>
               <span className="shrink-0 text-income">{money(Math.round(r.amount*100))}</span></div>)}
           </details>
           <details>
             <summary className="cursor-pointer py-2">手动校正{corrected!=null?' · 已启用':''}</summary>
             <NumberField label="本期还款总额（留空自动统计）" optional value={corrected??null} onChange={correct}/>
-            <p className="mt-1 text-xs text-muted-foreground">替代本期转入。编辑计划可补录从首期起已还的期数，重叠不累加。</p>
+            <p className="mt-1 text-xs text-muted-foreground">替代本期还款。编辑计划可补录从首期起已还的期数，重叠不累加。</p>
           </details>
           </>}
         </>}

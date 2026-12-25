@@ -27,7 +27,7 @@ export function MonthlySummary({ data, currency, hidden, masked, current }: Prop
   const total = budgets?.length === 1 ? budgets[0] : undefined
   const left = total && remaining(total.limit, total.used)
   const items = [
-    current ? ['信用卡', '本月信用卡待还', totals(data.cards), '估算已出账金额，已扣出账后转入还款，请核对银行账单']
+    current ? ['信用卡', '本月信用卡待还', totals(data.cards), '估算已出账金额，已扣出账后的转入和收入，请核对银行账单']
       : ['信用卡', '当月到期账单', totals(data.cards), '按现有账单日和流水推算，未扣出账后还款'],
     ['定期存款', current ? '本月定期到期' : '当月定期到期', totals(data.terms), current ? '仍在持有的到期本金' : '含到期续存，排除提前支取'],
     ['预算', '本月预算剩余', left == null ? '—' : financeMoney(left, currency),

@@ -130,7 +130,7 @@ function Center({ ranks, user, cards, now, cutoff, partial, save, ready, stateme
     <Card className="p-3 sm:p-5">
       <div className="mb-2 flex items-center gap-2 sm:mb-4">
         <h2 className={heading}>还款总览 · {currency}</h2>
-        <ReportHelp label="账单计算说明" text="普通卡待还为原账单减去出账后转入该卡的还款，最低为零。账期内还款已计入原账单。还款日取下一次设置日期，未来 7 天和 30 天均含今天及截止日。总欠款仅加总负余额，不用其他卡的溢缴款抵扣。" />
+        <ReportHelp label="账单计算说明" text="普通卡待还为原账单减去出账后该卡的转入和收入，最低为零。账期内还款已计入原账单。还款日取下一次设置日期，未来 7 天和 30 天均含今天及截止日。总欠款仅加总负余额，不用其他卡的溢缴款抵扣。" />
       </div>
       <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
         {metrics.map(([label, value], i) => <div key={label} className={'rounded-xl p-2 sm:p-4 ' + (i === 1 ? 'bg-primary text-primary-foreground' : 'bg-muted/60')}>
@@ -138,7 +138,7 @@ function Center({ ranks, user, cards, now, cutoff, partial, save, ready, stateme
           <p className="mt-0.5 break-all text-lg font-bold sm:mt-2 sm:text-2xl">{money(value)}</p>
         </div>)}
       </div>
-      {cards.some(c=>c.settings) && <p className={muted}>信用卡分期随账单结清，贷款按转入匹配。</p>}
+      {cards.some(c=>c.settings) && <p className={muted}>信用卡分期随账单结清，贷款按转入和收入合计匹配。</p>}
       {stats.missing > 0 && <p className="mt-2 text-sm text-expense">{stats.missing} 张卡应还未确定，已从应还汇总和日历排除。</p>}
       {stats.undated > 0 && <p className="text-sm text-expense">{stats.undated} 张有应还金额的卡缺少还款日，未计入近期应还和日历。</p>}
       {skipped > 0 && <p className="text-sm text-expense">消费和费用已排除 {skipped} 笔与卡片币种不一致的支出。</p>}

@@ -23,7 +23,7 @@ it('uses the billing rule and only credits post-statement transfers once', () =>
   }
 })
 
-it('keeps latest per ledger and excludes unbilled spending, income, self and future transfers', () => {
+it('credits income and excludes unbilled spending, duplicate, self and future transfers', () => {
   const paid = payment('a', 12, 200, { last_change_id: 2 })
   const card = analyze([paid, paid, payment('a', 12, 150, { last_change_id: 1 }),
     payment('a', 12, 30, { ledger_id: 'b' }), payment('future', 22, 100),
@@ -32,7 +32,16 @@ it('keeps latest per ledger and excludes unbilled spending, income, self and fut
     { ...paid, id: 'e', tx_type: 'expense', account_id: 'c', from_account_id: null, to_account_id: null, amount: 80 }
   ], -340)
   expect(card.statement?.statementDue).toBe(600)
-  expect(card.due).toBe(370)
+  expect(card.ordinary).toEqual({ paid: 240, due: 360 })
+})
+
+it('settles the final ten cents only when the discount is posted', () => {
+  const transfer = payment('p', 12, 599.90)
+  const discount = payment('d', 12, 0.10, {
+    tx_type: 'income', account_id: 'c', from_account_id: null, to_account_id: null,
+  })
+  expect(analyze([transfer], -0.10).due).toBe(0.10)
+  expect(analyze([transfer, discount], 0).ordinary).toEqual({ paid: 600, due: 0 })
 })
 
 it('caps overpayments and removes settled bills from reminders', () => {

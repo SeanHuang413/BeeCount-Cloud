@@ -5,7 +5,7 @@ import { cycleStart, nextMonth } from './plans'
 export type HistorySlice = { start: number; rows: WorkspaceTransaction[] }
 type Sources = { now: Date; accounts: WorkspaceAccount[] }
 
-// One independent account scan: mixed cards need spending as well as transfers.
+// Include income for loans and spending for mixed cards in the same account scan.
 export async function readRepayments(token: string, snapshot: Sources, settings: CardSettings[], active: () => boolean) {
   const result = new Map<string,HistorySlice>()
   const end = new Date(+snapshot.now + 1)
@@ -33,7 +33,7 @@ export async function readRepayments(token: string, snapshot: Sources, settings:
       try {
         do {
           const page = await fetchWorkspaceTransactions(token,{
-            accountSyncId:config.account,...(mixed ? {} : {txType:'transfer'}),dateFrom:start.toISOString(),
+            accountSyncId:config.account,dateFrom:start.toISOString(),
             dateTo:end.toISOString(),limit:2000,offset:rows.length,
           })
           if (!active()) return
