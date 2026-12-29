@@ -96,6 +96,9 @@ const SeanCreditCardsPage = lazy(() =>
 const SeanAssetsPage = lazy(() =>
   import('./pages/sections/sean_AssetsPage').then((m) => ({ default: m.SeanAssetsPage })),
 )
+const SeanBalanceSheetsPage = lazy(() =>
+  import('./pages/sections/sean_BalanceSheetsPage').then((m) => ({ default: m.SeanBalanceSheetsPage })),
+)
 const SeanActualSpendPage = lazy(() =>
   import('./pages/sections/sean_ActualSpendPage').then((m) => ({ default: m.SeanActualSpendPage })),
 )
@@ -112,6 +115,7 @@ const SeanMonthlyReviewPage = lazy(() => import('./pages/sections/sean_MonthlyRe
 const SeanInvestmentSummaryPage = lazy(() => import('./pages/sections/sean_InvestmentPages').then(m => ({ default: m.SeanInvestmentSummaryPage })))
 const SeanInvestmentPositionsPage = lazy(() => import('./pages/sections/sean_InvestmentPages').then(m => ({ default: m.SeanInvestmentPositionsPage })))
 const SeanInvestmentTradesPage = lazy(() => import('./pages/sections/sean_InvestmentPages').then(m => ({ default: m.SeanInvestmentTradesPage })))
+const SeanInvestmentRoundTripsPage = lazy(() => import('./pages/sections/sean_InvestmentPages').then(m => ({ default: m.SeanInvestmentRoundTripsPage })))
 const SeanTermTrendsPage = lazy(() => import('./pages/sections/sean_TermTrendsPage').then(m => ({ default: m.SeanTermTrendsPage })))
 const SeanInvestmentTrendsPage = lazy(() => import('./pages/sections/sean_InvestmentTrendsPage').then(m => ({ default: m.SeanInvestmentTrendsPage })))
 const SeanTermDepositsPage = lazy(() => import('./pages/sections/sean_TermDepositsPage').then(m => ({ default: m.SeanTermDepositsPage })))
@@ -305,6 +309,10 @@ function AppRoutes() {
             element={<Suspense fallback={<RouteFallback />}><SeanAssetsPage /></Suspense>}
           />
           <Route
+            path="sean-balance-sheets"
+            element={<Suspense fallback={<RouteFallback />}><SeanBalanceSheetsPage /></Suspense>}
+          />
+          <Route
             path="sean-actual-spend"
             element={<Suspense fallback={<RouteFallback />}><SeanActualSpendPage /></Suspense>}
           />
@@ -319,6 +327,7 @@ function AppRoutes() {
           <Route path="sean-investment-summary" element={<Suspense fallback={<RouteFallback />}><SeanInvestmentSummaryPage /></Suspense>} />
           <Route path="sean-investment-positions" element={<Suspense fallback={<RouteFallback />}><SeanInvestmentPositionsPage /></Suspense>} />
           <Route path="sean-investment-trades" element={<Suspense fallback={<RouteFallback />}><SeanInvestmentTradesPage /></Suspense>} />
+          <Route path="sean-investment-round-trips" element={<Suspense fallback={<RouteFallback />}><SeanInvestmentRoundTripsPage /></Suspense>} />
           <Route path="sean-term-trends" element={<Suspense fallback={<RouteFallback />}><SeanTermTrendsPage /></Suspense>} />
           <Route path="sean-investment-trends" element={<Suspense fallback={<RouteFallback />}><SeanInvestmentTrendsPage /></Suspense>} />
           <Route path="sean-term-deposits" element={<Suspense fallback={<RouteFallback />}><SeanTermDepositsPage /></Suspense>} />

@@ -38,6 +38,7 @@ export const APP_SECTIONS: AppSection[] = [
   'sean-benefits',
   'sean-budget-analysis',
   'sean-assets',
+  'sean-balance-sheets',
   'sean-credit-cards',
   'sean-actual-spend',
   'sean-cashflow-calendar',
@@ -53,6 +54,7 @@ export const APP_SECTIONS: AppSection[] = [
   'sean-investment-summary',
   'sean-investment-positions',
   'sean-investment-trades',
+  'sean-investment-round-trips',
   'sean-tag-analysis',
   'sean-account-reconciliation',
 ]
@@ -138,6 +140,8 @@ function parseRootSection(parts: string[]): AppSection {
       return 'sean-benefits'
     case 'sean-assets':
       return 'sean-assets'
+    case 'sean-balance-sheets':
+      return 'sean-balance-sheets'
     case 'sean-credit-cards':
       return 'sean-credit-cards'
     case 'sean-actual-spend':
@@ -168,6 +172,8 @@ function parseRootSection(parts: string[]): AppSection {
       return 'sean-investment-positions'
     case 'sean-investment-trades':
       return 'sean-investment-trades'
+    case 'sean-investment-round-trips':
+      return 'sean-investment-round-trips'
     case 'sean-tag-analysis':
       return 'sean-tag-analysis'
     case 'sean-account-reconciliation':
@@ -275,6 +281,7 @@ export function parseRoute(pathname: string): AppRoute {
     || parts[1] === 'sean-benefits'
     || parts[1] === 'sean-budget-analysis'
     || parts[1] === 'sean-assets'
+    || parts[1] === 'sean-balance-sheets'
     || parts[1] === 'sean-credit-cards'
     || parts[1] === 'sean-actual-spend'
     || parts[1] === 'sean-cashflow-calendar'
@@ -290,6 +297,7 @@ export function parseRoute(pathname: string): AppRoute {
     || parts[1] === 'sean-investment-summary'
     || parts[1] === 'sean-investment-positions'
     || parts[1] === 'sean-investment-trades'
+    || parts[1] === 'sean-investment-round-trips'
     || parts[1] === 'sean-tag-analysis'
     || parts[1] === 'sean-account-reconciliation'
   ) {
@@ -348,6 +356,8 @@ export function routePath(route: AppRoute): string {
       return '/app/sean-benefits'
     case 'sean-assets':
       return '/app/sean-assets'
+    case 'sean-balance-sheets':
+      return '/app/sean-balance-sheets'
     case 'sean-credit-cards':
       return '/app/sean-credit-cards'
     case 'sean-actual-spend':
@@ -378,6 +388,8 @@ export function routePath(route: AppRoute): string {
       return '/app/sean-investment-positions'
     case 'sean-investment-trades':
       return '/app/sean-investment-trades'
+    case 'sean-investment-round-trips':
+      return '/app/sean-investment-round-trips'
     case 'sean-tag-analysis':
       return '/app/sean-tag-analysis'
     case 'sean-account-reconciliation':

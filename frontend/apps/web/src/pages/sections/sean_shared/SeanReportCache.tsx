@@ -86,6 +86,10 @@ export function createReportSession(scans: ReturnType<typeof createReportCache>)
   const queue = createRequestQueue(6)
   return {
     clear(path?: string) {
+      if (path?.startsWith('/sean-finance/balance-sheets')) {
+        reads.clear(parts => String(parts[1]).startsWith('/sean-finance/balance-sheets'))
+        return
+      }
       const investment = path?.startsWith('/sean-investments')
       // Closing or renewing a deposit can post interest to an official ledger.
       const term = path?.startsWith('/sean-finance/term-deposits') && !/\/(close|renew)(?:\?|$)/.test(path)

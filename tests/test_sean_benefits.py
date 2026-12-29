@@ -43,6 +43,18 @@ def benefits(finance):
     return get, post
 
 
+def test_recent_projects_use_input_order_without_reordering_ledger(benefits):
+    get, post = benefits
+    assert get()["recent_labels"] == []
+    assert post(label="单位缴纳").status_code == 200
+    assert post(label="个人缴纳", day="2024-12-01").status_code == 200
+    row = get()
+    assert row["recent_labels"] == ["个人缴纳", "单位缴纳"]
+    assert row["entries"][0]["label"] == "单位缴纳"
+    assert post(label="单位缴纳", day="2024-11-01").status_code == 200
+    assert get()["recent_labels"] == ["单位缴纳", "个人缴纳"]
+
+
 def test_balance_pull_replay_edit_delete(finance, benefits):
     client, sessions, headers, uid, _ = finance
     get, post = benefits

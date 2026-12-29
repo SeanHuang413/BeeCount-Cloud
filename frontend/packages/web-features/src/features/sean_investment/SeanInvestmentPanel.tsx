@@ -149,7 +149,7 @@ export function SeanInvestmentPanel({ token, mode }: { token: string; mode: 'sum
           </> : <Button disabled={loading || busy} onClick={() => { clearReportReads('/sean-investments'); void load() }}>重新检查并关联账户</Button>}
       </CardContent></Card> : null}
       {mode !== 'trades' && <InvestmentOverview positions={positions} onDetails={mode === 'summary' ? showDetails : undefined} />}
-      {mode === 'summary' ? <InvestmentAccountCards accounts={accounts} busy={busy} /> : mode === 'positions' ? <><InvestmentPositionList rows={positions} busy={busy} onEdit={row => setModal({ kind: 'position', row })} onGoals={row => setModal({ kind: 'goals', row })} onTrade={row => setModal({ kind: 'trade', positionId: row.id })} onDetails={showDetails} /></> : <div className="space-y-3">{page && tradeRows(page.items)}
+      {mode === 'summary' ? <InvestmentAccountCards accounts={accounts} busy={busy} /> : mode === 'positions' ? <><InvestmentPositionList token={token} rows={positions} busy={busy} onEdit={row => setModal({ kind: 'position', row })} onGoals={row => setModal({ kind: 'goals', row })} onTrade={row => setModal({ kind: 'trade', positionId: row.id })} onDetails={showDetails} /></> : <div className="space-y-3">{page && tradeRows(page.items)}
         {page && <RecordPager total={page.total} size={size} offset={offset} disabled={busy || loading} onOffset={setOffset} onSize={setSize} />}
       </div>}
     </> : null}

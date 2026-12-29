@@ -7,6 +7,7 @@ export type BenefitAccount = {
   id: string; name: string; account_type: 'social_fund' | 'insurance'; currency: string
   balance: number; expected: number; opening: number; blocked: string; revision: string
   entries: BenefitEntry[]
+  recent_labels?: string[]
 }
 export type BenefitChange = {
   action: 'create' | 'edit' | 'delete' | 'reconcile'; request_id: string; account_id: string

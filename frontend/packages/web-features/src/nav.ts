@@ -27,6 +27,7 @@ export type AppSection =
   | 'sean-benefits'
   | 'sean-budget-analysis'
   | 'sean-assets'
+  | 'sean-balance-sheets'
   | 'sean-credit-cards'
   | 'sean-actual-spend'
   | 'sean-cashflow-calendar'
@@ -42,6 +43,7 @@ export type AppSection =
   | 'sean-investment-summary'
   | 'sean-investment-positions'
   | 'sean-investment-trades'
+  | 'sean-investment-round-trips'
   | 'sean-tag-analysis'
   | 'sean-account-reconciliation'
 

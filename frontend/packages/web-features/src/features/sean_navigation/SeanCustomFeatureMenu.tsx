@@ -10,6 +10,7 @@ const DIRECT = [
   ['sean-credit-cards', 'nav.seanCreditCards', CreditCard],
   ['sean-budget-analysis', 'nav.seanBudgetAnalysis', ChartPie],
   ['sean-benefits', 'nav.seanBenefits', ShieldCheck],
+  ['sean-balance-sheets', 'nav.seanBalanceSheets', Landmark],
 ] as const
 
 const GROUPS = [
@@ -34,6 +35,7 @@ const GROUPS = [
       ['sean-investment-summary', 'nav.seanInvestmentSummary'],
       ['sean-investment-positions', 'nav.seanInvestmentPositions'],
       ['sean-investment-trades', 'nav.seanInvestmentTrades'],
+      ['sean-investment-round-trips', 'nav.seanInvestmentRoundTrips'],
       ['sean-investment-trends', 'nav.seanInvestmentTrends'],
     ],
   },

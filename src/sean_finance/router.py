@@ -13,6 +13,7 @@ from ..models import Ledger, ReadTxProjection, User
 from ..security import SCOPE_WEB_READ, SCOPE_WEB_WRITE
 from ..time_utils import as_utc
 from .assets import capture, capture_json, month_trace
+from .balance_sheets import router as balance_sheet_router
 from .budget_analysis import router as budget_router
 from .card_plans import router as card_plans_router
 from .locking import lock_user
@@ -24,6 +25,7 @@ from .transfer import router as transfer_router
 
 router = APIRouter(prefix="/sean-finance", tags=["Sean finance"])
 router.include_router(term_router)
+router.include_router(balance_sheet_router)
 router.include_router(budget_router)
 router.include_router(card_plans_router)
 router.include_router(term_reports_router)
@@ -69,7 +71,9 @@ def asset_month(month: str, tz_offset_minutes: int = Query(default=0, ge=-720, l
 @router.get("/assets/captures", dependencies=[READ])
 def captures(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> list[dict]:
     # One latest immutable observation per month, with the exact observation time.
-    rows = db.scalars(select(AssetCapture).where(AssetCapture.user_id == user.id)
+    rows = db.scalars(select(AssetCapture).where(AssetCapture.user_id == user.id,
+                      ~AssetCapture.capture_key.startswith("statement:"),
+                      ~AssetCapture.capture_key.startswith("closing:"))
                       .order_by(AssetCapture.captured_at.desc(), AssetCapture.id.desc()))
     latest: dict[str, dict] = {}
     for row in rows:

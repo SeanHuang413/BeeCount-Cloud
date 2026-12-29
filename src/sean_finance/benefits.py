@@ -85,7 +85,13 @@ def overview(db: Session, user: User, only: str | None = None) -> list[dict]:
             blocked = "余额超出支持范围。"
         generation = deleted.get(key, 0)
         version = (key, generation, account.source_change_id, currency, actual, opening, entries)
+        recent_labels = list(dict.fromkeys(
+            item.label.strip()
+            for item in sorted(items, key=lambda item: item.created_at, reverse=True)
+            if item.kind == "manual" and item.label.strip()
+        ))[:6]
         results.append(dict(
+            recent_labels=recent_labels,
             id=key, name=row["name"], currency=currency, account_type=account.account_type,
             balance=actual, expected=expected, opening=opening, entries=entries, blocked=blocked,
             generation=generation, initialized=bool(items),
