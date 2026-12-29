@@ -1,3 +1,4 @@
+import { useAvailableFunds } from './sean_shared/availableFunds'
 import { clearReportReads } from '@beecount/api-client'
 import { ReportCache } from './sean_shared/SeanReportCache'
 import { readCardAccounts, readCardSnapshot } from './sean_shared/readCardSnapshot'
@@ -28,6 +29,7 @@ export function SeanAssetsPage() {
   const { token, profileMe } = useAuth()
   const baseCurrency = profileMe?.primary_currency || ''
   const [accounts, setAccounts] = useState<WorkspaceAccount[]>([])
+  const funds = useAvailableFunds(token, accounts)
   const [history, setHistory] = useState<NetWorthHistory | null>(null)
   const [rates, setRates] = useState<ExchangeRatesResponse | null>(null)
   const [overrides, setOverrides] = useState<ExchangeRateOverride[]>([])
@@ -89,7 +91,7 @@ export function SeanAssetsPage() {
 
   return <div className="mx-auto max-w-[1440px]">{accountTruncated ? <p className="mb-4 text-sm text-expense">账户达到 10,000 条读取上限，资产总览可能不完整。</p> : null}{partial && <p className="text-xs text-muted-foreground">部分流水或还款资料缺失，排序仅参考已读取的数据。</p>}<SeanAssetsCenterPanel
     ranks={ranks} user={profileMe?.user_id}
-    accounts={accounts}
+    accounts={accounts} funds={funds}
     history={history}
     baseCurrency={baseCurrency}
     rates={rates}

@@ -12,8 +12,14 @@ from ...concurrency import lock_sync_writer
 from ...models import SyncOperationReceipt, TransactionMoveRetirement
 from ...recurring_handoff import check_mobile_push
 from ...schemas import SyncChangeOut, SyncPushItemResult
+from ...services.category_icon import ensure_material_category_icon
 from ...services.sync_health import observe_server_errors, record_failure, record_recovery
-from ...sync_applier import merge_with_existing, merge_with_existing_user
+from ...sync_applier import (
+    CategoryIntegrityError,
+    merge_with_existing,
+    merge_with_existing_user,
+    validate_category_upsert_payload,
+)
 from ._shared import (
     INDIVIDUAL_ENTITY_TYPES,
     SCOPE_APP_WRITE,
@@ -425,6 +431,45 @@ async def _push_for_device(
                 change.payload = {**_winner(db, latest_entity_change, ledger).payload, **patch}
 
         if is_user_global:
+            # issue #126: 分类 upsert 完整性校验与默认 Material 图标兜底。
+            # 必须在幂等回放（previous）、删除冲突（entity_deleted）、LWW 与
+            # legacy replay 全部判定之后执行，避免已删分类的局部更新或已确认的
+            # operation_id 重放被误拒；并将规范化字段回写进待持久化的 payload，
+            # 保持 SyncChange.payload_json、共享账本 WS 广播与 projection 一致。
+            if change.entity_type == "category" and change.action == "upsert":
+                raw_payload = dict(change.payload or {})
+                merged_category = merge_with_existing_user(
+                    db, "category", current_user.id, change.entity_sync_id, raw_payload,
+                )
+                try:
+                    validated_category = validate_category_upsert_payload(
+                        db,
+                        user_id=current_user.id,
+                        sync_id=change.entity_sync_id,
+                        merged=merged_category,
+                    )
+                except CategoryIntegrityError as exc:
+                    logger.warning(
+                        "sync.push.reject invalid category user=%s sync_id=%s reason=%s",
+                        current_user.id, change.entity_sync_id, exc,
+                    )
+                    receipt.reason = str(exc)
+                    rejected += 1
+                    continue
+                normalized_category = ensure_material_category_icon(validated_category)
+                updated_payload = dict(raw_payload)
+                if "name" in updated_payload:
+                    updated_payload["name"] = validated_category["name"]
+                if "kind" in updated_payload:
+                    updated_payload["kind"] = validated_category["kind"]
+                if "parentSyncId" in updated_payload or "parentName" in updated_payload:
+                    if validated_category.get("parentSyncId") is not None:
+                        updated_payload["parentSyncId"] = validated_category["parentSyncId"]
+                    if validated_category.get("parentName") is not None:
+                        updated_payload["parentName"] = validated_category["parentName"]
+                if normalized_category is not validated_category:
+                    updated_payload["icon"] = normalized_category["icon"]
+                change.payload = updated_payload
             row_change = SyncChange(
                 user_id=current_user.id,       # 真请求方
                 ledger_id=None,
@@ -460,11 +505,20 @@ async def _push_for_device(
             # 共享账本 fan-out:只对 category/account/tag 三种 user-global 类型
             # 推 shared_resource_change(其他 user-global 类型如 device 等不外推)
             if change.entity_type in ("category", "account", "tag"):
+                ev_payload = change.payload or {"sync_id": change.entity_sync_id}
+                if change.entity_type == "account" and change.action != "delete":
+                    ev_payload = merge_with_existing_user(
+                        db,
+                        "account",
+                        current_user.id,
+                        change.entity_sync_id,
+                        ev_payload,
+                    )
                 pending_shared_resource_events.append({
                     "resource_type": change.entity_type,
                     "action": change.action,
                     "sync_id": change.entity_sync_id,
-                    "payload": change.payload or {"sync_id": change.entity_sync_id},
+                    "payload": ev_payload,
                 })
         else:
             assert ledger is not None
@@ -619,12 +673,15 @@ async def _push_for_device(
                 if role == "owner":
                     continue
                 for ev in pending_shared_resource_events:
+                    ev_payload = {**ev["payload"], "syncId": ev["sync_id"]}
+                    if ev["resource_type"] == "account" and ev["action"] != "delete":
+                        ev_payload["initialBalance"] = 0.0
                     await ws_manager.broadcast_to_user(member_user_id, {
                         "type": "shared_resource_change",
                         "ledgerId": ledger_external_id,
                         "resourceType": ev["resource_type"],
                         "action": ev["action"],
-                        "payload": {**ev["payload"], "syncId": ev["sync_id"]},
+                        "payload": ev_payload,
                     }, shared_owner_id=current_user.id)
 
     logger.info(

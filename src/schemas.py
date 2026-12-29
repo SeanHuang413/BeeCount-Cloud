@@ -1,5 +1,5 @@
 import re
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
@@ -585,6 +585,9 @@ class ReadAccountOut(BaseModel):
     # 账户隐藏(issue #240):只影响前端选择器/列表呈现,服务端不做任何统计
     # 过滤(D1)。WorkspaceAccountOut 继承本字段,不单独重复声明。
     hidden: bool = False
+    # 不计入总资产(BeeCount #651):净资产/资产构成等统计跳过该账户。
+    # WorkspaceAccountOut 继承本字段,不单独重复声明。
+    exclude_from_total: bool = False
 
 
 class ReadCategoryOut(BaseModel):
@@ -645,10 +648,22 @@ class ReadBudgetUsageItemOut(BaseModel):
     used: float
 
 
+class ReadBudgetReserveItemOut(BaseModel):
+    """One unposted occurrence, in the same calendar and currency as the budget."""
+    due_date: date
+    name: str
+    amount: float
+
+
 class ReadBudgetUsageOut(BaseModel):
     """`/ledgers/{id}/budgets/usage` 返回。周期窗口统一取账本 month_start_day
     (设计 D5:budget.start_day 弃用,所有 budget 共享同一周期),前端只用 used 数字。"""
     items: list[ReadBudgetUsageItemOut] = Field(default_factory=list)
+    # Optional, ledger-wide and separate from posted spending and category totals.
+    period_start: datetime | None = None
+    period_end: datetime | None = None
+    recurring_reserve: float | None = None
+    recurring_reserve_items: list[ReadBudgetReserveItemOut] | None = None
 
 
 class WorkspaceTransactionOut(ReadTransactionOut):
@@ -899,6 +914,7 @@ class WriteAccountCreateRequest(WriteBaseRequest):
     # 账户隐藏(issue #240):新建一般为 false,留字段以备批量导入。写路径接线
     # (mutator / write handler)是 Task 4,本字段暂不生效。
     hidden: bool = False
+    exclude_from_total: bool = False
 
 
 class WriteAccountUpdateRequest(WriteBaseRequest):
@@ -915,6 +931,7 @@ class WriteAccountUpdateRequest(WriteBaseRequest):
     card_last_four: str | None = Field(default=None, max_length=8)
     # None = 不改(PATCH exclude_unset)。写路径接线是 Task 4,本字段暂不生效。
     hidden: bool | None = None
+    exclude_from_total: bool | None = None
 
 
 class WriteBudgetCreateRequest(WriteBaseRequest):

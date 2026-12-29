@@ -21,6 +21,8 @@ ROOT = "/api/v1/sean-finance/term-deposits"
 
 
 def test_bank_metadata_does_not_make_a_credit_or_investment_account_eligible():
+    for kind in ("deposit", "receivable"):
+        assert not eligible({"name": "银行存款", "account_type": kind, "bank_name": "银行"})
     assert eligible({"name": "招商银行储蓄卡", "account_type": "bank_card", "bank_name": "招商银行"})
     assert eligible({"name": "工商银行储蓄卡", "account_type": None})
     for kind in ["credit_card", "investment", "loan", "insurance", "social_fund"]:

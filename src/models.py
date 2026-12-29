@@ -721,6 +721,11 @@ class UserAccountProjection(Base):
     hidden: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=false(), default=False
     )
+    # 不计入总资产(BeeCount #651):净资产/资产构成/净值历史等统计跳过该账户,
+    # 账户本身仍正常记账、转账与显示自身余额;与 hidden 相互独立。
+    exclude_from_total: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=false(), default=False
+    )
 
 
 class UserExchangeRateProjection(Base):
@@ -933,6 +938,18 @@ class WebSocketFrame(Base):
     user_id: Mapped[str] = mapped_column(String(36))
     payload: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class AnnualReminder(Base):
+    """Only the latest year is needed. No ledger identifiers or financial data."""
+    __tablename__ = "annual_reminders"
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    muted: Mapped[bool] = mapped_column(Boolean, server_default=false())
+    shown_year: Mapped[int] = mapped_column(Integer, server_default="0")
+    shown_at: Mapped[int] = mapped_column(BigInteger, server_default="0")
+    viewed_year: Mapped[int] = mapped_column(Integer, server_default="0")
+    hidden_year: Mapped[int] = mapped_column(Integer, server_default="0")
+
 
 # Register isolated cloud extension tables in the shared metadata.
 from .sean_finance import models as _sean_finance_models  # noqa: E402,F401

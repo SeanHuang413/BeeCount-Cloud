@@ -12,7 +12,7 @@ export function LiquidFundsOverview(props: Props) {
   const totals = summary.converted ? [summary.converted] : summary.buckets
   return <Card>
     <CardHeader>
-      <CardTitle className="flex items-center justify-between gap-2">流动资金净额<ReportHelp label="流动资金口径说明" text="纳入现金、储蓄卡、支付宝、微信和信用卡，隐藏账户仍计入。投资、房产、车辆、社保、保险及贷款不参与。净额 = 流动资金 − 信用卡欠款 + 溢缴款，保留储蓄等账户的负余额。溢缴款不等于现金，净额未扣除未来生活费及贷款还款。" /></CardTitle>
+      <CardTitle className="flex items-center justify-between gap-2">流动资金净额<ReportHelp label="流动资金口径说明" text="纳入现金、储蓄卡、支付宝、微信和信用卡，隐藏账户仍计入，排除不计入总资产的账户，并扣除储蓄卡中存续的定期本金。投资、房产、车辆、社保、保险及贷款不参与。净额 = 流动资金 − 信用卡欠款 + 溢缴款，保留储蓄等账户的负余额。溢缴款不等于现金，净额未扣除未来生活费及贷款还款。" /></CardTitle>
       <CardDescription>{summary.accountCount} 个账户</CardDescription>
     </CardHeader>
     <CardContent className="space-y-4">

@@ -1,3 +1,4 @@
+import { availableFunds } from './availableFunds'
 import * as api from '@beecount/api-client'
 import { dashboardTermEnd, benefitSummary, dashboardDay, dashboardMoney as money, dashboardAssets, dashboardLiquid, type Period } from '@beecount/web-features'
 import { monthlyCard } from './monthlyCard'
@@ -49,7 +50,7 @@ export async function dashboardExtras(token: string, ledger: string, currency: s
       state.benefits = benefitSummary(accounts)
       emit()
     }
-    const codes = new Set(accounts.map(a => a.currency).filter(Boolean))
+    const codes = new Set(accounts.filter(a => !a.exclude_from_total).map(a => a.currency).filter(Boolean))
     const base = primary || (codes.size <= 1 ? [...codes][0] || currency : '')
     state.base = base
     return { accounts, base, codes }
@@ -64,15 +65,21 @@ export async function dashboardExtras(token: string, ledger: string, currency: s
       fx ? read('自定义汇率', api.fetchExchangeRateOverrides(token)) : [],
     ])
     const assets = dashboardAssets(accounts, base, rates, overrides ?? []).converted
-    const funds = dashboardLiquid(accounts, base, rates, overrides ?? [])
-    if (funds.unknownAccountNames.length && p.current) warnings.add('流动资金已忽略类型未知账户')
     const usable = base && !assets?.missingCurrencies.length && overrides !== null
     if (!usable) warnings.add('缺少主币种或汇率，无法完整汇总个人资产')
     if (!usable || !assets) return
     state.assetsReady = true
     if (p.current) {
       state.point = { bucket: p.bucket, net_worth: assets.netWorth, assets: assets.assetTotal, liabilities: assets.liabilityTotal }
-      if (!funds.missingCurrencies.length) state.liquid = funds.converted?.netFunds
+      emit()
+      try {
+        const balances = availableFunds(accounts, await fetchModule(() => api.fetchSeanTermDeposits(token)))
+        const funds = dashboardLiquid(balances, base, rates, overrides ?? [])
+        if (funds.unknownAccountNames.length) warnings.add('流动资金已忽略类型未知账户')
+        if (!funds.missingCurrencies.length) state.liquid = funds.converted?.netFunds
+      } catch {
+        warnings.add('暂无法核对定期本金，流动资金未显示')
+      }
     }
   })
   if (!overview) {

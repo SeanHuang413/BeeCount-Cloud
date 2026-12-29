@@ -12,6 +12,22 @@ from src.sean_finance.models import AssetCapture, TermDeposit
 URL = ROOT + "/balance-sheets"
 
 
+def test_official_balances_split_positive_debt_and_count_principal_once():
+    rows = [
+        {"id": kind, "name": kind, "account_type": kind, "currency": "CNY",
+         "opening": str(amount), "principal": principal}
+        for kind, amount, principal in [
+            ("bank_card", 1000, 300), ("credit_card", -500, 0), ("loan", 200, 0),
+            ("deposit", 400, 0), ("investment", 600, 0), ("receivable", 100, 0),
+        ]
+    ]
+    data = sheets.statement({"currency": "CNY", "rates": {"CNY": 1}, "accounts": rows}, {})
+    assert data["values"] == {
+        "assets": 2300, "debt": 500, "net": 1800, "ratio": 21.74,
+        "liquid": 700, "term": 700, "investment": 600, "other": 300,
+    }
+
+
 def test_closing_and_freeze(finance, monkeypatch):  # noqa: F811
     client, sessions, headers, uid, lid = finance
     zone = ZoneInfo("Asia/Shanghai")

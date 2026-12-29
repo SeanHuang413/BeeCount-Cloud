@@ -27,6 +27,7 @@ from ..security import SCOPE_WEB_READ, SCOPE_WEB_WRITE
 from ..snapshot_builder import latest_change_id
 from ..snapshot_mutator import update_account
 from .assets import account_rows, observation_zone
+from .benefit_activity import official_activity
 from .models import BenefitEntry
 
 router = APIRouter(prefix="/sean-finance/benefits", tags=["Sean benefits"])
@@ -45,7 +46,7 @@ class Change(BaseModel):
     cents: int = Field(default=0, strict=True, ge=-LIMIT, le=LIMIT)
 
 
-def overview(db: Session, user: User, only: str | None = None) -> list[dict]:
+def _legacy_write_state(db: Session, user: User, only: str) -> list[dict]:
     # Do not attach history to projection rows: projections can be rebuilt.
     # A delete followed by reuse of the same sync ID starts a new history.
     deleted = {key: change for key, change in db.execute(select(SyncChange.entity_sync_id, func.max(SyncChange.change_id)).where(
@@ -62,24 +63,28 @@ def overview(db: Session, user: User, only: str | None = None) -> list[dict]:
     for item in db.scalars(query.order_by(BenefitEntry.day.desc(), BenefitEntry.created_at.desc(), BenefitEntry.id)):
         if item.generation == deleted.get(item.account_id, 0):
             groups.setdefault(item.account_id, []).append(item)
+    rows = account_rows(db, user)
     results = []
-    for row in account_rows(db, user):
+    for row in rows:
         key = row["id"]
         if key not in accounts or (only and only != key):
             continue
         account = accounts[key]
         currency = (account.currency or "CNY").upper()
         raw = Decimal(str(account.initial_balance or 0)) * 100
-        actual = int(raw)
+        actual = int(Decimal(str(row["balance"])) * 100)
+        initial = int(raw)
         items = groups.get(key, [])
-        opening = next((i.cents for i in items if i.kind == "opening"), actual)
+        opening = next((i.cents for i in items if i.kind == "opening"), initial)
         entries = [dict(id=i.id, kind=i.kind, day=i.day.isoformat(), cents=i.cents,
                         label=i.label, note=i.note) for i in items if i.kind != "opening"]
         expected = opening + sum(i.cents for i in items if i.kind != "opening")
         blocked = ""
         if any(i.currency != currency for i in items):
             blocked = "账户币种已变更，请先核对原币种。"
-        elif row["tx_count"] or Decimal(str(row["balance"])) * 100 != raw:
+        elif row["tx_count"]:
+            blocked = "余额取自官方账户。请在官方 App 登记流水。"
+        elif Decimal(str(row["balance"])) * 100 != raw or raw != initial:
             blocked = "存在普通交易或余额精度异常，请先在官方账户中核对。"
         elif abs(actual) > LIMIT:
             blocked = "余额超出支持范围。"
@@ -102,11 +107,23 @@ def overview(db: Session, user: User, only: str | None = None) -> list[dict]:
 
 @router.get("", dependencies=[Depends(require_scopes(SCOPE_WEB_READ))])
 def list_benefits(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    return overview(db, user)
+    rows = [row for row in account_rows(db, user) if row["account_type"] in {"social_fund", "insurance"}]
+    currencies = {row["id"]: (row.get("currency") or "CNY").upper() for row in rows}
+    activity = official_activity(db, user, currencies)
+    return [
+        {
+            "id": row["id"], "name": row["name"], "account_type": row["account_type"],
+            "currency": currencies[row["id"]],
+            "balance": int(Decimal(str(row["balance"])) * 100),
+            "official_opening": int(Decimal(str(row["initial_balance"] or 0)) * 100),
+            "official_entries": activity.get(row["id"], []),
+        }
+        for row in rows
+    ]
 
 
 def apply_entry(db: Session, user: User, body: Change) -> int:
-    rows = overview(db, user, body.account_id)
+    rows = _legacy_write_state(db, user, body.account_id)
     if not rows:
         raise HTTPException(404, "找不到本人名下的保障账户")
     row = rows[0]

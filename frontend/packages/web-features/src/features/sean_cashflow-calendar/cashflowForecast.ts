@@ -152,7 +152,7 @@ export function buildCashflowForecast(
   events.sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title))
   const openingBalance = accounts.reduce((sum, account) => {
     const sameCurrency = (account.currency || base).toUpperCase() === base
-    return sameCurrency && LIQUID_TYPES.has(accountType(account)) ? sum + balanceOf(account) : sum
+    return !account.exclude_from_total && sameCurrency && LIQUID_TYPES.has(accountType(account)) ? sum + balanceOf(account) : sum
   }, 0)
   let running = openingBalance
   let lowestBalance = openingBalance

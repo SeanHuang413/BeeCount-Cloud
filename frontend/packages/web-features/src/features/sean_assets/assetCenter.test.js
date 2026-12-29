@@ -78,14 +78,26 @@ describe('Sean asset center summary', () => {
     expect(rows[2].__sean_group_totals).toEqual([{ currency: 'CNY', value: 100 }])
   })
 
-  it('moves inferred credit cards into liabilities and preserves overpayment signs', () => {
+  it('keeps inferred types display-only and counts positive balances as assets', () => {
     const result = buildSeanAssetCenterSummary([
       { ...account('工商银行储蓄卡', 'CNY', 5000), account_type: null },
       { ...account('工商银行信用卡', 'CNY', 1200), account_type: null },
     ], 'CNY', null, [])
-    expect(result.assets.map((item) => item.name)).toEqual(['工商银行储蓄卡'])
-    expect(result.liabilities.map((item) => item.name)).toEqual(['工商银行信用卡'])
-    expect(result.converted).toMatchObject({ assetTotal: 5000, liabilityTotal: 1200, netWorth: 6200 })
+    expect(result.assets.map((item) => item.name)).toEqual(['工商银行储蓄卡', '工商银行信用卡'])
+    expect(result.liabilities).toEqual([])
+    expect(result.converted).toMatchObject({ assetTotal: 6200, liabilityTotal: 0, netWorth: 6200 })
+  })
+
+  it('counts excess repayments as assets without offsetting other debts', () => {
+    const result = buildSeanAssetCenterSummary([
+      account('cash', 'CNY', 1000), account('credit', 'CNY', -500, 'credit_card'),
+      account('over', 'CNY', 100, 'credit_card'), account('paid', 'CNY', 200, 'loan'),
+      account('debt', 'CNY', -800, 'loan'), account('fund', 'CNY', 400, 'investment'),
+    ], 'CNY', null, [])
+    expect(result.converted).toMatchObject({ assetTotal: 1700, liabilityTotal: -1300, netWorth: 400 })
+    expect(result.assets.map(seanAssetGroup)).toContain('credit_card_surplus')
+    expect(result.assets.map(seanAssetGroup)).toContain('loan_surplus')
+    expect(result.liabilities.map(row => row.id)).toEqual(['credit', 'debt'])
   })
 
   it('prioritizes the four major banks before other card accounts', () => {

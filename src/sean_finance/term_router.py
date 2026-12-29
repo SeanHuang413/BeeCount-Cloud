@@ -38,7 +38,7 @@ def today() -> date:
 def eligible(account: dict) -> bool:
     name = account.get("name") or ""
     if account.get("account_type") in {
-        "cash", "credit_card", "loan", "investment", "real_estate", "vehicle", "insurance", "social_fund", "alipay", "wechat",
+        "deposit", "receivable", "cash", "credit_card", "loan", "investment", "real_estate", "vehicle", "insurance", "social_fund", "alipay", "wechat",
     } or re.search(r"信用卡|贷款|credit", name, re.I):
         return False
     return bool(account.get("bank_name") or account.get("account_type") == "bank_card"

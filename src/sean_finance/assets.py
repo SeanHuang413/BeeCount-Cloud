@@ -76,9 +76,7 @@ def totals(accounts: list[dict], balances: dict[str, float], rates: dict[str, fl
         if rate is None:
             continue
         balance = balances.get(row["id"], 0) * rate
-        if row.get("account_type") in {"credit_card", "loan"} and not (
-            row.get("account_type") == "credit_card" and balance > 0
-        ):
+        if row.get("account_type") in {"credit_card", "loan"} and balance <= 0:
             liabilities += balance
         else:
             assets += balance
@@ -91,7 +89,7 @@ def capture(db: Session, user: User, key: str, now: datetime | None = None) -> A
         return existing
     now = now or datetime.now(timezone.utc)
     zone = observation_zone()
-    accounts = account_rows(db, user)
+    accounts = [a for a in account_rows(db, user) if not a.get("exclude_from_total")]
     base, rates = conversion(db, user, accounts)
     missing = sorted({(a.get("currency") or "CNY").upper() for a in accounts} - rates.keys())
     row = AssetCapture(
@@ -121,11 +119,14 @@ def month_trace(db: Session, user: User, month: str, offset: int) -> dict:
         raise HTTPException(422, "Future months are unavailable")
     end = (start.replace(day=28) + timedelta(days=4)).replace(day=1)
     end = min(end, now)
-    accounts = account_rows(db, user)
+    rows = account_rows(db, user)
+    excluded = {a["id"] for a in rows if a.get("exclude_from_total")}
+    accounts = [a for a in rows if a["id"] not in excluded]
     base, rates = conversion(db, user, accounts)
     ledgers = _visible_workspace_ledgers(
         db, current_user=user, is_admin=False, ledger_id=None, user_id=None,
     )
+    ledgers = [row for row in ledgers if row.user_id == user.id]
     ledger_ids = [row.id for row in ledgers]
     ledger_currencies = {row.id: row.currency or "CNY" for row in ledgers}
     opening = {a["id"]: float(a["initial_balance"] or 0) for a in accounts}
@@ -142,6 +143,9 @@ def month_trace(db: Session, user: User, month: str, offset: int) -> dict:
             changes.append((tx.account_sync_id, amount if tx.tx_type == "income" else -amount))
         elif tx.tx_type == "transfer":
             changes.extend([(tx.from_account_sync_id, -amount), (tx.to_account_sync_id, amount)])
+        changes = [(key, delta) for key, delta in changes if key not in excluded]
+        if not changes:
+            continue
         within = as_utc(tx.happened_at) >= start
         for account, delta in changes:
             if account not in opening:

@@ -8,6 +8,16 @@ const account = (name, balance, account_type = 'bank_card', currency = 'CNY') =>
 const build = (rows, base = 'CNY', rates = null) => buildFilteredAssetSummary(rows, base, rates, [])
 
 describe('asset overview excluding social protection and insurance', () => {
+  it('respects excluded accounts without hiding deposits or receivables', () => {
+    const rows = [account('A', 30, 'deposit'), account('B', 40, 'receivable'),
+      { ...account('C', 100, 'bank_card', 'USD'), exclude_from_total: true },
+      { ...account('D', -20, 'loan'), exclude_from_total: true }]
+    const { summary } = build(rows)
+    expect(summary.converted).toMatchObject({ netWorth: 70, missingCurrencies: [] })
+    expect(summary.unknownTypeAccounts).toEqual([])
+    expect(rows).toHaveLength(4)
+  })
+
   it('excludes the two groups and retains valuations, hidden accounts and signed liabilities', () => {
     const rows = [account('社保', 300, 'social_fund'), account('保险', 200, 'insurance'),
       { ...account('隐藏储蓄卡', 1000), hidden: true }, account('房产', 4000, 'real_estate'),
@@ -15,7 +25,7 @@ describe('asset overview excluding social protection and insurance', () => {
       account('信用卡', -120, 'credit_card'), account('溢缴信用卡', 20, 'credit_card'),
       account('贷款', -1000, 'loan')]
     const result = build(rows)
-    expect(result.summary.converted).toMatchObject({ assetTotal: 6300, liabilityTotal: -1100, netWorth: 5200 })
+    expect(result.summary.converted).toMatchObject({ assetTotal: 6320, liabilityTotal: -1120, netWorth: 5200 })
     expect(result.excluded.map((item) => item.summary.converted.assetTotal)).toEqual([300, 200])
     const complete = buildSeanAssetCenterSummary(rows, 'CNY', null, [])
     expect(complete.converted.netWorth - result.summary.converted.netWorth).toBe(500)

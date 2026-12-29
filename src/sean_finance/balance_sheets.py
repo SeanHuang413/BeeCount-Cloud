@@ -34,7 +34,7 @@ def movements(db, user, start, end=None):
     ledgers = _visible_workspace_ledgers(db, current_user=user, is_admin=False, ledger_id=None, user_id=None)
     tx = ReadTxProjection
     query = select(tx.tx_type, tx.amount, tx.account_sync_id, tx.from_account_sync_id,
-                   tx.to_account_sync_id).where(tx.ledger_id.in_([ledger.id for ledger in ledgers]),
+                   tx.to_account_sync_id).where(tx.ledger_id.in_([ledger.id for ledger in ledgers if ledger.user_id == user.id]),
                                                 tx.happened_at >= start.astimezone(timezone.utc))
     if end:
         query = query.where(tx.happened_at < end.astimezone(timezone.utc))
@@ -51,7 +51,7 @@ def movements(db, user, start, end=None):
 
 def observe(db, user, local):
     accounts = account_rows(db, user)
-    base, rates = conversion(db, user, accounts)
+    base, rates = conversion(db, user, [a for a in accounts if not a.get("exclude_from_total")])
     terms: defaultdict[tuple[str, str], Decimal] = defaultdict(Decimal)
     for deposit in db.scalars(select(TermDeposit).where(
         TermDeposit.user_id == user.id, TermDeposit.status == "active",
@@ -65,6 +65,9 @@ def observe(db, user, local):
     rows = []
     for a in accounts:
         currency = (a.get("currency") or "CNY").upper()
+        if a.get("exclude_from_total"):
+            terms.pop((a["id"], currency), None)
+            continue
         rows.append({
             "id": a["id"], "name": a["name"], "currency": currency, "account_type": a["account_type"],
             "opening": str(Decimal(str(a["balance"])) - changes[a["id"]]),
@@ -109,7 +112,11 @@ def statement(payload, changes=None):
         if not rate or rate <= 0:
             missing.add(code)
             continue
-        if kind == "loan" or (kind == "credit_card" and balance <= 0):
+        if kind in {"loan", "credit_card"} and balance <= 0:
+            continue
+        # Standalone deposits are already counted at their official balance.
+        if kind == "deposit":
+            groups["term"] += Decimal(str(balance)) * Decimal(str(rate))
             continue
         if principal and principal > balance:
             unknown_term = True

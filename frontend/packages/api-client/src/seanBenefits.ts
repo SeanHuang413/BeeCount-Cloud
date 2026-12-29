@@ -1,13 +1,14 @@
 import { authedGet, authedPost } from './http'
 
 export type BenefitEntry = {
-  id: string; kind: 'manual' | 'external'; day: string; label: string; note: string; cents: number
+  timestamp?: string; internal?: boolean; outgoing?: boolean
+  id: string; kind: 'official'; day: string; label: string; note: string; cents: number
 }
 export type BenefitAccount = {
   id: string; name: string; account_type: 'social_fund' | 'insurance'; currency: string
-  balance: number; expected: number; opening: number; blocked: string; revision: string
-  entries: BenefitEntry[]
-  recent_labels?: string[]
+  balance: number
+  official_opening: number
+  official_entries: BenefitEntry[]
 }
 export type BenefitChange = {
   action: 'create' | 'edit' | 'delete' | 'reconcile'; request_id: string; account_id: string

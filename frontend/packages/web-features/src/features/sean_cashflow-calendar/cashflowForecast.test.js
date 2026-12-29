@@ -28,6 +28,7 @@ describe('buildCashflowForecast', () => {
   it('only forecasts stable recurring rows and includes a due credit card', () => {
     const transactions = [tx('1', '2026-05', 3000), tx('2', '2026-06', 3050), tx('3', '2026-07', 3000)]
     const accounts = [
+      { id: 'excluded', name: '排除', account_type: 'bank_card', balance: 800, exclude_from_total: true },
       { id: 'cash', name: '工资卡', account_type: 'bank_card', currency: 'CNY', balance: 10000 },
       { id: 'card', name: '信用卡', account_type: 'credit_card', currency: 'CNY', balance: -2400, payment_due_day: 12 },
     ]

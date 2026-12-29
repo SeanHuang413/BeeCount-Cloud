@@ -30,7 +30,7 @@ export function FilteredAssetOverview(props: Props) {
     : emptyCurrency ? [{ currency: emptyCurrency, assetTotal: 0, liabilityTotal: 0, netWorth: 0 }] : []
   return <Card>
     <CardHeader>
-      <CardTitle className="flex items-center justify-between gap-2">资产概览（不含社保与保险）<ReportHelp label="排除社保与保险口径说明" text="排除社会保障和保险账户，保留房产、车辆、投资及全部信用卡和贷款，隐藏账户仍计入。净资产 = 总资产 + 带符号负债余额，欠款为负、溢缴款为正。只展示当前金额；排除金额按原币展示，暂无此口径历史趋势或环比。" /></CardTitle>
+      <CardTitle className="flex items-center justify-between gap-2">资产概览（不含社保与保险）<ReportHelp label="排除社保与保险口径说明" text="排除社会保障和保险账户，保留房产、车辆、投资及信用卡和贷款，遵循官方账户的计入总资产设置。净资产 = 总资产 + 带符号负债余额，欠款为负，信用卡与贷款正余额计入资产。只展示当前金额；排除金额按原币展示，暂无此口径历史趋势或环比。" /></CardTitle>
     </CardHeader>
     <CardContent className="space-y-4">
       {totals.map((total) => <div key={total.currency} className="grid gap-3 sm:grid-cols-3">

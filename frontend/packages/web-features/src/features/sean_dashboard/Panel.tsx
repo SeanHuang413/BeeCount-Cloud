@@ -101,7 +101,7 @@ export function DashboardPanel({ assetToken, overview = false, p, transactions, 
       {metric('总资产', money(point?.assets, x.base), assetDiff(point?.assets, prior?.assets))}
       {metric('总负债', money(debt, x.base), assetDiff(debt, prior && Math.abs(prior.liabilities)))}
       {metric('负债率', percent(point?.assets ? debt! * 100 / point.assets : null), '负债 / 资产')}
-      {metric('流动净资金', money(x.liquid, x.base), p.current ? '流动资金扣除信用卡净欠款' : '无历史流动资金快照')}
+      {metric('流动净资金', money(x.liquid, x.base), p.current ? '扣除定期本金和信用卡净欠款' : '无历史流动资金快照')}
       </>}
     </div>}
     <div className="grid gap-4 lg:grid-cols-2">
@@ -141,7 +141,7 @@ export function DashboardPanel({ assetToken, overview = false, p, transactions, 
         <Card className="min-w-0 overflow-hidden shadow-sm lg:col-span-2">
           <div className="flex items-center justify-between gap-2 bg-muted/50 px-4 py-2 text-sm">
             <h2 className="inline-flex items-center font-semibold">保障与权益 · 当前余额
-              <DashboardHelp title="保障与权益" text="当前个人账户余额，按原币分组，含隐藏账户。已纳入官方资产，不重复计入，也不计入流动资金。" />
+              <DashboardHelp title="保障与权益" text="当前个人账户余额，按原币分组，含隐藏账户。资产汇总遵循账户的计入设置，不重复计入，也不计入流动资金。" />
             </h2>
             {onBenefits && <button className="inline-flex min-h-8 items-center gap-1 whitespace-nowrap text-xs font-medium text-foreground hover:underline"
               onClick={onBenefits}>管理流水 <span aria-hidden="true">→</span></button>}

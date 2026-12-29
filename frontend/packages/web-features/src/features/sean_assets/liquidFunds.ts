@@ -1,5 +1,5 @@
 import type { ExchangeRateOverride, ExchangeRatesResponse, ReadAccount } from '@beecount/api-client'
-import { accountBalance, effectiveRateToBase, splitByCurrency } from '../../lib/assetAggregation'
+import { accountBalance, effectiveRateToBase, isCountedInTotal, splitByCurrency } from '../../lib/assetAggregation'
 import { seanAccountType } from './assetCenter'
 
 const LIQUID_TYPES = new Set(['cash', 'bank_card', 'alipay', 'wechat'])
@@ -18,6 +18,7 @@ export function buildLiquidFundsSummary(
   rates: ExchangeRatesResponse | null,
   overrides: ExchangeRateOverride[],
 ) {
+  accounts = accounts.filter(isCountedInTotal)
   const included = accounts.filter((row) => LIQUID_TYPES.has(seanAccountType(row)) || seanAccountType(row) === 'credit_card')
   const buckets: LiquidFundsTotal[] = [...splitByCurrency(included)].map(([currency, rows]) => {
     let liquidFunds = 0

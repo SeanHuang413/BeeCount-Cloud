@@ -29,11 +29,11 @@ from collections.abc import Mapping
 # CI 推 tag 时通过 --build-arg VERSION=x.y.z 传入。Dockerfile 写进
 # ENV APP_VERSION(镜像元数据兼容,不再参与上报)和 /app/VERSION 文件
 # (上报以此为准)。本地 `uvicorn` 运行时两者都没有,走下面 fallback。
-_FALLBACK_VERSION = "1.12.0-Sean"
+_FALLBACK_VERSION = "1.13.0-Sean"
 
 # App 兼容版本门槛(产品决策,写死;调整门槛时改这里即可)。
 MIN_APP_VERSION = "4.0.0"
-RECOMMENDED_APP_VERSION = "4.2.0"
+RECOMMENDED_APP_VERSION = "4.3.0"
 
 # 构建期版本文件路径(Dockerfile 写入)。路径固定、不提供 env 覆盖:厂商
 # 编排能改 env,改不到镜像内的文件,这正是本机制的信任根。

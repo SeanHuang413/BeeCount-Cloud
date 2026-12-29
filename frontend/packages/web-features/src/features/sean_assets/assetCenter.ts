@@ -2,7 +2,9 @@ import type { ExchangeRateOverride, ExchangeRatesResponse, ReadAccount } from '@
 
 import {
   accountBalance,
+  computeCurrencySummary,
   effectiveRateToBase,
+  isCountedInTotal,
   LIABILITY_TYPES,
   splitByCurrency,
 } from '../../lib/assetAggregation'
@@ -31,7 +33,7 @@ export type SeanAssetCenterSummary = {
 }
 
 const LIQUID_TYPES = new Set(['cash', 'bank_card', 'alipay', 'wechat'])
-const KNOWN_TYPES = new Set(['cash', 'bank_card', 'credit_card', 'alipay', 'wechat', 'investment', 'real_estate', 'vehicle', 'insurance', 'social_fund', 'loan', 'other'])
+const KNOWN_TYPES = new Set(['cash', 'bank_card', 'credit_card', 'alipay', 'wechat', 'investment', 'real_estate', 'vehicle', 'insurance', 'social_fund', 'loan', 'deposit', 'receivable', 'other'])
 
 export function seanAccountType(account: ReadAccount): string {
   const explicit = account.account_type || ''
@@ -53,20 +55,16 @@ export function seanAccountType(account: ReadAccount): string {
 
 export function seanAssetGroup(account: ReadAccount): string {
   const type = seanAccountType(account)
+  if (LIABILITY_TYPES.has(type) && !isSeanLiability(account)) {
+    return accountBalance(account) > 0 ? type + '_surplus' : 'other'
+  }
   if (type === 'bank_card') return 'savings_card'
   if (type === 'alipay' || type === 'wechat') return 'electronic_cash'
   return type || 'other'
 }
 
-function seanCurrencySummary(accounts: ReadAccount[]) {
-  let assetTotal = 0
-  let liabilityTotal = 0
-  for (const account of accounts) {
-    const balance = accountBalance(account)
-    if (LIABILITY_TYPES.has(seanAccountType(account))) liabilityTotal += balance
-    else assetTotal += balance
-  }
-  return { assetTotal, liabilityTotal, netWorth: assetTotal + liabilityTotal }
+export function isSeanLiability(row: ReadAccount) {
+  return LIABILITY_TYPES.has(row.account_type || '') && accountBalance(row) <= 0
 }
 
 const MAJOR_BANK_PATTERNS = [
@@ -87,6 +85,7 @@ export function bankAccountPriority(account: ReadAccount): number {
 export function accountOrder(a: ReadAccount, b: ReadAccount): number {
   const groupOrder: Record<string, number> = {
     savings_card: 0, credit_card: 0, cash: 60, electronic_cash: 70,
+    deposit: 71, receivable: 72, credit_card_surplus: 73, loan_surplus: 74,
     investment: 80, social_fund: 81, real_estate: 82, vehicle: 83,
     insurance: 84, loan: 85, other: 90,
   }
@@ -104,7 +103,7 @@ function markGroupStarts(accounts: ReadAccount[]): ReadAccount[] {
     const totals = new Map<string, number>()
     for (const row of groupRows) {
       const currency = (row.currency || 'CNY').toUpperCase()
-      const value = LIABILITY_TYPES.has(seanAccountType(row)) ? Math.abs(accountBalance(row)) : accountBalance(row)
+      const value = isSeanLiability(row) ? Math.abs(accountBalance(row)) : accountBalance(row)
       totals.set(currency, (totals.get(currency) || 0) + value)
     }
     return {
@@ -124,8 +123,9 @@ export function buildSeanAssetCenterSummary(
   overrides: ExchangeRateOverride[],
   compare?: (a: ReadAccount, b: ReadAccount) => number,
 ): SeanAssetCenterSummary {
+  accounts = accounts.filter(isCountedInTotal)
   const buckets = [...splitByCurrency(accounts).entries()]
-    .map(([currency, rows]) => ({ currency, ...seanCurrencySummary(rows), accounts: rows }))
+    .map(([currency, rows]) => ({ currency, ...computeCurrencySummary(rows), accounts: rows }))
     .sort(
       (a, b) =>
         Math.abs(b.assetTotal) + Math.abs(b.liabilityTotal) -
@@ -167,10 +167,10 @@ export function buildSeanAssetCenterSummary(
     buckets,
     converted,
     assets: markGroupStarts(accounts
-      .filter((row) => !LIABILITY_TYPES.has(seanAccountType(row)))
+      .filter((row) => !isSeanLiability(row))
       .sort(compare ?? accountOrder)),
     liabilities: markGroupStarts(accounts
-      .filter((row) => LIABILITY_TYPES.has(seanAccountType(row)))
+      .filter((row) => isSeanLiability(row))
       .sort(compare ?? accountOrder)),
     liquidAssets: accounts
       .filter((row) => LIQUID_TYPES.has(seanAccountType(row)) && accountBalance(row) > 0)

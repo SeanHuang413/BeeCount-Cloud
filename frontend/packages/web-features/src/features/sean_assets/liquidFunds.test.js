@@ -8,6 +8,8 @@ describe('liquid funds net balance', () => {
   it('includes hidden funds and negative balances, and separates card debt from overpayments', () => {
     const rows = [account('现金', 100, 'cash'), { ...account('储蓄卡', 500, 'bank_card'), hidden: true },
       account('透支储蓄卡', -20, 'bank_card'), account('支付宝', 200, 'alipay'), account('微信', 300, 'wechat'),
+      { ...account('排除', 600, 'bank_card', 'USD'), exclude_from_total: true },
+      { ...account('排除卡', -500, 'credit_card'), exclude_from_total: true },
       account('欠款卡', -400, 'credit_card'), account('溢缴卡', 50, 'credit_card'),
       ...['investment', 'real_estate', 'vehicle', 'social_fund', 'insurance', 'loan', 'other'].map(type => account(type, 9999, type))]
     expect(build(rows).converted).toEqual({ currency: 'CNY', liquidFunds: 1080, creditDebt: 400, creditOverpayment: 50, netFunds: 730 })

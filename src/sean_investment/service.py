@@ -124,7 +124,7 @@ def workspace(db: Session, user: User) -> dict:
         grouped.setdefault(trade.position_id, []).append(trade)
     account_ids = [link.account_id for link in links]
     ledgers = _visible_workspace_ledgers(db, current_user=user, is_admin=False, ledger_id=None, user_id=None)
-    currencies = {row.id: (row.currency or "CNY").upper() for row in ledgers}
+    currencies = {row.id: (row.currency or "CNY").upper() for row in ledgers if row.user_id == user.id}
     transfers = list(db.scalars(select(ReadTxProjection).where(
         ReadTxProjection.ledger_id.in_(currencies), ReadTxProjection.tx_type == "transfer",
         (ReadTxProjection.from_account_sync_id.in_(account_ids)) | (ReadTxProjection.to_account_sync_id.in_(account_ids)),
