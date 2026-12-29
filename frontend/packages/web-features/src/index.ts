@@ -96,3 +96,4 @@ export { rankAccounts, type Ranks } from './features/sean_credit-cards/accountSo
 export { analyzeCards as analyzeSortCards } from './features/sean_credit-cards/analysis'
 
 export { ordinaryRepayment, uniqueCardRows } from './features/sean_credit-cards/ordinaryRepayment'
+export { AccountBrand, BrandedAccountName } from './components/AccountBrand'

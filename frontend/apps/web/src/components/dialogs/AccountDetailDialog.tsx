@@ -1,3 +1,4 @@
+import { AccountBrand } from '@beecount/web-features'
 import { useEffect, useState } from 'react'
 
 import type { AttachmentRef } from '@beecount/api-client'
@@ -121,14 +122,14 @@ export function AccountDetailDialog({
                   border: `1px solid ${accountColor}40`,
                 }}
               >
-                <img
+                <AccountBrand account={account} size={20}><img
                   src={accountIconUrl}
                   alt=""
                   width={18}
                   height={18}
                   className="block select-none"
                   draggable={false}
-                />
+                /></AccountBrand>
               </span>
             ) : null}
             <div className="flex min-w-0 flex-wrap items-center gap-1.5">

@@ -1,3 +1,4 @@
+import { AccountBrand } from '../../components/AccountBrand'
 import { useState, type ReactNode } from 'react'
 import type { SeanTermAccount } from '@beecount/api-client'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@beecount/ui'
@@ -7,7 +8,7 @@ import { availablePrincipal } from './calculations'
 import { accountRows, maturityRows, share, type Month } from './summaryRows'
 
 type Row = {
-  id: string; title: string; fields: ReactNode[]; hint?: string; current?: boolean; open?: () => void
+  id: string; title: ReactNode; fields: ReactNode[]; hint?: string; current?: boolean; open?: () => void
 }
 
 function Summary({ name, columns, rows, totals, empty }: {
@@ -53,7 +54,7 @@ const signed = (n: number, currency: string) =>
 export function AccountSplit({ accounts, bank }: { accounts: SeanTermAccount[]; bank: string }) {
   const [only, setOnly] = useState(false)
   const { rows, totals } = accountRows(accounts, bank, only)
-  function format(a: typeof totals[number], id: string, title: string): Row {
+  function format(a: typeof totals[number], id: string, title: ReactNode): Row {
     function portion(value: number | null) {
       const pending = a.cash_balance == null || value == null
       return <>
@@ -79,7 +80,7 @@ export function AccountSplit({ accounts, bank }: { accounts: SeanTermAccount[]; 
     </CardHeader>
     <CardContent>
       <Summary name="银行账户拆分" columns={['银行账户', '币种', '账户总额', '其中定期', '参考活期']}
-        rows={rows.map(a => format(a, a.id, a.name))} totals={totals.map(a => format(a, a.currency, '合计'))}
+        rows={rows.map(a => format(a, a.id, <><AccountBrand account={{ ...a, account_type: 'bank_card' }} />{a.name}</>))} totals={totals.map(a => format(a, a.currency, '合计'))}
         empty={accounts.length ? '当前筛选没有符合条件的账户。' : '没有可选银行储蓄账户，请在原账户设置中维护银行信息。'} />
     </CardContent>
   </Card>

@@ -1,3 +1,4 @@
+import { AccountBrand } from '../../components/AccountBrand'
 import { useAccountSort } from './useAccountSort'
 import { compareAccounts, rankAccounts, type Ranks } from './accountSort'
 import type { CardSettings } from '@beecount/api-client'
@@ -152,7 +153,7 @@ function Center({ ranks, user, cards, now, cutoff, partial, save, ready, stateme
             const a = c.account
             return <Card key={a.id} className="flex min-w-0 flex-col gap-3 p-4">
               <div className="flex items-center gap-3">
-                <span className="rounded-xl bg-primary/15 p-2"><CreditCard className="h-5 w-5" /></span>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/15"><AccountBrand account={a} size={24}><CreditCard className="h-5 w-5" /></AccountBrand></span>
                 <div className="min-w-0 flex-1">
                   <h3 className="break-words font-semibold">{name(c)}{a.hidden && '（隐藏）'}</h3>
                   <p className={muted}>{a.bank_name && a.bank_name + ' · '}{c.settings?.mode!=='loan' && <>账单日 {a.billing_day ? a.billing_day + ' 日' : '未设置'} · </>}还款日 {a.payment_due_day ? a.payment_due_day + ' 日' : '未设置'}</p>

@@ -30,8 +30,13 @@ describe('category icon presets', () => {
     expect(filterCategoryIconPresets('股票卖出', 'invest').map(p => p.id)).toEqual(['stock-sell'])
     expect(filterCategoryIconPresets('AA', 'transfer').map(p => p.id)).toEqual(['split-in', 'split-out'])
   })
+  it('finds all four benefit illustrations under health', () => {
+    for (const name of ['社会保障', '养老保险', '医保', '平安保险']) {
+      expect(filterCategoryIconPresets(name, 'health').some(item => item.label === name)).toBe(true)
+    }
+  })
   it('has distinct preset IDs and only packaged sources', () => {
-    expect(new Set(CATEGORY_ICON_PRESETS.map(p => p.id)).size).toBe(378)
+    expect(new Set(CATEGORY_ICON_PRESETS.map(p => p.id)).size).toBe(382)
     expect(CATEGORY_ICON_PRESETS.every(p => p.src && !p.src.startsWith('https://'))).toBe(true)
   })
   it('provides a dedicated account transfer preset alongside red-envelope transfers', () => {

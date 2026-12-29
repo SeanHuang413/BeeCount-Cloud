@@ -1,3 +1,4 @@
+import { AccountBrand } from '../../components/AccountBrand'
 import { useAccountSort } from '../sean_credit-cards/useAccountSort'
 import { compareAccounts, type Ranks } from '../sean_credit-cards/accountSort'
 import { accountOrder } from './assetCenter'
@@ -143,7 +144,7 @@ function AccountRow({ sortControl, row, onOpen, overallTotals, showGroupHeader =
         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
         style={{ color: groupColor, backgroundColor: `${groupColor}1a` }}
       >
-        <Icon className="h-[18px] w-[18px]" />
+        <AccountBrand account={row} size={24}><Icon className="h-[18px] w-[18px]" /></AccountBrand>
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">

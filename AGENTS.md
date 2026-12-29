@@ -452,9 +452,17 @@ pnpm -C frontend/apps/web build
 - 负债余额沿用系统符号：欠款为负、溢缴款为正，不能将信用卡正余额一律按负的绝对值扣减。信用卡额度使用率只按实际负余额欠款计算，溢缴款不占用额度；储蓄等账户的负余额也应保留。
 - 两个独立视图只展示当前金额，不复用完整资产的历史趋势或环比，不用当前排除金额倒推历史。流动资金净额包含信用卡溢缴款且未扣未来生活费和贷款还款，不称为可放心花费的金额。复用已有账户和汇率数据，不新增重复请求或修改官方资产计算。
 
+### Sean 机构 Logo 与扩展图标维护（2026-12-29）
+
+- Web 账户展示统一使用 `frontend/packages/web-features/src/components/AccountBrand.tsx`，只有账户名称的交易行可用 `BrandedAccountName`。识别规则集中在同包的 `lib/accountBrand.ts`。优先传完整账户，银行卡优先匹配 `bank_name`，再按账户名识别。按类型区分平安银行与平安保险、广发银行与广发证券。未知机构或加载失败时保留原图标或文字，不写回账户、交易或同步数据。
+- 本次收录 29 家银行、支付宝和微信、12 家券商及 7 家保险公司。新增机构时同步更新别名、本地文件和 `frontend/apps/web/public/icons/institutions/SOURCES.md`，核对来源、许可和小尺寸显示。资源包含第三方矢量图及站点图标，不能假定全部为最新官方版本。仅允许映射表中的本地文件，禁止将账户信息发送给外部图标服务。
+- 分类编辑中的“平安保险”是可选插画，与自动识别的账户 Logo 分开维护。社会保障、养老保险、医保、平安保险四项由 `scripts/category_icon_benefits.py` 提供图形，接入生成脚本后同步维护 SVG、`catalog.ts`、`presetGroups.ts` 和 `catalog.test.js`。保留旧预设 ID 及用户已保存的图片，重建时检查无关图形是否被改写。
+- 回归覆盖同名机构、未知名称、支付账户及转账两端的 Logo。转账测试分别核对可见文字、方向、金额符号和图片顺序，避免插入图片后误判文字丢失。Web 单测不包含图库专项，从仓库根目录另跑 `pnpm -C frontend/apps/web exec vitest run --root ../../packages/web-features src/features/sean_category-icons`。
+- 本轮 Web 单测 351 项、图库专项 37 项、前端类型检查、生产构建和后端测试通过。Ruff 仍报告 1292 项，mypy 仍报告 159 项。
+
 ### Sean 分类图片预设
 
-- 分类预设位于 `frontend/packages/web-features/src/features/sean_category-icons/`，入口为分类编辑的“扩展图标”。当前共 203 项：保留原有 186 项，新增 17 个医疗、教育、旅行及居家生活预设；商家筛选分组仍为 12 个电商、16 个超市、4 个便利店。名称、关键词、分组与独立资源必须同步维护，不能用未生成资源占位。
+- 分类预设位于 `frontend/packages/web-features/src/features/sean_category-icons/`，入口为分类编辑的“扩展图标”。本次从 378 项增至 382 项。名称、关键词、分组与独立资源必须同步维护，不能用未生成资源占位。
 - 用户已确认柔和彩色插画风格：浅蓝、薄荷绿、暖黄、蜜桃、淡紫和珊瑚色，统一圆角描边、简洁主体、透明背景。优先批量重绘原生 SVG 并导出 PNG，保证整套风格及手机小尺寸辨识度；不要恢复为全图统一染色或逐张等待 AI 生成整套图库。
 - 正式矢量源为 `assets/pastel-vector-v2/`，由 `scripts/design_category_icons.py` 重建；`scripts/qa/render_category_icons.cjs` 使用可选 sharp 导出 512px 透明 PNG 和 42px/32px 总览，`--additions` 生成新增项目预览。前端只引用打包资源，不依赖 `output/` 或本地设计草稿。
 - 柔彩主体保持原色。收入角标为“＋”，支出角标为“－”，颜色取系统 `--income-rgb` / `--expense-rgb`，不得写死红绿；主题色缺失时使用中性回退并保留符号。转账使用独立“⇄”角标及 `--transfer-rgb`，不使用收入或支出色；该变量缺失时同样采用中性回退。角标按当前分类实际 `kind` 生成，不从预设名称猜测收支类型。

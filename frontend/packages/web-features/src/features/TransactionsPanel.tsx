@@ -1,3 +1,4 @@
+import { AccountBrand } from '../components/AccountBrand'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import {
@@ -312,6 +313,7 @@ export function TransactionsPanel({
       .filter((name, index, self) => self.indexOf(name) === index)
       .sort((a, b) => a.localeCompare(b))
   // 账户隐藏(issue #240):记账/转账选择器排除隐藏账户 —— 不能再往它记新账。
+  const accountByName = new Map(accounts.map(row => [row.name.trim(), row]))
   const hiddenAccountNames = new Set(
     accounts.filter((row) => row.hidden).map((row) => row.name.trim())
   )
@@ -596,7 +598,7 @@ export function TransactionsPanel({
                     <SelectContent>
                       {accountOptionsWithPinned(form.from_account_name).map((name) => (
                         <SelectItem key={name} value={name}>
-                          {name}
+                          <AccountBrand account={accountByName.get(name) ?? { name }} />{name}
                           {hiddenAccountNames.has(name) ? (
                             <span className="ml-1 text-xs text-muted-foreground">
                               {t('accounts.hidden.optionSuffix')}
@@ -620,7 +622,7 @@ export function TransactionsPanel({
                     <SelectContent>
                       {accountOptionsWithPinned(form.to_account_name).map((name) => (
                         <SelectItem key={name} value={name}>
-                          {name}
+                          <AccountBrand account={accountByName.get(name) ?? { name }} />{name}
                           {hiddenAccountNames.has(name) ? (
                             <span className="ml-1 text-xs text-muted-foreground">
                               {t('accounts.hidden.optionSuffix')}
@@ -656,7 +658,7 @@ export function TransactionsPanel({
                     </SelectItem>
                     {accountOptionsWithPinned(form.account_name).map((name) => (
                       <SelectItem key={name} value={name}>
-                        {name}
+                        <AccountBrand account={accountByName.get(name) ?? { name }} />{name}
                         {hiddenAccountNames.has(name) ? (
                           <span className="ml-1 text-xs text-muted-foreground">
                             {t('accounts.hidden.optionSuffix')}

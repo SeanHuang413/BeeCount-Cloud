@@ -28,7 +28,8 @@ describe('账户还款的显示方向', () => {
     it(`${accountId} 显示 ${sign}135、中性转账色和完整路径`, () => {
       const html = render(repayment, accountId)
       expect(html).toMatch(new RegExp(`text-foreground[^>]*>${sign === '+' ? '\\+' : '-'}135\\.00</span>`))
-      expect(html).toContain('农业银行 → 招商银行')
+      expect(html.replace(/<img\b[^>]*>/g, '')).toContain('农业银行 → 招商银行')
+      expect(html).toMatch(/<img [^>]*src="\/icons\/institutions\/abc.svg"[^>]*>农业银行 → <img [^>]*src="\/icons\/institutions\/cmbchina.svg"[^>]*>招商银行/)
       expect(html).toContain(dictionaries.en['enum.txType.transfer'])
       expect(html).toContain('(信用卡还款)')
       expect(html).not.toContain('text-income')

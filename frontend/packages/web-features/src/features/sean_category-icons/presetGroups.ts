@@ -39,6 +39,7 @@ const topics = {
     'medical', 'dha', 'fitness', 'insurance', 'health-check', 'dental-care',
     'hospital-registration', 'medicine', 'eyeglasses', 'inpatient', 'exam-fee', 'tcm',
     'supplements', 'medical-insurance', 'social-insurance',
+    'social-protection', 'pension-insurance', 'medical-cover', 'pingan-insurance',
   ]),
   fun: new Set([
     'game', 'music', 'film', 'membership', 'game-credit', 'cinema',

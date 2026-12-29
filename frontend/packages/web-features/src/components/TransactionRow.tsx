@@ -1,3 +1,4 @@
+import { BrandedAccountName } from './AccountBrand'
 import type { AttachmentRef, ReadCategory, ReadTag, ReadTransaction } from '@beecount/api-client'
 import { useT } from '@beecount/ui'
 
@@ -117,8 +118,8 @@ export function TransactionRow({
   })
   const accountText =
     row.tx_type === 'transfer'
-      ? `${row.from_account_name || '-'} → ${row.to_account_name || '-'}`
-      : row.account_name || '-'
+      ? <><BrandedAccountName name={row.from_account_name} /> → <BrandedAccountName name={row.to_account_name} /></>
+      : row.account_name ? <BrandedAccountName name={row.account_name} /> : '-'
 
   const isCompact = variant === 'compact'
 

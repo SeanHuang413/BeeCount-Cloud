@@ -1,3 +1,4 @@
+import { AccountBrand } from '@beecount/web-features'
 import { useMemo } from 'react'
 import { Card, CardContent, CardHeader, CardTitle, useT } from '@beecount/ui'
 
@@ -72,14 +73,14 @@ export function HomeTopAccounts({ accounts, currency = 'CNY', onSelectAccount }:
                     style={{ background: `${color}18`, border: `1px solid ${color}40` }}
                     aria-hidden
                   >
-                    <img
+                    <AccountBrand account={a.raw} size={22}><img
                       src={iconUrl}
                       alt=""
                       width={20}
                       height={20}
                       className="select-none"
                       draggable={false}
-                    />
+                    /></AccountBrand>
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">

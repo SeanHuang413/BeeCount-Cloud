@@ -1,3 +1,4 @@
+import { BrandedAccountName } from '@beecount/web-features'
 import { useEffect, useMemo, useState } from 'react'
 import { resolveApiUrl, type AttachmentRef, type WorkspaceTag, type WorkspaceTransaction } from '@beecount/api-client'
 import {
@@ -62,8 +63,8 @@ export function TransactionDetailDialog({
   const typeLabel = tx ? t(`enum.txType.${tx.tx_type}`) : ''
   const accountText = tx
     ? tx.tx_type === 'transfer'
-      ? `${tx.from_account_name || '-'} → ${tx.to_account_name || '-'}`
-      : tx.account_name || '-'
+      ? <><BrandedAccountName name={tx.from_account_name} /> → <BrandedAccountName name={tx.to_account_name} /></>
+      : tx.account_name ? <BrandedAccountName name={tx.account_name} /> : '-'
     : '-'
   const attachments = Array.isArray(tx?.attachments) ? tx.attachments : []
   const tagsList =

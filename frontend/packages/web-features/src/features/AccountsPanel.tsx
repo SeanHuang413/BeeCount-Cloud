@@ -1,3 +1,4 @@
+import { AccountBrand } from '../components/AccountBrand'
 import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle } from 'lucide-react'
 
@@ -356,7 +357,7 @@ function HiddenAccountsSection({
                 onClick={() => onClickAccount?.(row)}
                 className="flex min-w-0 flex-1 items-center gap-2 text-left"
               >
-                <TypeIcon type={row.account_type || 'other'} size={20} />
+                <AccountBrand account={row} size={20}><TypeIcon type={row.account_type || 'other'} size={20} /></AccountBrand>
                 <span className="truncate text-sm">{row.name}</span>
                 <span className="shrink-0 rounded bg-muted px-1 py-[1px] text-[9px] font-medium uppercase tracking-wide text-muted-foreground">
                   {t('accounts.hidden.badge')}
@@ -738,7 +739,7 @@ function BankCardTile({
         {/* 顶部：类型图标 + 账户名 + 不计入 pill + 币种 pill */}
         <div className="flex items-center gap-1.5">
           <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-white/95 shadow-sm ring-1 ring-white/50">
-            <TypeIcon type={accountType} size={16} />
+            <AccountBrand account={row} size={18}><TypeIcon type={accountType} size={16} /></AccountBrand>
           </div>
           <div className="min-w-0 flex-1">
             <div className="truncate text-[12px] font-semibold leading-tight drop-shadow-sm">

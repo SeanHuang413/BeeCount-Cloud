@@ -1,3 +1,4 @@
+import { BrandedAccountName } from '@beecount/web-features'
 import type { ReadTransaction } from '@beecount/api-client'
 import { Card, CardContent, CardHeader, CardTitle, useT } from '@beecount/ui'
 
@@ -68,7 +69,7 @@ export function OverviewRecentTransactions({ transactions, onClickTransaction }:
                     </div>
                     <div className="mt-0.5 flex items-center gap-2 text-[11px] text-muted-foreground">
                       <span>{formatDate(tx.happened_at)}</span>
-                      {tx.account_name ? <span>· {tx.account_name}</span> : null}
+                      {tx.account_name ? <span>· <BrandedAccountName name={tx.account_name} /></span> : null}
                       {tx.ledger_name ? <span>· {tx.ledger_name}</span> : null}
                     </div>
                   </div>

@@ -1,3 +1,4 @@
+import { AccountBrand } from '../../components/AccountBrand'
 import { useMemo, useState } from 'react'
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Button } from '@beecount/ui'
@@ -154,7 +155,7 @@ export function BenefitReport({ accounts }: { accounts: BenefitAccount[] }) {
       <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
         {list.map(({ account: a, up, down }) => <button key={a.id} aria-pressed={a.id === selected} onClick={() => select(a.id)}
           className="min-w-0 space-y-1 break-all rounded-xl border bg-card p-3 text-left hover:border-primary/60 aria-pressed:border-primary aria-pressed:bg-primary/5">
-          <span className="block font-medium">{a.name} · {a.currency}</span>
+          <span className="block font-medium"><AccountBrand account={a} size={20} />{a.name} · {a.currency}</span>
           <strong className="block tabular-nums md:text-lg">{cash(a.balance, a.currency)}</strong>
           <span className={'text-xs ' + color(up - down)}>本月 {up > down ? '+' : ''}{cash(up - down, a.currency)}</span>
         </button>)}
@@ -163,7 +164,7 @@ export function BenefitReport({ accounts }: { accounts: BenefitAccount[] }) {
     </section>
     {active && <section className={panel}>
       <div className="flex items-center">
-        <h2 className="break-all font-semibold">{active.account.name} · {active.account.currency}</h2>
+        <h2 className="break-all font-semibold"><AccountBrand account={active.account} size={20} />{active.account.name} · {active.account.currency}</h2>
         <DashboardHelp title="账户余额说明" text="期初余额取自官方账户。保险按现金价值记账，其他账户记录实际划入与支取。" />
       </div>
       <Figures code={active.account.currency} values={[

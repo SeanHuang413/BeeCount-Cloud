@@ -10,6 +10,7 @@ import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from category_icon_benefits import benefit_art
 from category_icon_brands import merchant_art
 from category_icon_additions import additions_art
 from category_icon_finance_transport import finance_transport_art
@@ -329,6 +330,7 @@ ICONS.update(family_digital_art())
 ICONS.update(home_health_art())
 ICONS.update(everyday_art())
 ICONS.update(extended_art(ICONS))
+ICONS.update(benefit_art())
 
 
 def tint(color, amount):

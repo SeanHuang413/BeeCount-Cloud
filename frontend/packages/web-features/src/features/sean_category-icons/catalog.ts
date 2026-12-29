@@ -382,6 +382,10 @@ export const CATEGORY_ICON_PRESETS: readonly CategoryIconPreset[] = [
   { id: "trip-goal", label: "旅游基金", keywords: ["旅行基金"], colorMode: "multicolor", sourceKind: "svg", src: new URL("./assets/pastel-vector-v2/trip-goal.svg", import.meta.url).href, colorSrc: new URL("./assets/pastel-vector-v2/trip-goal.svg", import.meta.url).href },
   { id: "decor-goal", label: "装修基金", keywords: ["装修储蓄"], colorMode: "multicolor", sourceKind: "svg", src: new URL("./assets/pastel-vector-v2/decor-goal.svg", import.meta.url).href, colorSrc: new URL("./assets/pastel-vector-v2/decor-goal.svg", import.meta.url).href },
   { id: "dream-goal", label: "梦想基金", keywords: ["愿望基金"], colorMode: "multicolor", sourceKind: "svg", src: new URL("./assets/pastel-vector-v2/dream-goal.svg", import.meta.url).href, colorSrc: new URL("./assets/pastel-vector-v2/dream-goal.svg", import.meta.url).href },
+  { id: "social-protection", label: "社会保障", keywords: ["社保"], colorMode: "multicolor", sourceKind: "svg", src: new URL("./assets/pastel-vector-v2/social-protection.svg", import.meta.url).href, colorSrc: new URL("./assets/pastel-vector-v2/social-protection.svg", import.meta.url).href },
+  { id: "pension-insurance", label: "养老保险", keywords: ["基本养老保险"], colorMode: "multicolor", sourceKind: "svg", src: new URL("./assets/pastel-vector-v2/pension-insurance.svg", import.meta.url).href, colorSrc: new URL("./assets/pastel-vector-v2/pension-insurance.svg", import.meta.url).href },
+  { id: "medical-cover", label: "医保", keywords: ["医疗保障"], colorMode: "multicolor", sourceKind: "svg", src: new URL("./assets/pastel-vector-v2/medical-cover.svg", import.meta.url).href, colorSrc: new URL("./assets/pastel-vector-v2/medical-cover.svg", import.meta.url).href },
+  { id: "pingan-insurance", label: "平安保险", keywords: ["平安人寿"], colorMode: "multicolor", sourceKind: "svg", src: new URL("./assets/pastel-vector-v2/pingan-insurance.svg", import.meta.url).href, colorSrc: new URL("./assets/pastel-vector-v2/pingan-insurance.svg", import.meta.url).href },
 ]
 
 export function filterCategoryIconPresets(query: string, group: PresetGroup = "all") {
