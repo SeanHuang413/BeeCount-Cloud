@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import {
@@ -6,21 +6,15 @@ import {
   createCategory,
   createTransaction,
   deleteAccount,
-  fetchExchangeRateOverrides,
-  fetchExchangeRates,
-  fetchNetWorthHistory,
   fetchWorkspaceAccounts,
   fetchWorkspaceCategories,
-  fetchWorkspaceTags,
   fetchWorkspaceTransactions,
   updateAccount,
   type ExchangeRateOverride,
   type ExchangeRatesResponse,
-  type NetWorthHistory,
   type ReadAccount,
   type ReadLedger,
   type WorkspaceAccount,
-  type WorkspaceTag,
   type WorkspaceTransaction,
 } from '@beecount/api-client'
 import {
@@ -62,13 +56,13 @@ import {
   splitByCurrency,
   type AccountForm,
   type AssetGroup,
-  type CreditCardStatement,
   type CurrencyBucket,
 } from '@beecount/web-features'
 
 import { NetWorthTrend } from '../../components/dashboard/NetWorthTrend'
 import { ASSET_VIEW_KEY, type AssetView } from '../../lib/assetViewPrefs'
-import { loadCreditCardStatementsBatch } from '../../lib/creditStatementLoader'
+import { useAssetWorkspace } from './sean_workspace/useAssetWorkspace'
+import { WorkspaceProgress } from './sean_workspace/Progress'
 import { routePath } from '../../state/router'
 import {
   dispatchOpenDetailAccount,
@@ -77,8 +71,6 @@ import {
 } from '../../lib/txDialogEvents'
 import { useAuth } from '../../context/AuthContext'
 import { useLedgers } from '../../context/LedgersContext'
-import { usePageCache } from '../../context/PageDataCacheContext'
-import { useSyncRefresh } from '../../context/SyncSocketContext'
 import { localizeError } from '../../i18n/errors'
 import { useLedgerWrite } from '../../app/useLedgerWrite'
 
@@ -250,9 +242,6 @@ function readTrendOrComposition(): AssetView {
  * 账户 / 资产页 —— 账户列表 + CRUD(无 delete,web 只支持创建/编辑)
  * + 账户详情 dialog(点卡片弹出该账户的交易列表,无限滚动)。
  *
- * tags 独立 fetch 一份,只为 AccountDetailDialog 里 TransactionList 渲染
- * tag chip 用 —— 不跟其它 page 共享,每次进入该页现拉。
- *
  * 已知回归:AccountDetailDialog 的附件预览(resolveAttachmentPreviewUrl /
  * onPreviewAttachment)本轮留空,预览功能待 "附件预览共享 hook" 独立 task。
  */
@@ -276,16 +265,8 @@ export function AccountsPage() {
   const ownerWriteLedgerId = ownerWriteLedger?.ledger_id || ''
   const canManageAccounts = Boolean(ownerWriteLedgerId)
 
-  // 主要数据走 PageDataCache —— 切走再切回来立刻显示上次的值,不闪烁。
-  // rows 用 WorkspaceAccount(包含 tx_count / balance 等聚合字段),删除前需要
-  // 看 tx_count 决定是否提示用户(对齐 mobile account_edit_page._delete)。
-  const [rows, setRows] = usePageCache<WorkspaceAccount[]>('accounts:rows', [])
-  const [tags, setTags] = usePageCache<WorkspaceTag[]>('accounts:tags', [])
-  const [creditStatements, setCreditStatements] = usePageCache<Record<string, CreditCardStatement>>(
-    'accounts:creditStatements',
-    {},
-  )
-  const statementReqSeq = useRef(0)
+  const { rows, rates, rateOverrides, netWorthHistory, creditStatements, tasks, refresh } =
+    useAssetWorkspace(token, base, distinctCountedCurrencies)
   const [form, setForm] = useState<AccountForm>(accountDefaults())
   const [externalEditTrigger, setExternalEditTrigger] = useState<{
     seq: number
@@ -313,26 +294,6 @@ export function AccountsPage() {
     }
   }, [trendOrComposition])
 
-  // 多币种折算(只读卡)。主币种存在且账户币种 ≥2 种时,并行拉汇率 + 手动 override,
-  // 任一失败置 null 不阻塞账户列表。单币种 / 无主币种则不渲染卡(零变化)。
-  // key 带 base 维度:切换主币种后不会复用旧 base 的汇率缓存。
-  const [rates, setRates] = usePageCache<ExchangeRatesResponse | null>(
-    base ? `accounts:rates:${base}` : 'accounts:rates:',
-    null,
-  )
-  const [rateOverrides, setRateOverrides] = usePageCache<ExchangeRateOverride[]>(
-    base ? `accounts:rateOverrides:${base}` : 'accounts:rateOverrides:',
-    [],
-  )
-
-  // 净资产趋势(回算每月累积净值,对齐 App 资产页净资产卡的 sparkline)。
-  // 按当前账本分桶:切账本读对应桶,失败置 null 不阻塞账户列表(同 rates/overrides 容错)。
-  const [netWorthHistory, setNetWorthHistory] = usePageCache<NetWorthHistory | null>(
-    // 净值趋势是全局资产(所有账本所有账户),与账本无关 —— 缓存键不带 activeLedgerId。
-    'accounts:netWorthHistory',
-    null,
-  )
-
   // detail 弹窗已迁到 GlobalEntityDialogs(AppShell 顶层),本页只负责
   // dispatch openDetailAccount 事件,弹窗在全局渲染。
 
@@ -344,57 +305,6 @@ export function AccountsPage() {
     (msg: string) => toast.success(msg, t('notice.success')),
     [toast, t]
   )
-
-  const refresh = useCallback(async () => {
-    try {
-      const tzOffsetMinutes = -new Date().getTimezoneOffset()
-      const [accountRows, tagRows, history] = await Promise.all([
-        fetchWorkspaceAccounts(token, { limit: 500 }),
-        fetchWorkspaceTags(token, { limit: 500 }),
-        // 净值趋势是全局资产(账户为 user-global、跨所有账本),绝不按当前账本过滤 ——
-        // 否则切到无交易的账本时趋势会空,而净资产卡(全局账户余额)仍有数据,口径不一致。
-        fetchNetWorthHistory(token, { tzOffsetMinutes }).catch(() => null),
-      ])
-      setRows(accountRows)
-      setTags(tagRows)
-      setNetWorthHistory(history)
-
-      // 信用卡本期账单在后台异步派生，不阻塞账户列表首屏渲染（SWR 缓存兜底）。
-      const seq = ++statementReqSeq.current
-      void loadCreditCardStatementsBatch(token, accountRows)
-        .then((nextStatements) => {
-          if (statementReqSeq.current === seq) {
-            setCreditStatements(nextStatements)
-          }
-        })
-        .catch(() => undefined)
-
-      // 只有"主币种存在 + 计入总资产的账户涉及 ≥2 种币种"才需要折算卡。
-      // 仅由不计入总资产的外币账户造成的伪多币种不得请求汇率或冲刷 accounts:rates:${base} 缓存。
-      const distinct = distinctCountedCurrencies(accountRows)
-      if (base && distinct.size >= 2) {
-        const [r, o] = await Promise.all([
-          fetchExchangeRates(token, base).catch(() => null),
-          fetchExchangeRateOverrides(token).catch(() => [] as ExchangeRateOverride[]),
-        ])
-        setRates(r)
-        setRateOverrides(o)
-      } else {
-        setRates(null)
-        setRateOverrides([])
-      }
-    } catch (err) {
-      notifyError(err)
-    }
-  }, [token, base, notifyError])
-
-  useEffect(() => {
-    void refresh()
-  }, [refresh])
-
-  useSyncRefresh(() => {
-    void refresh()
-  })
 
   const populateEditForm = useCallback(
     (row: ReadAccount) => {
@@ -755,8 +665,12 @@ export function AccountsPage() {
     [base, rows, rates, rateOverrides, t],
   )
 
+  const progress = <WorkspaceProgress page="accounts" tasks={tasks} />
+  if (!tasks.accounts.data) return progress
+
   return (
     <>
+      {progress}
       {/* 资产汇总卡(统一折算视图)—— 四态:
           - converted===null(无账户):不出卡,账户空态由 AccountsPanel 内部引导。
           - converted.needsBase(多币种未设主币种):出「设置主币种」引导卡,按钮跳设置页。

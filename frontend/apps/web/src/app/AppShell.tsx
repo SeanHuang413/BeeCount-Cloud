@@ -6,7 +6,6 @@ import {
   fetchAdminUsers,
   fetchProfileMe,
   fetchReadLedgers,
-  fetchWorkspaceCategories,
   type ProfileMe,
   type ReadLedger,
 } from '@beecount/api-client'
@@ -28,6 +27,7 @@ import { AttachmentCacheProvider, useAttachmentCache } from '../context/Attachme
 import { AuthProvider } from '../context/AuthContext'
 import { LedgersProvider } from '../context/LedgersContext'
 import { SharedLedgerResourcesProvider } from '../context/SharedLedgerResourcesContext'
+import { WorkspaceProvider, useCategoryPrefetch } from '../pages/sections/sean_workspace/Workspace'
 import { PageDataCacheProvider } from '../context/PageDataCacheContext'
 import { SyncSocketProvider, useSyncEvent } from '../context/SyncSocketContext'
 import { AppLayout } from '../layout/AppLayout'
@@ -207,11 +207,13 @@ export function AppShell({ token, onLogout }: Props) {
         refreshLedgers={refreshLedgers}
       >
         <SyncSocketProvider>
+        <WorkspaceProvider>
         <PageDataCacheProvider>
         <AttachmentCacheProvider>
         <AttachmentPreviewProvider>
         <SharedLedgerResourcesProvider>
-        <CategoryIconPrefetcher token={token} />
+        {!['transactions', 'accounts', 'categories', 'tags'].includes(currentSection) &&
+          <CategoryIconPrefetcher token={token} />}
         <AppShellSyncReactor
           refreshLedgers={refreshLedgers}
           refreshProfile={refreshProfile}
@@ -246,6 +248,7 @@ export function AppShell({ token, onLogout }: Props) {
         </AttachmentPreviewProvider>
         </AttachmentCacheProvider>
         </PageDataCacheProvider>
+        </WorkspaceProvider>
         </SyncSocketProvider>
       </LedgersProvider>
     </AuthProvider>
@@ -269,11 +272,12 @@ function applyIncomeColorScheme(incomeIsRed: boolean) {
  * 所以这里调一次 = 全局预热,跟 page 内重复调用零冲突。
  */
 function CategoryIconPrefetcher({ token }: { token: string }) {
+  const prefetch = useCategoryPrefetch()
   const { ensureLoadedMany } = useAttachmentCache()
   useEffect(() => {
     if (!token) return
     let cancelled = false
-    fetchWorkspaceCategories(token, { limit: 500 })
+    prefetch()
       .then((rows) => {
         if (cancelled) return
         const ids = rows
@@ -285,7 +289,7 @@ function CategoryIconPrefetcher({ token }: { token: string }) {
     return () => {
       cancelled = true
     }
-  }, [token, ensureLoadedMany])
+  }, [token, ensureLoadedMany, prefetch])
   return null
 }
 

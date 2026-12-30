@@ -3,8 +3,8 @@ import { useNavigate as useNavigateRR, useSearchParams } from 'react-router-dom'
 
 import { routePath, type AppRoute } from '../../state/router'
 
-import { usePageCache } from '../../context/PageDataCacheContext'
-import { useSyncRefresh } from '../../context/SyncSocketContext'
+import { useDictionary, useWorkspaceRead } from './sean_workspace/Workspace'
+import { WorkspaceProgress } from './sean_workspace/Progress'
 // AvatarDropdown / ChangelogDialog / LogsDialog / MobileBottomNav 已搬到 AppShell。
 // AccountDetailDialog 现仅被 AccountsPage 使用。
 // TagDetailDialog 现仅被 TagsPage 使用。
@@ -56,12 +56,8 @@ import {
   batchDeleteTransactions,
   downloadAttachment,
   type AttachmentRef,
-  type ReadAccount,
-  type ReadCategory,
   type ReadLedger,
-  type ReadTag,
   type ReadTransaction,
-  type WorkspaceTag,
   type ProfileMe,
   deleteLedger,
   createTransaction,
@@ -74,9 +70,6 @@ import {
   type WorkspaceCategory,
   type WorkspaceTransaction,
   fetchProfileMe,
-  fetchWorkspaceAccounts,
-  fetchWorkspaceCategories,
-  fetchWorkspaceTags,
   fetchWorkspaceTransactions,
   patchProfileMe,
   updateLedgerMeta,
@@ -220,10 +213,6 @@ function sectionNeedsLedger(section: AppSection): boolean {
   return ['overview', 'budgets'].includes(section)
 }
 
-function isListSection(section: AppSection): boolean {
-  return ['transactions', 'accounts', 'categories', 'tags'].includes(section)
-}
-
 // wsUrl 已搬到 SyncSocketContext。
 
 
@@ -313,10 +302,6 @@ export function TransactionsPage() {
 
   const [txPage, setTxPage] = useState(1)
   const [txPageSize, setTxPageSize] = useState(TX_PAGE_SIZE_DEFAULT)
-  // accounts / categories / tags 是全局字典,用于 form 下拉选项,跨页面共享一份。
-  const [accounts, setAccounts] = usePageCache<ReadAccount[]>('transactions:accounts', [])
-  const [categories, setCategories] = usePageCache<ReadCategory[]>('transactions:categories', [])
-  const [tags, setTags] = usePageCache<WorkspaceTag[]>('transactions:tags', [])
   // budgets state 已迁到 BudgetsPage。
   // analyticsData / analyticsIncomeRanks 已迁到 OverviewPage。
   // 首页 Hero 支持 月/年/汇总 三个视角切换：预先一次性把三个 scope 拉回来，
@@ -336,10 +321,6 @@ export function TransactionsPage() {
   // adminDevices state 已迁到 SettingsDevicesPage。
   // adminOverview / adminHealth state 已迁到 SettingsHealthPage。
   // logsOpen / changelogOpen 已搬到 AppShell。
-  const [txDictionaryLoading, setTxDictionaryLoading] = useState(false)
-  const [txDictionaryAccounts, setTxDictionaryAccounts] = useState<ReadAccount[]>([])
-  const [txDictionaryCategories, setTxDictionaryCategories] = useState<ReadCategory[]>([])
-  const [txDictionaryTags, setTxDictionaryTags] = useState<ReadTag[]>([])
   // 标签详情弹窗：点击标签卡片时打开，内部用 TransactionList 无限滚动加载
   // 该标签关联的交易。
   // tagDetail * state + TAG_DETAIL_PAGE_SIZE 已迁到 TagsPage。
@@ -432,15 +413,44 @@ export function TransactionsPage() {
     txPage,
     txPageSize,
   ])
-  const txRequest = useRef({ scope: txReadScope, sequence: 0 })
-  txRequest.current.scope = txReadScope
-  const [txResult, setTxResult] = usePageCache<{
-    scope: string
-    items: ReadTransaction[]
-    total: number
-  } | null>(`transactions:${activeLedgerId || '__none__'}:result`, null)
-  const transactions = txResult?.scope === txReadScope ? txResult.items : []
-  const txTotal = txResult?.scope === txReadScope ? txResult.total : 0
+  const txList = useWorkspaceRead('transactions:' + txReadScope, () => {
+    const minNum = Number(txFilterApplied.amountMin || '')
+    const maxNum = Number(txFilterApplied.amountMax || '')
+    const dateFromIso = txFilterApplied.dateFrom
+      ? new Date(`${txFilterApplied.dateFrom}T00:00:00`).toISOString()
+      : undefined
+    const dateToIso = txFilterApplied.dateTo
+      ? (() => {
+          const d = new Date(`${txFilterApplied.dateTo}T00:00:00`)
+          d.setDate(d.getDate() + 1)
+          return d.toISOString()
+        })()
+      : undefined
+
+    return fetchWorkspaceTransactions(token, {
+      ledgerId: activeLedgerId || undefined,
+      userId: txUserId,
+      q: listQuery || undefined,
+      txType: txFilterApplied.txType || undefined,
+      accountName: txFilterApplied.accountName || undefined,
+      categorySyncId: txFilterApplied.categorySyncId || undefined,
+      directOnly: txFilterApplied.directOnly || undefined,
+      tagSyncId: txFilterApplied.tagSyncId || undefined,
+      amountMin: Number.isFinite(minNum) && txFilterApplied.amountMin ? minNum : undefined,
+      amountMax: Number.isFinite(maxNum) && txFilterApplied.amountMax ? maxNum : undefined,
+      dateFrom: dateFromIso,
+      dateTo: dateToIso,
+      limit: txPageSize,
+      offset: (txPage - 1) * txPageSize
+    })
+  }, listQuery ? 160 : 0)
+  const transactions = txList.data?.items ?? []
+  const txTotal = txList.data?.total ?? 0
+  useEffect(() => {
+    if (txList.pending || txList.failed || !txTotal || txPage <= 1 || transactions.length) return
+    const lastPage = Math.max(1, Math.ceil(txTotal / txPageSize))
+    if (lastPage !== txPage) setTxPage(lastPage)
+  }, [txList.pending, txList.failed, txTotal, transactions.length, txPage, txPageSize])
   const [txFilterOpen, setTxFilterOpen] = useState(false)
   // filter dialog 内嵌的 category / tag picker。这两个 dialog 跟 filter dialog
   // 同级渲染(filter dialog z-index 之外),避免嵌套 dialog 导致 portal 抖动。
@@ -448,6 +458,22 @@ export function TransactionsPage() {
   const [txFilterTagPickerOpen, setTxFilterTagPickerOpen] = useState(false)
 
   const [txForm, setTxForm] = useState<TxForm>(txDefaults)
+  // Editor resources can belong to a different owner than the list filters.
+  const editorUser = isAdminUser && txForm.editingId && txForm.editingOwnerUserId.trim()
+    ? txForm.editingOwnerUserId.trim() : txUserId ?? (isAdminUser ? sessionUserId || undefined : undefined)
+  const editorAccounts = useDictionary('accounts', editorUser)
+  const editorCategories = useDictionary('categories', editorUser)
+  const editorTags = useDictionary('tags', editorUser)
+  const listAccounts = useDictionary('accounts', txUserId)
+  const listCategories = useDictionary('categories', txUserId)
+  const accounts = listAccounts.data ?? []
+  const categories = listCategories.data ?? []
+  const txDictionaryAccounts = editorAccounts.data ?? []
+  const txDictionaryCategories = editorCategories.data ?? []
+  const txDictionaryTags = editorTags.data ?? []
+  const txTasks = { transactions: txList, accounts: editorAccounts, categories: editorCategories, tags: editorTags }
+  const txDictionaryLoading = !isAdminResolved || [editorAccounts, editorCategories, editorTags]
+    .some(task => task.pending || task.failed)
   // tx dialog 显隐 lift 到 page,这样"新建交易"按钮可以跟搜索/筛选放同一
   // 行(panel 自己不再渲染按钮 + dialog state)。编辑流程通过 onEdit 回调
   // 设 form 后 page 这里 setOpen(true)。
@@ -661,112 +687,9 @@ export function TransactionsPage() {
     // overview 的 fetch 已由 OverviewPage 自持。
 
     if (section === 'transactions') {
-      // 交易是账本内的,按 ledger 过滤;账户/分类/标签都是 **用户全局**
-      // (Flutter schema:Categories/Accounts/Tags 表都没 ledger_id 字段,一套
-      // 跨所有账本共享)—— 拉字典不要按 ledger 过滤,避免多账本下漏数据。
-      // An earlier navigation or refresh callback can resume after the active filters change.
-      if (txRequest.current.scope !== txReadScope) return
-      const sequence = ++txRequest.current.sequence
-      // 把 filter draft / 应用值里 stringy 的字段转成 server 期望的形式:
-      //   - amountMin/Max: '' → undefined,'12.5' → 12.5
-      //   - dateFrom: 'YYYY-MM-DD' → ISO datetime 当天 00:00 (UTC)
-      //   - dateTo:   'YYYY-MM-DD' → ISO datetime **次日** 00:00 (UTC),
-      //     server 端用 happened_at < date_to,正好覆盖整个 dateTo 当天
-      const minNum = Number(txFilterApplied.amountMin || '')
-      const maxNum = Number(txFilterApplied.amountMax || '')
-      const dateFromIso = txFilterApplied.dateFrom
-        ? new Date(`${txFilterApplied.dateFrom}T00:00:00`).toISOString()
-        : undefined
-      const dateToIso = txFilterApplied.dateTo
-        ? (() => {
-            const d = new Date(`${txFilterApplied.dateTo}T00:00:00`)
-            d.setDate(d.getDate() + 1)
-            return d.toISOString()
-          })()
-        : undefined
-
-      const [txPageResult, accountRows, categoryRows, tagRows] = await Promise.all([
-        fetchWorkspaceTransactions(token, {
-          ledgerId: ledgerId || undefined,
-          userId: txUserId,
-          q: listQuery || undefined,
-          txType: txFilterApplied.txType || undefined,
-          accountName: txFilterApplied.accountName || undefined,
-          categorySyncId: txFilterApplied.categorySyncId || undefined,
-          directOnly: txFilterApplied.directOnly || undefined,
-          tagSyncId: txFilterApplied.tagSyncId || undefined,
-          amountMin: Number.isFinite(minNum) && txFilterApplied.amountMin ? minNum : undefined,
-          amountMax: Number.isFinite(maxNum) && txFilterApplied.amountMax ? maxNum : undefined,
-          dateFrom: dateFromIso,
-          dateTo: dateToIso,
-          limit: txPageSize,
-          offset: (txPage - 1) * txPageSize
-        }),
-        fetchWorkspaceAccounts(token, { userId: txUserId, limit: 500 }),
-        fetchWorkspaceCategories(token, { userId: txUserId, limit: 500 }),
-        fetchWorkspaceTags(token, { userId: txUserId, limit: 500 })
-      ])
-      if (txRequest.current.scope !== txReadScope || txRequest.current.sequence !== sequence) return
-      setTxResult({ scope: txReadScope, items: txPageResult.items, total: txPageResult.total })
-      if (txPageResult.total > 0 && txPage > 1 && txPageResult.items.length === 0) {
-        const lastPage = Math.max(1, Math.ceil(txPageResult.total / txPageSize))
-        if (lastPage !== txPage) {
-          setTxPage(lastPage)
-          return
-        }
-      }
-      setAccounts(accountRows)
-      setCategories(categoryRows)
-      setTags(tagRows)
+      await Promise.all(Object.values(txTasks).map(task => task.refresh()))
       return
     }
-
-    // section === 'admin-users' 已由 AdminUsersPage 自持 fetch,不在 shared
-    // refreshSectionData 里处理。
-
-    // accounts / categories / tags 是用户全局的(Flutter schema 里表都没
-    // ledger_id),跨账本共享一套。拉列表不要按 ledger 过滤,否则切账本会
-    // 看到"分类没了"的假象。
-    const userGlobalUserId = isAdminUser && listUserFilter !== '__all__' ? listUserFilter : undefined
-
-    if (section === 'accounts') {
-      setAccounts(
-        await fetchWorkspaceAccounts(token, {
-          userId: userGlobalUserId,
-          q: listQuery || undefined,
-          limit: 500
-        })
-      )
-      return
-    }
-
-    if (section === 'categories') {
-      setCategories(
-        await fetchWorkspaceCategories(token, {
-          userId: userGlobalUserId,
-          q: listQuery || undefined,
-          limit: 500
-        })
-      )
-      return
-    }
-
-    if (section === 'tags') {
-      setTags(
-        await fetchWorkspaceTags(token, {
-          userId: userGlobalUserId,
-          q: listQuery || undefined,
-          limit: 500
-        })
-      )
-      return
-    }
-
-    // budgets 的 fetch 已由 BudgetsPage 自持。
-
-    // settings-devices 的 fetch 已由 SettingsDevicesPage 自持。
-
-    // settings-health 的 fetch 已由 SettingsHealthPage 自持。
 
     if (section === 'settings-profile') {
       await loadProfile()
@@ -787,43 +710,10 @@ export function TransactionsPage() {
     await refreshSectionData(effectiveLedgerId, section)
   }
 
-  // WS / polling 事件触发时用这个：不止刷当前 section，也把 tags/categories/accounts
-  // 都重新拉一遍。否则用户停留在"交易"页看不到新建的标签，切过去时仍是旧缓存。
-  // 交易数据在 section='transactions' 分支里已经并行 fetch 了四类；这里补齐非交易
-  // 活动页时其他三类的兜底。
-  const refreshAllSections = async () => {
-    const firstLedgerId = await loadLedgers()
-    const section = route.section
-    const effectiveLedgerId = activeLedgerId || firstLedgerId
-    if (sectionNeedsLedger(section) && effectiveLedgerId) {
-      await loadLedgerBase(effectiveLedgerId)
-    }
-    await Promise.all([
-      refreshSectionData(effectiveLedgerId, section),
-      section === 'tags' ? Promise.resolve() : refreshSectionData(effectiveLedgerId, 'tags'),
-      section === 'categories' ? Promise.resolve() : refreshSectionData(effectiveLedgerId, 'categories'),
-      section === 'accounts' ? Promise.resolve() : refreshSectionData(effectiveLedgerId, 'accounts'),
-    ])
-  }
-
+  const sessionError = Object.values(txTasks).find(task => isSessionError(task.error))?.error
   useEffect(() => {
-    let cancelled = false
-    const run = async () => {
-      try {
-        await refreshCurrent()
-      } catch (err) {
-        if (!cancelled) {
-          handleTopLevelLoadError(err)
-        }
-      }
-    }
-    void run()
-    return () => {
-      cancelled = true
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [route.section, route.ledgerId])
-
+    if (sessionError) handleTopLevelLoadError(sessionError)
+  }, [sessionError])
 
   // profileMe 初次拉取已由 AppShell 负责,这里只在 isAdmin 解析完后
   // 同步 profileDisplayName(待 SettingsProfilePage 迁走后可连 displayName
@@ -852,15 +742,6 @@ export function TransactionsPage() {
     setEditLedgerName(selectedLedger.ledger_name)
     setEditCurrency(selectedLedger.currency)
   }, [selectedLedger])
-
-  // WS / polling / drain 全部搬到 AppShell 的 SyncSocketProvider。本页只订阅
-  // 数据类事件触发自己的 refresh。profile_change 由 AppShell 自己 refreshProfile,
-  // 此处不用订。
-  const refreshAllSectionsRef = useRef(refreshAllSections)
-  refreshAllSectionsRef.current = refreshAllSections
-  useSyncRefresh(() => {
-    void refreshAllSectionsRef.current()
-  })
 
   useEffect(() => {
     if (route.section !== 'transactions') return
@@ -948,55 +829,6 @@ export function TransactionsPage() {
     setSearchParams(next, { replace: true })
   }, [route.section, searchParams, canWriteTx, setSearchParams])
 
-  // 列表类 section / admin / 设备 / 健康 页的数据加载。合并了"filter 变化
-  // 刷新" + "切账本刷新" 两条触发路径 —— 原来分两个 useEffect 都调同一个
-  // refreshSectionData,StrictMode 双击下刷新分类页会看到 5 次重复请求。
-  // 现在单 effect + loadLedgerBase 串行,deps 汇到一起,一次 render 只发一轮。
-  useEffect(() => {
-    const section = route.section
-    if (
-      !isListSection(section) &&
-      section !== 'admin-users' &&
-      section !== 'settings-devices' &&
-      section !== 'settings-health'
-    ) {
-      return
-    }
-    // 需要 ledger 的 section(用户还没选/没拉到 ledger 列表时静默等待)
-    if (sectionNeedsLedger(section) && !activeLedgerId) return
-
-    let cancelled = false
-    const run = async () => {
-      try {
-        // 切账本 / 进页面时要更新 base_change_id 给写操作用。section 不需要
-        // ledger 时(admin-users 等)不调,避免无意义请求。
-        if (sectionNeedsLedger(section) && activeLedgerId) {
-          await loadLedgerBase(activeLedgerId)
-        }
-        if (cancelled) return
-        await refreshSectionData(activeLedgerId || '', section)
-      } catch (err) {
-        if (!cancelled) {
-          setErrorNotice(renderError(err))
-        }
-      }
-    }
-    void run()
-    return () => {
-      cancelled = true
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    listUserFilter,
-    listQuery,
-    txFilterApplied,
-    route.section,
-    isAdminUser,
-    activeLedgerId,
-    txPage,
-    txPageSize
-  ])
-
   useEffect(() => {
     if (route.section !== 'transactions') return
     if (txPage !== 1) {
@@ -1004,25 +836,6 @@ export function TransactionsPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeLedgerId, listUserFilter, listQuery, txFilterApplied.txType, txFilterApplied.accountName, route.section])
-
-  useEffect(() => {
-    if (route.section !== 'transactions' || !isAdminResolved) return
-    let cancelled = false
-    const run = async () => {
-      try {
-        await loadTxDictionaries()
-      } catch (err) {
-        if (!cancelled) {
-          setErrorNotice(renderError(err))
-        }
-      }
-    }
-    void run()
-    return () => {
-      cancelled = true
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [route.section, isAdminResolved, isAdminUser, listUserFilter, txForm.editingId, txForm.editingOwnerUserId, sessionUserId])
 
   useEffect(() => {
     const allowedIds = new Set(txWriteLedgerOptions.map((ledger) => ledger.ledger_id))
@@ -1034,52 +847,12 @@ export function TransactionsPage() {
     setTxWriteLedgerId(txWriteLedgerOptions[0]?.ledger_id || '')
   }, [txWriteLedgerId, txWriteLedgerOptions, activeLedgerId])
 
-  const resolveTxDictionaryUserId = (): string | undefined => {
-    if (!isAdminUser) return undefined
-    if (txForm.editingId && txForm.editingOwnerUserId.trim()) {
-      return txForm.editingOwnerUserId.trim()
-    }
-    if (listUserFilter !== '__all__') {
-      return listUserFilter
-    }
-    return sessionUserId || undefined
-  }
-
   const resolveWorkspaceTargetUserId = (editingOwnerUserId?: string): string | undefined => {
     if (isAdminUser) {
       if (editingOwnerUserId && editingOwnerUserId.trim()) return editingOwnerUserId.trim()
       if (listUserFilter !== '__all__') return listUserFilter
     }
     return sessionUserId || undefined
-  }
-
-  const loadTxDictionaries = async () => {
-    const targetUserId = resolveTxDictionaryUserId()
-    // 账户 / 分类 / 标签在本产品里是"用户级"的 —— 一个用户的所有账本共享一套，
-    // 所以这里拉全量，不按 ledger 过滤。具体哪些账户能在某个账本做交易的校验
-    // 交给下面 useMemo（同币种 + 非估值账户）。
-    setTxDictionaryLoading(true)
-    try {
-      const [accountRows, categoryRows, tagRows] = await Promise.all([
-        fetchWorkspaceAccounts(token, {
-          userId: targetUserId,
-          limit: 2000
-        }),
-        fetchWorkspaceCategories(token, {
-          userId: targetUserId,
-          limit: 2000
-        }),
-        fetchWorkspaceTags(token, {
-          userId: targetUserId,
-          limit: 2000
-        })
-      ])
-      setTxDictionaryAccounts(accountRows)
-      setTxDictionaryCategories(categoryRows)
-      setTxDictionaryTags(tagRows)
-    } finally {
-      setTxDictionaryLoading(false)
-    }
   }
 
   const renderError = (err: unknown): string => localizeError(err, t)
@@ -1870,7 +1643,8 @@ export function TransactionsPage() {
                   onExit={exitSelection}
                 />
               ) : null}
-              <TransactionsPanel
+              <WorkspaceProgress page="transactions" tasks={txTasks} />
+              {(txList.data || txDialogOpen) && <TransactionsPanel
                 baseCurrency={txWriteLedgerCurrency}
                 currencyRates={txCurrencyRates}
                 noteDisplayMode={profileMe?.appearance?.note_display_mode ?? 'category'}
@@ -1969,7 +1743,7 @@ export function TransactionsPage() {
                   // 派发全局 detail 事件,弹窗由 GlobalEntityDialogs 渲染
                   dispatchOpenDetailTx(row as WorkspaceTransaction)
                 }}
-              />
+              />}
               <BatchDeleteDialog
                 open={batchDeleteOpen}
                 count={selectedTxIds.size}

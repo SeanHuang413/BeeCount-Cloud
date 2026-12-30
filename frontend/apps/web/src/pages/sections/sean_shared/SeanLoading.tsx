@@ -1,43 +1,47 @@
-import { useLayoutEffect, useState } from 'react'
-import { Loader2 } from 'lucide-react'
+import { createContext, useContext, useLayoutEffect, useState } from 'react'
 import { observeReportReads } from '@beecount/api-client'
+import { useT } from '@beecount/ui'
+import { TopLoading } from '../sean_workspace/Progress'
 
-export function SeanLoading() {
-  const [visible, setVisible] = useState(false)
+export const ReportFallback = createContext<((loading: boolean) => void) | null>(null)
+
+// Report routes share one indicator across lazy modules and subsequent data reads.
+export function useReportFallback() {
+  const setLoading = useContext(ReportFallback)
+  useLayoutEffect(() => {
+    setLoading?.(true)
+    return () => setLoading?.(false)
+  }, [setLoading])
+  return setLoading !== null
+}
+
+export function SeanLoading({ opening }: { opening: boolean }) {
+  const t = useT()
+  const [reading, setReading] = useState(false)
   useLayoutEffect(() => {
     let active = true
     let pending = 0
-    let started: number | undefined
-    let show: number | undefined
+    let started = 0
     let hide: number | undefined
     const unsubscribe = observeReportReads(() => {
       window.clearTimeout(hide)
       if (++pending === 1) {
-        started ??= performance.now()
-        show = window.setTimeout(() => setVisible(true), Math.max(0, 120 - (performance.now() - started)))
+        started = performance.now()
+        setReading(true)
       }
       return () => {
         if (!active || --pending) return
-        window.clearTimeout(show)
-        // Keep one indicator across paginated reads and dependent requests.
-        hide = window.setTimeout(() => {
-          started = undefined
-          setVisible(false)
-        }, 180)
+        // The shared bar delays its own entrance. Fast cache hits must not
+        // extend its lifetime past that delay. Bridge gaps between long reads.
+        if (performance.now() - started < 120) setReading(false)
+        else hide = window.setTimeout(() => setReading(false), 150)
       }
     })
     return () => {
       active = false
       unsubscribe()
-      window.clearTimeout(show)
       window.clearTimeout(hide)
     }
   }, [])
-  if (!visible) return null
-  return <div role="status" className="pointer-events-none fixed inset-x-0 top-16 z-50 flex justify-center">
-    <div className="flex items-center gap-2 rounded-full border bg-background px-4 py-2 text-sm font-medium text-foreground shadow-md">
-      <Loader2 aria-hidden="true" className="size-4 animate-spin text-primary motion-reduce:animate-none" />
-      正在加载数据…
-    </div>
-  </div>
+  return opening || reading ? <TopLoading label={t('common.loading')} /> : null
 }

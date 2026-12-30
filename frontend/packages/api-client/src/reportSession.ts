@@ -14,7 +14,17 @@ export function installReportSession(next: ReportSession) {
   }
 }
 
+const workspaceWrites = new Set<() => void>()
+
+export function subscribeWorkspaceWrites(listener: () => void) {
+  workspaceWrites.add(listener)
+  return () => { workspaceWrites.delete(listener) }
+}
+
 export function clearReportReads(path?: string) {
+  if (path && /^\/(write|ledgers|read|import|sync\/push)(?:[/?]|$)/.test(path)) {
+    for (const listener of workspaceWrites) listener()
+  }
   session?.clear(path)
 }
 

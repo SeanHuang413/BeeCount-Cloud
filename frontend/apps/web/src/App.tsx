@@ -1,9 +1,11 @@
+import { WorkspaceSkeleton } from './pages/sections/sean_workspace/Progress'
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 
 import { API_BASE, clearStoredSession, configureHttp, getStoredUserId, refreshAuth } from '@beecount/api-client'
 import { useT } from '@beecount/ui'
 
+import { useReportFallback } from './pages/sections/sean_shared/SeanLoading'
 import { SeanReportRoutes } from './pages/sections/sean_shared/SeanReportCache'
 import { AppShell } from './app/AppShell'
 import { RequireAuth } from './app/router'
@@ -128,6 +130,7 @@ const SeanAccountReconciliationPage = lazy(() =>
 /** 路由切换时的 Suspense fallback。section 切换通常 < 200ms,加个轻量
  *  loading shell 避免白屏闪烁。 */
 function RouteFallback() {
+  if (useReportFallback()) return null
   return (
     <div className="flex h-32 items-center justify-center">
       <div className="h-5 w-5 animate-spin rounded-full border-2 border-muted border-t-primary" />
@@ -255,7 +258,7 @@ function AppRoutes() {
         <Route
           path="transactions"
           element={
-            <Suspense fallback={<RouteFallback />}>
+            <Suspense fallback={<WorkspaceSkeleton page="transactions" />}>
               <TransactionsPage />
             </Suspense>
           }
@@ -361,7 +364,7 @@ function AppRoutes() {
         <Route
           path="accounts"
           element={
-            <Suspense fallback={<RouteFallback />}>
+            <Suspense fallback={<WorkspaceSkeleton page="accounts" />}>
               <AccountsPage />
             </Suspense>
           }
@@ -369,7 +372,7 @@ function AppRoutes() {
         <Route
           path="categories"
           element={
-            <Suspense fallback={<RouteFallback />}>
+            <Suspense fallback={<WorkspaceSkeleton page="categories" />}>
               <CategoriesPage />
             </Suspense>
           }
@@ -377,7 +380,7 @@ function AppRoutes() {
         <Route
           path="tags"
           element={
-            <Suspense fallback={<RouteFallback />}>
+            <Suspense fallback={<WorkspaceSkeleton page="tags" />}>
               <TagsPage />
             </Suspense>
           }

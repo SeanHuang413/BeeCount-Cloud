@@ -1,5 +1,5 @@
-import { createContext, useLayoutEffect, useMemo } from 'react'
-import { SeanLoading } from './SeanLoading'
+import { createContext, useLayoutEffect, useMemo, useState } from 'react'
+import { ReportFallback, SeanLoading } from './SeanLoading'
 import { Outlet, useLocation } from 'react-router-dom'
 import { createRequestQueue } from '../../../lib/sean_requestQueue'
 import { createReportRefresh } from './reportRefresh'
@@ -132,5 +132,9 @@ export function SeanReportRoutes() {
   const refresh = useMemo(createReportRefresh, [])
   useLayoutEffect(refresh.listen, [refresh])
   useSyncEvent('any', refresh.receive)
-  return <ReportCache.Provider value={cache}><SeanLoading key={location.key} /><Outlet /></ReportCache.Provider>
+  const [opening, setOpening] = useState(false)
+  return <ReportCache.Provider value={cache}>
+    <SeanLoading key={location.key} opening={opening} />
+    <ReportFallback.Provider value={setOpening}><Outlet /></ReportFallback.Provider>
+  </ReportCache.Provider>
 }

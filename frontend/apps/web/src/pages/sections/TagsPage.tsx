@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 
 import {
   createTag,
   deleteTag,
-  fetchWorkspaceTags,
   fetchWorkspaceTransactions,
   updateTag,
   type ReadTag,
@@ -22,8 +21,8 @@ import { dispatchOpenDetailTag } from '../../lib/txDialogEvents'
 import { useLedgerWrite } from '../../app/useLedgerWrite'
 import { useAuth } from '../../context/AuthContext'
 import { useLedgers } from '../../context/LedgersContext'
-import { usePageCache } from '../../context/PageDataCacheContext'
-import { useSyncRefresh } from '../../context/SyncSocketContext'
+import { useDictionary } from './sean_workspace/Workspace'
+import { WorkspaceProgress } from './sean_workspace/Progress'
 import { localizeError } from '../../i18n/errors'
 
 const TAG_DETAIL_PAGE_SIZE = 20
@@ -40,7 +39,9 @@ export function TagsPage() {
   const { activeLedgerId } = useLedgers()
   const { retryOnConflict, isWriteConflict } = useLedgerWrite()
 
-  const [rows, setRows] = usePageCache<WorkspaceTag[]>('tags:rows', [])
+  const list = useDictionary('tags')
+  const rows = useMemo(() => list.data?.slice(0, 500) ?? [], [list.data])
+  const refresh = list.refresh
   const [form, setForm] = useState<TagForm>(tagDefaults())
   const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null)
 
@@ -55,22 +56,6 @@ export function TagsPage() {
     (msg: string) => toast.success(msg, t('notice.success')),
     [toast, t]
   )
-
-  const refresh = useCallback(async () => {
-    try {
-      setRows(await fetchWorkspaceTags(token, { limit: 500 }))
-    } catch (err) {
-      notifyError(err)
-    }
-  }, [token, notifyError])
-
-  useEffect(() => {
-    void refresh()
-  }, [refresh])
-
-  useSyncRefresh(() => {
-    void refresh()
-  })
 
   const tagStatsById = useMemo(() => {
     const out: Record<string, { count: number; expense: number; income: number }> = {}
@@ -125,8 +110,12 @@ export function TagsPage() {
   }
 
 
+  const progress = <WorkspaceProgress page="tags" tasks={{ tags: list }} />
+  if (!list.data) return progress
+
   return (
     <>
+      {progress}
       <TagsPanel
         form={form}
         rows={rows}

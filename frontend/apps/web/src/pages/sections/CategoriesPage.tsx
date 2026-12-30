@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   createCategory,
   deleteCategory,
-  fetchWorkspaceCategories,
   fetchWorkspaceTags,
   fetchWorkspaceTransactions,
   updateCategory,
@@ -27,8 +26,8 @@ import { dispatchOpenDetailCategory } from '../../lib/txDialogEvents'
 import { useAttachmentCache } from '../../context/AttachmentCacheContext'
 import { useAuth } from '../../context/AuthContext'
 import { useLedgers } from '../../context/LedgersContext'
-import { usePageCache } from '../../context/PageDataCacheContext'
-import { useSyncRefresh } from '../../context/SyncSocketContext'
+import { useDictionary } from './sean_workspace/Workspace'
+import { WorkspaceProgress } from './sean_workspace/Progress'
 import { localizeError } from '../../i18n/errors'
 import { CategoryBulkIconAction } from './sean_category-icons/CategoryBulkIconAction'
 
@@ -48,7 +47,9 @@ export function CategoriesPage() {
   const { retryOnConflict, isWriteConflict } = useLedgerWrite()
   const { previewMap: iconPreviewByFileId, ensureLoadedMany } = useAttachmentCache()
 
-  const [rows, setRows] = usePageCache<WorkspaceCategory[]>('categories:rows', [])
+  const list = useDictionary('categories')
+  const rows = useMemo(() => list.data?.slice(0, 500) ?? [], [list.data])
+  const refresh = list.refresh
   const [form, setForm] = useState<CategoryForm>(categoryDefaults())
   const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null)
   // 编辑 dialog 受控开关 — CategoriesPanel 行编辑、CategoryDetailDialog 联动
@@ -67,22 +68,6 @@ export function CategoriesPage() {
     (msg: string) => toast.success(msg, t('notice.success')),
     [toast, t]
   )
-
-  const refresh = useCallback(async () => {
-    try {
-      setRows(await fetchWorkspaceCategories(token, { limit: 500 }))
-    } catch (err) {
-      notifyError(err)
-    }
-  }, [token, notifyError])
-
-  useEffect(() => {
-    void refresh()
-  }, [refresh])
-
-  useSyncRefresh(() => {
-    void refresh()
-  })
 
   // 通过共享 AttachmentCache 惰性加载自定义图标。rows 更新时把所有
   // icon_cloud_file_id push 给 context,context 内部自己去重 + dedupe inflight。
@@ -176,8 +161,12 @@ export function CategoriesPage() {
     }
   }
 
+  const progress = <WorkspaceProgress page="categories" tasks={{ categories: list }} />
+  if (!list.data) return progress
+
   return (
     <>
+      {progress}
       <CategoriesPanel
         headerActions={<CategoryBulkIconAction onUpdated={refresh} />}
         form={form}
