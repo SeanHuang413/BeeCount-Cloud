@@ -1,3 +1,5 @@
+import { BudgetIcons, BudgetIcon } from '../sean_budget-analysis/BudgetIcons'
+import { RecordIcon } from '../sean_shared/RecordIcon'
 import { DashboardHelp } from '../sean_dashboard/Help'
 import { TrendHelp } from './TrendHelp'
 import { useEffect, useMemo, useState } from 'react'
@@ -57,12 +59,12 @@ export function SeanCategoryTrendsPanel(props: Props) {
   const ranked = (title: string, rows: CategoryTrend[], rising: boolean) => <Card>
     <CardHeader><CardTitle className="flex items-center justify-between gap-2">{title}<TrendHelp label={`${title}说明`} text="按一级分类汇总的变化金额排列；点击分类查看两个期间的交易。" /></CardTitle><CardDescription>{analysis.comparisonMonth} 对比 {comparisonLabel}</CardDescription></CardHeader>
     <CardContent className="space-y-2">{rows.map((row) => <button type="button" key={row.id} onClick={() => openComparison(row)} className="flex w-full items-center justify-between gap-3 rounded-lg bg-muted/30 p-3 text-left hover:bg-muted/60">
-      <span className="min-w-0"><span className="block truncate text-sm font-medium">{row.name}</span><span className="text-xs text-muted-foreground">{row.previous.count} → {row.current.count} 笔 · {change(row)}</span></span>
+      <span className="min-w-0"><span className="block truncate text-sm font-medium"><BudgetIcon id={row.id} />{row.name}</span><span className="text-xs text-muted-foreground">{row.previous.count} → {row.current.count} 笔 · {change(row)}</span></span>
       <span className={`shrink-0 font-mono text-sm ${rising ? 'text-expense' : 'text-income'}`}>{rising ? '+' : '−'}{money(Math.abs(row.delta), currency)}</span>
     </button>)}{!rows.length && <p className="py-5 text-sm text-muted-foreground">暂无{rising ? '增加' : '减少'}的分类。</p>}</CardContent>
   </Card>
 
-  return <div className="space-y-5">
+  return <BudgetIcons categories={categories} previews={{}}><div className="space-y-5">
     <div className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-2xl font-bold tracking-tight">分类消费趋势<DashboardHelp title="统计口径" text={`读取 ${new Date(now.getFullYear(),now.getMonth()-12,1).toLocaleDateString()} 至 ${now.toLocaleDateString()}，共 ${transactions.length.toLocaleString()} / ${total.toLocaleString()} 笔，更新于 ${now.toLocaleTimeString()}。仅统计当前账本有效支出，按 ${currency} 本位币快照计算。一级分类含直属子分类，父级未确认的单列。最多读取 13 个月、10,000 笔，含对比基线。`}/></h1></div><Button variant="outline" onClick={onRefresh} disabled={loading}>{loading ? '正在加载…' : '刷新'}</Button></div>
     <div className="space-y-1 text-xs leading-relaxed text-muted-foreground empty:hidden">
       {truncated && <p className="font-medium text-destructive">数据超过读取上限或分页未完整返回，以下结果仅覆盖已读取交易，较早月份可能不完整。</p>}
@@ -86,7 +88,7 @@ export function SeanCategoryTrendsPanel(props: Props) {
       <Card><CardHeader><CardTitle className="flex items-center justify-between gap-2">分类月度趋势<TrendHelp label="月度趋势说明" text="曲线显示所选分类各月支出；当前月尚未结束。点击月份查看明细。分类选择与下方月度对比独立。" /></CardTitle></CardHeader><CardContent>
         <div className="mb-4 space-y-2"><CategoryTrendSelect selection={selection} categories={categories} label="月度趋势" /><p className="text-xs text-muted-foreground">当前查看：{selected.name}</p></div>
         {analysis.all.items.length ? <div className="h-64"><ResponsiveContainer width="100%" height="100%"><LineChart data={selected.months}><CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} /><XAxis dataKey="month" tickFormatter={(value: string) => value.slice(5)} /><YAxis width={58} tickFormatter={(value: number) => value >= 10000 ? `${(value / 10000).toFixed(1)}万` : `${Math.round(value)}`} /><Tooltip formatter={((value: number) => [money(value, currency), '支出']) as never} /><Line type="monotone" dataKey="amount" stroke="rgb(var(--expense-rgb))" strokeWidth={2.5} name="支出" /></LineChart></ResponsiveContainer></div> : <p className="py-10 text-center text-sm text-muted-foreground">当前范围没有可统计的支出。</p>}
-        <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{[...selected.months].reverse().map((row) => <button type="button" key={row.month} className="rounded-lg border p-3 text-left hover:bg-muted/30" onClick={() => openDetails(`${selected.name} · ${row.month}`, selected.items, { row: selected, month: row.month })}><span className="flex items-center justify-between gap-2 text-sm"><span>{row.month}{row.month === trendMonthKey(now) ? ' · 未结束' : ''}</span><span className="font-mono text-expense">{money(row.amount, currency)}</span></span><span className="mt-1 block text-xs text-muted-foreground">{row.count} 笔 · 平均单笔 {money(row.average, currency)}</span></button>)}</div>
+        <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{[...selected.months].reverse().map((row) => <button type="button" key={row.month} className="rounded-lg border p-3 text-left hover:bg-muted/30" onClick={() => openDetails(`${selected.name} · ${row.month}`, selected.items, { row: selected, month: row.month })}><span className="flex items-center justify-between gap-2 text-sm"><span><RecordIcon kind="month" />{row.month}{row.month === trendMonthKey(now) ? ' · 未结束' : ''}</span><span className="font-mono text-expense">{money(row.amount, currency)}</span></span><span className="mt-1 block text-xs text-muted-foreground">{row.count} 笔 · 平均单笔 {money(row.average, currency)}</span></button>)}</div>
       </CardContent></Card>
       <div className="grid gap-5 lg:grid-cols-2">{ranked('支出增加最多的分类', increases, true)}{ranked('支出减少最多的分类', decreases, false)}</div>
       <SeanCategoryMonthlyDetails rows={analysis.rows} parentRows={analysis.rows} leafRows={leafAnalysis.rows} categories={categories} monthKeys={analysis.monthKeys} currentMonth={trendMonthKey(now)}
@@ -94,5 +96,5 @@ export function SeanCategoryTrendsPanel(props: Props) {
 
     </>}
     {detail && <CategoryTrendDetailDialog detail={detail} currency={currency} currentMonth={trendMonthKey(now)} format={value => money(value, currency)} onClose={() => setDetail(null)} />}
-  </div>
+  </div></BudgetIcons>
 }

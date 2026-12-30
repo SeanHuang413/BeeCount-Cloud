@@ -1,4 +1,4 @@
-import { AccountBrand } from '../../components/AccountBrand'
+import { RecordIcon } from '../sean_shared/RecordIcon'
 import { useState, type ReactNode } from 'react'
 import type { SeanTermAccount } from '@beecount/api-client'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@beecount/ui'
@@ -24,7 +24,7 @@ function Summary({ name, columns, rows, totals, empty }: {
         {row.open ? <button type="button" className="font-semibold hover:underline" onClick={e => {
           e.stopPropagation()
           row.open?.()
-        }}>{row.title} <span aria-hidden="true" className="text-muted-foreground">›</span></button> : row.title}
+        }}><RecordIcon kind="month" />{row.title} <span aria-hidden="true" className="text-muted-foreground">›</span></button> : row.title}
         {row.current && <small className="ml-2 rounded bg-primary/20 px-1.5 py-0.5">本月</small>}
         {row.hint && <span className="mt-1 block text-xs text-destructive">{row.hint}</span>}
       </th>
@@ -80,7 +80,7 @@ export function AccountSplit({ accounts, bank }: { accounts: SeanTermAccount[]; 
     </CardHeader>
     <CardContent>
       <Summary name="银行账户拆分" columns={['银行账户', '币种', '账户总额', '其中定期', '参考活期']}
-        rows={rows.map(a => format(a, a.id, <><AccountBrand account={{ ...a, account_type: 'bank_card' }} />{a.name}</>))} totals={totals.map(a => format(a, a.currency, '合计'))}
+        rows={rows.map(a => format(a, a.id, <><RecordIcon kind="account" account={{ ...a, account_type: 'bank_card' }} />{a.name}</>))} totals={totals.map(a => format(a, a.currency, '合计'))}
         empty={accounts.length ? '当前筛选没有符合条件的账户。' : '没有可选银行储蓄账户，请在原账户设置中维护银行信息。'} />
     </CardContent>
   </Card>

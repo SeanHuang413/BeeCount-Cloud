@@ -1,3 +1,4 @@
+import { RecordIcon } from '../sean_shared/RecordIcon'
 import { useState } from 'react'
 import type { InvestmentPosition, InvestmentTrade } from '@beecount/api-client'
 import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@beecount/ui'
@@ -16,7 +17,7 @@ export function InvestmentTradeList({ rows, positions, busy = false, compact = f
   const expansion = useMobileRecordExpansion(rows.map(row => row.id))
   const byId = new Map(positions.map(p => [p.id, p]))
   const detailsPosition = detail ? byId.get(detail.position_id) : null
-  const type = (row: InvestmentTrade) => <span className={`inline-flex whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-medium ${tradeActionColors[row.action]}`}>{actionNames[row.action]}</span>
+  const type = (row: InvestmentTrade) => <span className={`inline-flex whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-medium ${tradeActionColors[row.action]}`}><RecordIcon kind={row.action} />{actionNames[row.action]}</span>
   const value = (row: InvestmentTrade, currency: string) => isShareChange(row) ? '—' : isPriced(row) ? quote(row.unit_price, currency) : amount(row.cash_amount, currency)
   const valueLabel = (row: InvestmentTrade) => isShareChange(row) ? '无现金变动' : isPriced(row) ? '单价' : row.action === 'fee' ? '费用' : row.action === 'reinvest' ? '再投分红' : '分红'
   const quantity = (row: InvestmentTrade) => isPriced(row) || row.action === 'reinvest' || isShareChange(row) ? units(row.quantity) : '—'
@@ -51,7 +52,7 @@ export function InvestmentTradeList({ rows, positions, busy = false, compact = f
                   <button className="break-all text-left font-semibold hover:underline" onClick={() => setDetail(row)}>{p?.name || '投资品种'}</button>
                   <SeanLabelBadge name={p?.label} />
                 </div>
-                <p className="mt-1 break-all text-xs text-muted-foreground">{[p?.code, p?.account_name || '原账户', currency].filter(Boolean).join(' · ')}</p>
+                <p className="mt-1 break-all text-xs text-muted-foreground"><RecordIcon kind="investment" account={{ name: p?.account_name, account_type: "investment" }} />{[p?.code, p?.account_name || '原账户', currency].filter(Boolean).join(' · ')}</p>
               </td>
               <td className="whitespace-nowrap p-3">
                 <time dateTime={row.happened_at}>{when.toLocaleDateString('sv-SE')}
@@ -81,7 +82,7 @@ export function InvestmentTradeList({ rows, positions, busy = false, compact = f
         const expanded = expansion.isExpanded(row.id), panelId = expansion.panelId(row.id)
         return <article key={row.id} className="p-3">
           <div className="mb-3 flex items-start gap-2"><div className="min-w-0 flex-1"><div className="flex items-start gap-2">{type(row)}<h3 className="min-w-0 break-all text-sm font-semibold">{compact ? (p?.name || '投资品种') :
-            <button className="text-left" onClick={() => setDetail(row)}>{p?.name || '投资品种'}</button>}</h3></div><time dateTime={row.happened_at} className="mt-1.5 block text-xs text-muted-foreground">{new Date(row.happened_at).toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}</time><p className="mt-1 break-words text-xs leading-5 text-muted-foreground">{p?.account_name || '原账户'} · {currency}</p></div>{actions(row)}</div>
+            <button className="text-left" onClick={() => setDetail(row)}>{p?.name || '投资品种'}</button>}</h3></div><time dateTime={row.happened_at} className="mt-1.5 block text-xs text-muted-foreground">{new Date(row.happened_at).toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}</time><p className="mt-1 break-words text-xs leading-5 text-muted-foreground"><RecordIcon kind="investment" account={{ name: p?.account_name, account_type: "investment" }} />{p?.account_name || '原账户'} · {currency}</p></div>{actions(row)}</div>
           <MobileRecordFields fields={[
             { label: row.action === 'split' ? '变动后总份额' : row.action === 'bonus' || row.action === 'reinvest' ? '增加份额' : '数量', value: quantity(row) },
             { label: valueLabel(row), value: value(row, currency) },
@@ -99,6 +100,6 @@ export function InvestmentTradeList({ rows, positions, busy = false, compact = f
         </article>
       })}</div>
     </div>
-    <Dialog open={!!detail} onOpenChange={open => { if (!open) setDetail(null) }}><DialogContent className="max-h-[85vh] overflow-y-auto"><DialogHeader><DialogTitle>{detailsPosition?.name || '投资交易'} · {detail ? actionNames[detail.action] : ''}</DialogTitle><DialogDescription>{detail ? new Date(detail.happened_at).toLocaleString() : ''} · {detailsPosition?.account_name} · {detailsPosition?.currency || 'CNY'}</DialogDescription></DialogHeader>{detail ? <div className="space-y-4 text-sm"><div className="flex flex-wrap items-center gap-2"><SeanLabelBadge name={detailsPosition?.label} /><span className="break-all text-xs text-muted-foreground">{detailsPosition?.code}</span></div><dl className="grid grid-cols-2 gap-4"><div><dt className="text-xs text-muted-foreground">{detail.action === 'split' ? '变动后总份额' : '数量'}</dt><dd className="mt-1 font-medium tabular-nums">{quantity(detail)}</dd></div><div><dt className="text-xs text-muted-foreground">{valueLabel(detail)}</dt><dd className="mt-1 font-medium tabular-nums">{value(detail, detailsPosition?.currency || 'CNY')}</dd></div><div><dt className="text-xs text-muted-foreground">手续费及税费</dt><dd className="mt-1 tabular-nums">{amount(detail.fee, detailsPosition?.currency || 'CNY')}</dd></div></dl><div className="border-t pt-3"><p className="text-xs text-muted-foreground">备注</p><p className="mt-1 whitespace-pre-wrap break-words">{detail.note || '未填写备注'}</p></div></div> : null}</DialogContent></Dialog>
+    <Dialog open={!!detail} onOpenChange={open => { if (!open) setDetail(null) }}><DialogContent className="max-h-[85vh] overflow-y-auto"><DialogHeader><DialogTitle className="break-words pr-6">{detailsPosition?.name || '投资交易'} · {detail ? actionNames[detail.action] : ''}</DialogTitle><DialogDescription><span>{detail ? new Date(detail.happened_at).toLocaleString() : ''}</span><span className="block"><RecordIcon kind="investment" account={{ name: detailsPosition?.account_name, account_type: "investment" }} />{detailsPosition?.account_name} · {detailsPosition?.currency || 'CNY'}</span></DialogDescription></DialogHeader>{detail ? <div className="space-y-4 text-sm"><div className="flex flex-wrap items-center gap-2"><SeanLabelBadge name={detailsPosition?.label} /><span className="break-all text-xs text-muted-foreground">{detailsPosition?.code}</span></div><dl className="grid grid-cols-2 gap-4"><div><dt className="text-xs text-muted-foreground">{detail.action === 'split' ? '变动后总份额' : '数量'}</dt><dd className="mt-1 font-medium tabular-nums">{quantity(detail)}</dd></div><div><dt className="text-xs text-muted-foreground">{valueLabel(detail)}</dt><dd className="mt-1 font-medium tabular-nums">{value(detail, detailsPosition?.currency || 'CNY')}</dd></div><div><dt className="text-xs text-muted-foreground">手续费及税费</dt><dd className="mt-1 tabular-nums">{amount(detail.fee, detailsPosition?.currency || 'CNY')}</dd></div></dl><div className="border-t pt-3"><p className="text-xs text-muted-foreground">备注</p><p className="mt-1 whitespace-pre-wrap break-words">{detail.note || '未填写备注'}</p></div></div> : null}</DialogContent></Dialog>
   </>
 }

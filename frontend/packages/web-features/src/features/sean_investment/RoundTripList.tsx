@@ -1,3 +1,4 @@
+import { RecordIcon } from '../sean_shared/RecordIcon'
 import { useState, type ReactNode } from 'react'
 import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@beecount/ui'
 import type { InvestmentPosition } from '@beecount/api-client'
@@ -86,8 +87,8 @@ export function RoundTripList({ rows, children }: { rows: Result[]; children: (r
             const p = r.position, v = values(r)
             return <tr key={p.id} className="border-t hover:bg-muted/30 [&>td]:px-2 [&>td]:py-3">
               <th scope="row" className="max-w-52 whitespace-normal break-all py-3 pl-4 pr-2 text-left font-normal">
-                <button className="text-left font-semibold hover:underline" onClick={() => setDetail(r)}>{p.name} {p.code}</button>
-                <div className="text-xs text-muted-foreground">{p.account_name} · {p.currency}</div>
+                <button className="text-left font-semibold hover:underline" onClick={() => setDetail(r)}><RecordIcon kind="reinvest" />{p.name} {p.code}</button>
+                <div className="text-xs text-muted-foreground"><RecordIcon kind="investment" account={{ name: p.account_name, account_type: "investment" }} />{p.account_name} · {p.currency}</div>
               </th>
               <td>{units(r.held)}</td><td>{v.total}</td><td>{v.cycle}</td>
               <td>{units(r.reference)}</td><td>{units(r.after)}</td><td>{v.saving}</td><td>{v.percent}</td>
@@ -100,9 +101,9 @@ export function RoundTripList({ rows, children }: { rows: Result[]; children: (r
         const p = r.position, v = values(r)
         return <button key={p.id} onClick={() => setDetail(r)} className="block w-full space-y-2 rounded-xl border bg-card p-3 text-left">
           <span className="flex flex-wrap items-center justify-between gap-1 break-all">
-            <strong>{p.name} {p.code}</strong>{v.state}
+            <strong><RecordIcon kind="reinvest" />{p.name} {p.code}</strong>{v.state}
           </span>
-          <span className="block break-all text-xs text-muted-foreground">{p.account_name} · {p.currency} · 持仓 {units(r.held)}</span>
+          <span className="block break-all text-xs text-muted-foreground"><RecordIcon kind="investment" account={{ name: p.account_name, account_type: "investment" }} />{p.account_name} · {p.currency} · 持仓 {units(r.held)}</span>
           <span className="grid grid-cols-2 gap-2 break-all tabular-nums">
             {Object.entries({ 历史累计收益: v.total, 本轮收益: v.cycle, 每股降本: v.saving, 降本比例: v.percent }).map(([key, value]) =>
               <span key={key}><span className="block text-xs text-muted-foreground">{key}</span><strong>{value}</strong></span>)}
@@ -119,8 +120,8 @@ export function RoundTripList({ rows, children }: { rows: Result[]; children: (r
     <Dialog open={!!detail} onOpenChange={open => { if (!open) setDetail(undefined) }}>
       {detail && <DialogContent className="max-h-[85dvh] max-w-2xl overflow-y-auto overscroll-contain break-words p-4 text-sm sm:p-6">
         <DialogHeader className="min-w-0 break-all pr-6">
-          <DialogTitle>{detail.position.name} {detail.position.code}</DialogTitle>
-          <DialogDescription>{detail.position.account_name} · {detail.position.currency}</DialogDescription>
+          <DialogTitle className="break-words pr-6">{detail.position.name} <span className="inline-block text-sm font-normal text-muted-foreground">{detail.position.code}</span></DialogTitle>
+          <DialogDescription><RecordIcon kind="investment" account={{ name: detail.position.account_name, account_type: "investment" }} />{detail.position.account_name} · {detail.position.currency}</DialogDescription>
         </DialogHeader>
         {children(detail)}
       </DialogContent>}

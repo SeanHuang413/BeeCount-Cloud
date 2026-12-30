@@ -1,3 +1,4 @@
+import { RecordIcon } from '../sean_shared/RecordIcon'
 import { localReportDay } from '../sean_shared/reportData'
 import { useEffect, useState } from 'react'
 import type { ReadBudget, WorkspaceCategory, WorkspaceTransaction } from '@beecount/api-client'
@@ -43,7 +44,7 @@ export function BudgetReimbursementCard({ budgets, categories, transactions, cur
       </CardHeader>
       <CardContent>{rows.length ? <div className="divide-y divide-border/70">{rows.map((row) =>
         <div key={row.id} className="py-3">
-          <div className="flex items-center justify-between gap-3"><span className="font-medium">{row.name}</span><span className={row.remaining >= 0 ? 'font-mono' : 'font-mono text-expense'}>剩余 {money(row.remaining, currency)}</span></div>
+          <div className="flex items-center justify-between gap-3"><span className="font-medium"><RecordIcon kind="plan" />{row.name}</span><span className={row.remaining >= 0 ? 'font-mono' : 'font-mono text-expense'}>剩余 {money(row.remaining, currency)}</span></div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"><div className={`h-full rounded-full ${row.usageRate > 1 ? 'bg-expense' : 'bg-primary'}`} style={{ width: `${Math.min(100, row.usageRate * 100)}%` }}/></div>
           <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-4">
             <span className="text-muted-foreground">预算 <b className="font-mono text-foreground">{money(row.budget, currency)}</b></span>
@@ -59,7 +60,7 @@ export function BudgetReimbursementCard({ budgets, categories, transactions, cur
       <DialogContent className="max-h-[80vh] max-w-xl overflow-y-auto">
         <DialogHeader><DialogTitle>{detail ? `${detail.row.name} · ${detail.kind === 'expense' ? '支出' : '报销'}明细` : '分类明细'}</DialogTitle><DialogDescription>仅显示当前月份和当前分类口径内的交易；共享报销明细显示原始报销池。</DialogDescription></DialogHeader>
         <div className="divide-y divide-border/70">{detailRows.slice().sort((a, b) => b.happened_at.localeCompare(a.happened_at)).map((tx) =>
-          <div key={tx.id} className="flex items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="truncate text-sm font-medium">{tx.note || tx.category_name || '未命名交易'}</p><p className="mt-1 text-xs text-muted-foreground">{localReportDay(tx.happened_at)} · {tx.category_name || '未分类'}</p></div><span className={`font-mono font-semibold ${detail?.kind === 'expense' ? 'text-expense' : 'text-income'}`}>{detail?.kind === 'expense' ? '-' : '+'}{money(amountOf(tx), currency)}</span></div>,
+          <div key={tx.id} className="flex items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="truncate text-sm font-medium"><RecordIcon kind={tx.tx_type} />{tx.note || tx.category_name || '未命名交易'}</p><p className="mt-1 text-xs text-muted-foreground">{localReportDay(tx.happened_at)} · {tx.category_name || '未分类'}</p></div><span className={`font-mono font-semibold ${detail?.kind === 'expense' ? 'text-expense' : 'text-income'}`}>{detail?.kind === 'expense' ? '-' : '+'}{money(amountOf(tx), currency)}</span></div>,
         )}{!detailRows.length ? <p className="py-8 text-center text-sm text-muted-foreground">没有符合条件的交易。</p> : null}</div>
       </DialogContent>
     </Dialog>

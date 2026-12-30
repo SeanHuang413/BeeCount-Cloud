@@ -1,3 +1,4 @@
+import { RecordIcon } from '../sean_shared/RecordIcon'
 import { useSeanRefresh } from '../../lib/useSeanRefresh'
 import { DashboardHelp } from '../sean_dashboard/Help'
 import { useEffect, useMemo, useState } from 'react'
@@ -68,7 +69,7 @@ export function TermInterestReport({ token, refresh, bank, labelId }: Props) {
           <DialogDescription>共 {detail?.items.length} 笔。关联收入被修改或删除时保留处理历史，不自动补记收入。</DialogDescription>
         </DialogHeader>
         {detail?.items.map(r => <div key={r.id} className="space-y-1 rounded-lg border p-3 text-sm">
-          <strong>{r.title} · {money(r.amount, r.currency)}</strong>
+          <strong><RecordIcon kind="term" account={{ name: r.account_name, bank_name: r.bank_name, account_type: "bank_card" }} />{r.title} · {money(r.amount, r.currency)}</strong>
           <p>{r.date || '到账日期未知'} · {bankAccountLabel(r)} · {r.label_name || '未分类'}</p>
           <p>{statusName(r.status)}</p>
           {r.reasons.length > 0 && <p className="text-destructive">{r.reasons.join('；')}</p>}

@@ -1,3 +1,4 @@
+import { RecordIcon } from '../sean_shared/RecordIcon'
 import { useState } from 'react'
 import { visible, groups, monthly, totals, type Entry, type Group } from './analysis'
 import { localReportDay } from '../sean_shared/reportData'
@@ -20,7 +21,7 @@ export function GroupRows({rows,money,onPick}:{rows:Group[];money:Money;onPick:(
     {rows.map(g=><button key={g.name} disabled={!g.count} onClick={()=>onPick(g)}
       className="grid w-full grid-cols-3 items-center gap-x-1 gap-y-1 px-3 py-2.5 text-left text-xs tabular-nums enabled:hover:bg-muted/60 disabled:opacity-60 md:grid-cols-[2fr_1fr_1fr_1fr] md:text-sm">
       <span className="col-span-3 flex min-w-0 items-center gap-2 md:col-span-1">
-        <strong className="truncate text-sm">{g.name}</strong>
+        <strong className="truncate text-sm"><RecordIcon kind="tag" />{g.name}</strong>
         <span className="shrink-0 text-xs text-muted-foreground">{g.count} 笔</span>
         {!!g.count && <span className="ml-auto md:hidden" aria-hidden="true">›</span>}
       </span>
@@ -36,7 +37,7 @@ export function Entries({entries,money,sources}:{entries:Entry[];money:Money;sou
   return <div className="divide-y">
     {entries.slice(0,limit).map(({tx,cents,tags})=><div key={tx.id} className="flex items-center gap-2 px-3 py-2 text-sm">
       <div className="min-w-0 flex-1">
-        <div className="break-words">{tx.note || tx.category_name || '未分类'}</div>
+        <div className="break-words"><RecordIcon kind={tx.tx_type} />{tx.note || tx.category_name || '未分类'}</div>
         <p className="text-xs text-muted-foreground">{[localReportDay(tx.happened_at),tx.note && tx.category_name,tx.account_name].filter(Boolean).join(' · ')}</p>
         <p className="break-words text-xs text-muted-foreground">{tags.filter(t=>visible(t,sources)).map(t=>'#'+t).join(' ')}</p>
       </div>
@@ -68,7 +69,7 @@ export function TagDetails({detail,months,money,sources,close}:{
             <GroupRows rows={monthly(entries,months).reverse()} money={money} onPick={setPart}/></details>
           {!!categories.length && <details><summary className="cursor-pointer p-3">支出分类 · {categories.length}</summary>
             {categories.map(g=><button key={g.name} className="flex w-full justify-between gap-2 px-3 py-2" onClick={()=>setPart(g)}>
-              <span>{g.name} · {g.count} 笔</span><span className="text-expense">{money(g.expense)} ›</span>
+              <span><RecordIcon kind="tag" />{g.name} · {g.count} 笔</span><span className="text-expense">{money(g.expense)} ›</span>
             </button>)}</details>}
         </>}
         <p className="px-3 pt-2 text-xs text-muted-foreground">交易明细 · {entries.length} 笔</p>

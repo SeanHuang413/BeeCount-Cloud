@@ -1,3 +1,4 @@
+import { RecordIcon } from '../sean_shared/RecordIcon'
 import { useEffect, useState } from 'react'
 import { clearReportReads, fetchInvestments, fetchInvestmentTrades, type InvestmentPosition, type InvestmentTrade } from '@beecount/api-client'
 import { Button } from '@beecount/ui'
@@ -101,10 +102,10 @@ function PairList({ row }: { row: Result }) {
   const money = (n: number) => amount(n / 100, row.position.currency)
   return <div className="divide-y">
     {row.pairs.slice(-limit).reverse().map(p => <details className="py-3" key={p.buy.id + '/' + p.sell.id}>
-      <summary className="cursor-pointer break-words">{dateKey(new Date(p.completed))} · {p.reverse ? '反' : '正'} T · {units(p.quantity)}
+      <summary className="cursor-pointer break-words"><RecordIcon kind="reinvest" />{dateKey(new Date(p.completed))} · {p.reverse ? '反' : '正'} T · {units(p.quantity)}
         <strong className={'ml-2 ' + gainColor(p.cents)}>估算 {money(p.cents)}</strong></summary>
       <div className="mt-2 space-y-2 break-all text-xs text-muted-foreground">
-        {[p.buy, p.sell].map(t => <p key={t.id}>{t.action === 'buy' ? '买入' : '卖出'} · {new Date(t.happened_at).toLocaleString()} · 原单 {units(t.quantity)} × {units(t.unit_price)} · 费用 {amount(t.fee, row.position.currency)} {t.note}</p>)}
+        {[p.buy, p.sell].map(t => <p key={t.id}><RecordIcon kind={t.action} />{t.action === 'buy' ? '买入' : '卖出'} · {new Date(t.happened_at).toLocaleString()} · 原单 {units(t.quantity)} × {units(t.unit_price)} · 费用 {amount(t.fee, row.position.currency)} {t.note}</p>)}
         <p>{p.reverse ? '反 T · 先卖出，后买回' : '正 T · 先买入，后卖出'} · {p.restored ? '持仓数量已恢复，按整段买卖配对' : '按最近未配对数量拆分'}。</p>
         <p>间隔 {Math.abs(Date.parse(day(p.sell)) - Date.parse(day(p.buy))) / 86400000} 天 · 估算毛收益 <span className={gainColor(p.cents + p.fees)}>{money(p.cents + p.fees)}</span> · 分摊费用 {money(p.fees)}</p>
       </div>

@@ -1,3 +1,4 @@
+import { RecordIcon } from '../sean_shared/RecordIcon'
 import { DashboardHelp } from '../sean_dashboard/Help'
 import { localReportDay } from '../sean_shared/reportData'
 import { useState } from 'react'
@@ -27,7 +28,7 @@ function Input({ value, max, onChange }: { value: string; max: string; className
 function ReportRows({ rows, currency, onOpen }: { rows: SeanReportRow[]; currency: string; onOpen: (query: string) => void }) {
   if (!rows.length) return <p className="py-6 text-sm text-muted-foreground">暂无足够数据。</p>
   return <div className="divide-y divide-border/70">{rows.map((row) => <button key={row.name} className="flex w-full items-center justify-between gap-3 py-3 text-left hover:bg-muted/40" onClick={() => onOpen(row.name)}>
-    <span className="min-w-0"><span className="block truncate font-medium">{row.name}</span><span className="text-xs text-muted-foreground">{row.count} 笔</span></span>
+    <span className="min-w-0"><span className="block truncate font-medium"><RecordIcon kind="category" />{row.name}</span><span className="text-xs text-muted-foreground">{row.count} 笔</span></span>
     <span className="shrink-0 text-right"><span className="block font-mono text-sm text-expense">-{money(row.expense, currency)}</span><span className={`text-xs ${row.balance >= 0 ? 'text-income' : 'text-expense'}`}>结余 {row.balance >= 0 ? '+' : ''}{money(row.balance, currency)}</span></span>
   </button>)}</div>
 }
@@ -35,7 +36,7 @@ function ReportRows({ rows, currency, onOpen }: { rows: SeanReportRow[]; currenc
 function IncomeRows({ rows, currency, onOpen }: { rows: SeanReportRow[]; currency: string; onOpen: (query: string) => void }) {
   if (!rows.length) return <p className="py-6 text-sm text-muted-foreground">暂无收入数据。</p>
   return <div className="divide-y divide-border/70">{rows.map((row) => <button key={row.name} className="flex w-full items-center justify-between gap-3 py-3 text-left hover:bg-muted/40" onClick={() => onOpen(row.name)}>
-    <span className="min-w-0"><span className="block truncate font-medium">{row.name}</span><span className="text-xs text-muted-foreground">{row.count} 笔收入</span></span>
+    <span className="min-w-0"><span className="block truncate font-medium"><RecordIcon kind="category" />{row.name}</span><span className="text-xs text-muted-foreground">{row.count} 笔收入</span></span>
     <span className="shrink-0 font-mono text-sm font-semibold text-income">+{money(row.income, currency)}</span>
   </button>)}</div>
 }
@@ -54,7 +55,7 @@ export function SeanReportCenterPanel({ scopeText, transactions, categories, cur
       <Card><CardHeader><CardTitle className="flex items-center gap-2"><ReceiptText className="h-5 w-5 text-primary" />高频消费</CardTitle><CardDescription>按备注或消费名称汇总；点击可在当前页面查看明细。</CardDescription></CardHeader><CardContent><ReportRows rows={report.repeatMerchants} currency={currency} onOpen={openDetails('merchant')} /></CardContent></Card>
     </div>
     <div className="grid min-w-0 gap-4 [&>*]:min-w-0 xl:grid-cols-2">
-      <Card><CardHeader><CardTitle className="flex items-center gap-2"><BadgeAlert className="h-5 w-5 text-expense" />大额支出复核</CardTitle><CardDescription>单笔达到 {money(report.largeExpenseThreshold, currency)} 才会列出；仅提示复核，不代表可以砍掉。</CardDescription></CardHeader><CardContent>{report.largeExpenses.length ? <div className="divide-y divide-border/70">{report.largeExpenses.map((tx) => <button key={tx.id} className="flex w-full items-center justify-between gap-3 py-3 text-left hover:bg-muted/40" onClick={() => setDetailSelection({ kind: 'large-expense', name: tx.id })}><span className="min-w-0"><span className="block truncate font-medium">{tx.note || tx.category_name || '未命名交易'}</span><span className="text-xs text-muted-foreground">{localReportDay(tx.happened_at)}</span></span><span className="font-mono font-semibold text-expense">-{money(tx.reportAmount, currency)}</span></button>)}</div> : <p className="py-6 text-sm text-muted-foreground">当前没有达到复核阈值的大额支出。</p>}</CardContent></Card>
+      <Card><CardHeader><CardTitle className="flex items-center gap-2"><BadgeAlert className="h-5 w-5 text-expense" />大额支出复核</CardTitle><CardDescription>单笔达到 {money(report.largeExpenseThreshold, currency)} 才会列出；仅提示复核，不代表可以砍掉。</CardDescription></CardHeader><CardContent>{report.largeExpenses.length ? <div className="divide-y divide-border/70">{report.largeExpenses.map((tx) => <button key={tx.id} className="flex w-full items-center justify-between gap-3 py-3 text-left hover:bg-muted/40" onClick={() => setDetailSelection({ kind: 'large-expense', name: tx.id })}><span className="min-w-0"><span className="block truncate font-medium"><RecordIcon kind={tx.tx_type} />{tx.note || tx.category_name || '未命名交易'}</span><span className="text-xs text-muted-foreground">{localReportDay(tx.happened_at)}</span></span><span className="font-mono font-semibold text-expense">-{money(tx.reportAmount, currency)}</span></button>)}</div> : <p className="py-6 text-sm text-muted-foreground">当前没有达到复核阈值的大额支出。</p>}</CardContent></Card>
       <Card><CardHeader><CardTitle className="flex items-center gap-2"><ChartNoAxesCombined className="h-5 w-5 text-primary" />周现金流</CardTitle><CardDescription>最近 8 周的收入、支出与净结余；适合观察短期变化。</CardDescription></CardHeader><CardContent>{report.weeks.length ? <div className="space-y-3">{report.weeks.map((week) => <div key={week.weekStart} className="grid min-w-0 grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 sm:grid-cols-[92px_minmax(0,1fr)_auto] sm:gap-y-0"><span className="text-xs text-muted-foreground">{week.weekStart}</span><div className="col-span-2 h-2 min-w-0 overflow-hidden rounded bg-expense/10 sm:col-span-1"><div className="h-full rounded bg-expense" style={{ width: `${Math.min(100, week.expense / Math.max(...report.weeks.map((item) => item.expense), 1) * 100)}%` }} /></div><span className={`row-start-1 text-right font-mono text-sm font-medium sm:col-start-3 ${week.balance >= 0 ? 'text-income' : 'text-expense'}`}>{week.balance >= 0 ? '+' : ''}{money(week.balance, currency)}</span></div>)}</div> : <p className="py-6 text-sm text-muted-foreground">暂无周现金流数据。</p>}</CardContent></Card>
       <TransferFlowCard transactions={transactions} currency={currency} />
     </div>

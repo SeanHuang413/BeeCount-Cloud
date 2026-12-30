@@ -20,7 +20,7 @@ export function SeanMonthlyComparisonPage() {
   const { transactions, accounts, loading, error, load, metadata, scopeKey, progress } = useSeanReportData({ token, ledgerId: activeLedgerId, currency, independentFlow: true, accounts: true, range: () => ({ dateFrom: twelveMonthStart() }) })
   if (!activeLedgerId) return <div className="mx-auto max-w-[1440px] py-10 text-sm text-muted-foreground">请选择账本后查看此功能。</div>
   return <div className="mx-auto max-w-[1440px]">
-    <div className="mb-3 flex justify-end"><Button variant="outline" disabled={loading} onClick={() => void load()}>刷新数据</Button></div><SeanReportScope progress={progress} metadata={metadata}/><SeanMonthlyComparisonPanel scopeText={reportScopeText(metadata)} key={scopeKey} transactions={transactions} currency={currency} loading={loading && !metadata} error={error && !metadata} />
+    <SeanReportScope progress={progress} metadata={metadata}/><SeanMonthlyComparisonPanel refresh={<Button size="sm" variant="outline" disabled={loading} onClick={() => void load()}>刷新</Button>} scopeText={reportScopeText(metadata)} key={scopeKey} transactions={transactions} currency={currency} loading={loading && !metadata} error={error && !metadata} />
     <div className="mt-5"><AccountSpendingTrend key={scopeKey} transactions={transactions} accounts={accounts} currency={currency} loading={loading} error={error} now={metadata?.refreshedAt} /></div>
   </div>
 }

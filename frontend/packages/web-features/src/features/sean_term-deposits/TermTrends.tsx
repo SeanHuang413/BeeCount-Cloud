@@ -1,3 +1,4 @@
+import { RecordIcon } from '../sean_shared/RecordIcon'
 import { clearReportReads } from '@beecount/api-client'
 import { useSeanRefresh } from '../../lib/useSeanRefresh'
 import { DashboardHelp } from '../sean_dashboard/Help'
@@ -73,7 +74,7 @@ export function TermTrends({ token }: { token: string }) {
               <tr><th className="p-3 text-left">月份</th><th className="p-3">定期本金</th><th className="p-3">当月新增投入</th><th className="p-3">存单数</th><th className="p-3">明细</th></tr>
             </thead>
             <tbody>{[...points].reverse().map(point => <tr key={point.month} className="border-t hover:bg-muted/25">
-              <td className="p-3 text-left font-medium">{point.month}{point.current && <span className="ml-2 text-xs text-muted-foreground">未结束</span>}</td>
+              <td className="p-3 text-left font-medium"><RecordIcon kind="month" />{point.month}{point.current && <span className="ml-2 text-xs text-muted-foreground">未结束</span>}</td>
               <td className="p-3 font-semibold">{point.value == null ? '待核对' : money(point.value, selectedCurrency)}</td>
               <td className="p-3">{point.investment == null ? '待核对' : money(point.investment, selectedCurrency)}</td>
               <td className="p-3">{point.items.length}</td>
@@ -81,7 +82,7 @@ export function TermTrends({ token }: { token: string }) {
             </tr>)}</tbody>
           </table>
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:hidden">{[...points].reverse().map(point => <button key={point.month} type="button" onClick={() => setDetail(point.month)} className="min-w-0 break-words rounded-lg border p-3 text-left text-sm hover:bg-muted/40"><span className="block text-xs text-muted-foreground">{point.month}{point.current ? ' · 未结束' : ''}</span><span className="mt-1 block font-medium tabular-nums">{point.value == null ? '待核对' : money(point.value, selectedCurrency)}</span><span className="mt-1 block text-xs text-cyan-700 dark:text-cyan-400">投入 {point.investment == null ? '待核对' : money(point.investment, selectedCurrency)}</span><span className="mt-1 block text-xs text-muted-foreground">{point.items.length} 张存单</span></button>)}</div>
+        <div className="grid grid-cols-2 gap-2 sm:hidden">{[...points].reverse().map(point => <button key={point.month} type="button" onClick={() => setDetail(point.month)} className="min-w-0 break-words rounded-lg border p-3 text-left text-sm hover:bg-muted/40"><span className="block text-xs text-muted-foreground"><RecordIcon kind="month" />{point.month}{point.current ? ' · 未结束' : ''}</span><span className="mt-1 block font-medium tabular-nums">{point.value == null ? '待核对' : money(point.value, selectedCurrency)}</span><span className="mt-1 block text-xs text-cyan-700 dark:text-cyan-400">投入 {point.investment == null ? '待核对' : money(point.investment, selectedCurrency)}</span><span className="mt-1 block text-xs text-muted-foreground">{point.items.length} 张存单</span></button>)}</div>
       </CardContent></Card>
     </>}
     <Dialog open={Boolean(selected)} onOpenChange={open => { if (!open) setDetail(null) }}><DialogContent className="max-h-[85vh] w-[94vw] overflow-y-auto sm:max-w-5xl"><DialogHeader><DialogTitle>{detail} · 定期本金</DialogTitle><DialogDescription>按本月统计日仍占用的本金列示；未知结束日期时不能确认本月合计。</DialogDescription></DialogHeader><p className="font-semibold">合计 {selected?.value == null ? '待核对' : money(selected.value, selectedCurrency)}</p>

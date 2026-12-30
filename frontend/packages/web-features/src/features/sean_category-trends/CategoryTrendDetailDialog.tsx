@@ -1,3 +1,5 @@
+import { BudgetIcon } from '../sean_budget-analysis/BudgetIcons'
+import { RecordIcon } from '../sean_shared/RecordIcon'
 import { useMemo, useState } from 'react'
 import type { WorkspaceTransaction } from '@beecount/api-client'
 import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@beecount/ui'
@@ -40,7 +42,7 @@ export function CategoryTrendDetailDialog({ detail, currency, currentMonth, form
         <div className="flex flex-wrap gap-2"><input aria-label="搜索交易备注" placeholder="搜索交易备注" className={`${selectStyle} min-w-0 flex-1`} value={query} onChange={event => setQuery(event.target.value)} /><label className="flex items-center gap-2 text-sm">排序<select className={selectStyle} value={sort} onChange={event => setSort(event.target.value as 'date' | 'amount')}><option value="date">最新优先</option><option value="amount">金额最大优先</option></select></label></div>
         {query.trim() && <p className="text-xs text-muted-foreground">筛选结果：{data.filtered.length} 笔 · {format(data.filteredTotal)}；上方汇总仍为所选期间全部交易。</p>}
       </div>
-      <div className="min-h-0 overflow-y-auto overscroll-contain divide-y">{data.filtered.map(tx => <div key={tx.id} className="flex items-start justify-between gap-3 py-3"><div className="min-w-0"><p className="break-words text-sm font-medium">{tx.note || tx.category_name || '未分类支出'}</p><p className="mt-1 text-xs text-muted-foreground">{new Date(tx.happened_at).toLocaleString()} · {tx.category_name || '未分类'} · {tx.account_name || '未指定账户'}</p></div><span className="shrink-0 font-mono text-sm text-expense">−{format(trendExpenseAmount(tx, currency) ?? 0)}</span></div>)}{!data.filtered.length && <p className="py-8 text-center text-sm text-muted-foreground">{query.trim() ? '没有匹配备注的交易。' : '该期间没有符合条件的交易。'}</p>}</div>
+      <div className="min-h-0 overflow-y-auto overscroll-contain divide-y">{data.filtered.map(tx => <div key={tx.id} className="flex items-start justify-between gap-3 py-3"><div className="min-w-0"><p className="break-words text-sm font-medium">{tx.category_id ? <BudgetIcon id={tx.category_id} /> : <RecordIcon kind={tx.tx_type} />}{tx.note || tx.category_name || '未分类支出'}</p><p className="mt-1 text-xs text-muted-foreground">{new Date(tx.happened_at).toLocaleString()} · {tx.category_name || '未分类'} · {tx.account_name || '未指定账户'}</p></div><span className="shrink-0 font-mono text-sm text-expense">−{format(trendExpenseAmount(tx, currency) ?? 0)}</span></div>)}{!data.filtered.length && <p className="py-8 text-center text-sm text-muted-foreground">{query.trim() ? '没有匹配备注的交易。' : '该期间没有符合条件的交易。'}</p>}</div>
     </DialogContent>
   </Dialog>
 }

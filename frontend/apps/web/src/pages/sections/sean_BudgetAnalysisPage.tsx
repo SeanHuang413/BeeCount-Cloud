@@ -161,7 +161,7 @@ function Center({ ledger, token, day, currency, viewer }: {
         {tab===0 && <div className="flex rounded-lg bg-muted p-0.5 md:p-1">{['月','年','近12个月'].map(m =>
           <button key={m} disabled={busy} aria-pressed={mode === m} className="rounded-md px-1.5 py-2 text-xs md:px-3 md:py-1.5 md:text-sm aria-pressed:bg-background aria-pressed:shadow-sm"
             onClick={() => {modeSet(m); setKey(current)}}>{m}</button>)}</div>}
-        {mode === '月' && <div className="md:contents max-md:[&_input]:w-[106px] max-md:[&_input]:px-0 max-md:[&_input]:text-xs max-md:[&_button]:w-8"><MonthSwitcher value={selected} max={current} onChange={offsets ? setReceiptMonth : setKey}/></div>}
+        {mode === '月' && <div className="md:contents max-md:[&_input]:w-[106px] max-[370px]:[&_input]:!w-[98px] max-md:[&_input]:px-0 max-md:[&_input]:text-xs max-md:[&_button]:w-8"><MonthSwitcher value={selected} max={current} onChange={offsets ? setReceiptMonth : setKey}/></div>}
         {mode === '年' && <div className="flex items-center gap-2"><Button variant="outline" aria-label="上一年" onClick={() => setKey((year-1)+'-01')}>‹</Button>
           {year} 年<Button variant="outline" aria-label="下一年" disabled={year >= +current.slice(0,4)} onClick={() => setKey((year+1)+'-01')}>›</Button></div>}
         </div>
@@ -172,7 +172,7 @@ function Center({ ledger, token, day, currency, viewer }: {
           setSettingsError('')
         }}>
           <DialogTrigger asChild>
-            <Button variant="outline" className="order-2 max-md:h-9 max-md:px-2" aria-label="设置预算起止月">起止月</Button>
+            <Button variant="outline" className="order-2 max-[370px]:order-1 max-[370px]:ml-auto max-md:h-9 max-md:px-2" aria-label="设置预算起止月">起止月</Button>
           </DialogTrigger>
           <DialogContent showCloseButton={!busy} className="flex max-h-[85dvh] max-w-2xl flex-col gap-3 p-4 text-sm sm:p-6">
             <DialogTitle className="pr-6">设置预算起止月</DialogTitle>
@@ -227,10 +227,10 @@ function Center({ ledger, token, day, currency, viewer }: {
             </div>
           </DialogContent>
         </Dialog>}
-        <Button aria-label="刷新" className="order-2 max-md:size-9 max-md:p-0" variant="outline" disabled={busy || report.loading} onClick={() => {void report.load(); setRefresh(v=>v+1)}}><RefreshCw className="size-4 md:hidden"/><span className="hidden md:inline">刷新</span></Button>
+        <Button aria-label="刷新" className="order-2 max-[370px]:order-1 max-md:size-9 max-md:p-0" variant="outline" disabled={busy || report.loading} onClick={() => {void report.load(); setRefresh(v=>v+1)}}><RefreshCw className="size-4 md:hidden"/><span className="hidden md:inline">刷新</span></Button>
       </div>
     </div>
-    <div className="order-1 ml-auto flex items-center md:ml-0 md:flex-wrap md:gap-2 md:border-b">
+    <div className="order-1 ml-auto flex items-center max-[370px]:order-2 max-[370px]:w-full max-[370px]:justify-around md:ml-0 md:flex-wrap md:gap-2 md:border-b">
       {['预算分析','报销','预算建议'].map((label,i)=><button key={label} disabled={busy} aria-pressed={tab===i}
         className="border-b-2 border-transparent px-1.5 py-2 text-xs md:px-3 md:text-sm font-medium text-muted-foreground aria-pressed:border-primary aria-pressed:text-foreground"
         onClick={()=>{if (i===1 && !offsets) openOffsets(); else setTab(i)}}>

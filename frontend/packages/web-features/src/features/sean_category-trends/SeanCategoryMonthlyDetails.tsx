@@ -1,3 +1,5 @@
+import { BudgetIcon } from '../sean_budget-analysis/BudgetIcons'
+import { RecordIcon } from '../sean_shared/RecordIcon'
 import { TrendHelp } from './TrendHelp'
 import type { WorkspaceCategory, WorkspaceTransaction } from '@beecount/api-client'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@beecount/ui'
@@ -30,7 +32,7 @@ export function SeanCategoryMonthlyDetails({ rows, parentRows, leafRows, categor
       <div className="mb-4 space-y-2"><CategoryTrendSelect selection={selection} categories={categories} label="月度对比" /><p className="text-xs text-muted-foreground">{visibleRows.length} 个分类</p></div>
       <div className="space-y-3 md:hidden">{visibleRows.map(row => <div key={row.id} className="rounded-lg border p-3">
         <div className="flex items-start justify-between gap-3">
-          <span className="min-w-0 break-words text-sm font-medium">{row.name}</span>
+          <span className="min-w-0 break-words text-sm font-medium"><BudgetIcon id={row.id} />{row.name}</span>
           <button type="button" className="shrink-0 text-right hover:underline" onClick={() => onDetails(`${row.name} · 近 ${monthKeys.length} 个月`, row.items, { row })}>
             <span className="block text-xs text-muted-foreground">期间合计 · {row.items.length} 笔</span>
             <span className="font-mono text-sm text-expense">{format(row.total)}</span>
@@ -39,7 +41,7 @@ export function SeanCategoryMonthlyDetails({ rows, parentRows, leafRows, categor
         <div className="mt-3 grid grid-cols-2 gap-2">{months.map(month => {
           const item = row.months.find(item => item.month === month)!
           return <button key={month} type="button" aria-label={`${row.name} ${month} 支出明细`} className="min-w-0 rounded-md bg-muted/30 p-2 text-left hover:bg-muted/60" onClick={() => openMonth(row, month)}>
-            <span className="block text-xs text-muted-foreground">{label(month)}</span>
+            <span className="block text-xs text-muted-foreground"><RecordIcon kind="month" />{label(month)}</span>
             <span className="block break-all font-mono text-sm text-expense">{format(item.amount)}</span>
             <span className="text-xs text-muted-foreground">{item.count} 笔</span>
             {difference(item)}
@@ -48,10 +50,10 @@ export function SeanCategoryMonthlyDetails({ rows, parentRows, leafRows, categor
       </div>)}</div>
       <div className="hidden max-h-[65vh] overflow-auto md:block"><Table>
         <TableHeader><TableRow><TableHead className="sticky left-0 top-0 z-30 min-w-32 bg-card">分类</TableHead><TableHead className="sticky top-0 z-20 min-w-28 bg-card text-right">期间合计</TableHead>
-          {months.map(month => <TableHead key={month} className="sticky top-0 z-20 min-w-28 bg-card text-right">{label(month)}</TableHead>)}
+          {months.map(month => <TableHead key={month} className="sticky top-0 z-20 min-w-28 bg-card text-right"><RecordIcon kind="month" />{label(month)}</TableHead>)}
         </TableRow></TableHeader>
         <TableBody>{visibleRows.map(row => <TableRow key={row.id}>
-          <TableCell className="sticky left-0 z-10 bg-card font-medium">{row.name}</TableCell>
+          <TableCell className="sticky left-0 z-10 bg-card font-medium"><BudgetIcon id={row.id} />{row.name}</TableCell>
           <TableCell className="text-right"><button type="button" className="hover:underline" onClick={() => onDetails(`${row.name} · 近 ${monthKeys.length} 个月`, row.items, { row })}>
             <span className="block font-mono text-expense">{format(row.total)}</span><span className="text-xs text-muted-foreground">{row.items.length} 笔</span>
           </button></TableCell>

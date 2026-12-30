@@ -1,3 +1,4 @@
+import { RecordIcon } from '../sean_shared/RecordIcon'
 import { clearReportReads } from '@beecount/api-client'
 import { useSeanRefresh } from '../../lib/useSeanRefresh'
 import { DashboardHelp } from '../sean_dashboard/Help'
@@ -83,7 +84,7 @@ export function InvestmentHistory({ token, account: fixedAccount, readFlows = re
             <tbody>{monthly.map(p => {
               const snapshot = snapshots.get(p.month)
               return <tr key={p.month} className="border-t hover:bg-muted/25">
-                <td className="px-2 py-3 lg:px-3 text-left font-medium">{p.month}{p.month === period.current_month && <span className="block text-xs lg:ml-2 lg:inline text-muted-foreground">未结束</span>}</td>
+                <td className="px-2 py-3 lg:px-3 text-left font-medium"><RecordIcon kind="month" />{p.month}{p.month === period.current_month && <span className="block text-xs lg:ml-2 lg:inline text-muted-foreground">未结束</span>}</td>
                 <td className="px-2 py-3 lg:px-3 font-semibold">{amount(p.net, selectedCurrency)}</td>
                 <td className="px-2 py-3 lg:px-3">{amount(p.investment, selectedCurrency)}</td>
                 {points.length > 0 && (snapshot ? <>
@@ -108,7 +109,7 @@ export function InvestmentHistory({ token, account: fixedAccount, readFlows = re
             const snapshot = snapshots.get(p.month)
             return <article key={p.month} className="rounded-xl border p-3">
               <div className="mb-2 flex items-center justify-between gap-2 text-sm">
-                <strong>{p.month}{p.month === period.current_month && ' · 未结束'}</strong>
+                <strong><RecordIcon kind="month" />{p.month}{p.month === period.current_month && ' · 未结束'}</strong>
                 {snapshot ? <button className="text-xs underline underline-offset-4" onClick={() => setDetail(snapshot.capture)}>查看快照明细</button>
                   : <span className="text-xs text-muted-foreground">未采集</span>}
               </div>
@@ -129,7 +130,7 @@ export function InvestmentHistory({ token, account: fixedAccount, readFlows = re
         rows={detailPositions.map(p => ({
           id: p.id,
           cells: [
-            <>{p.name}<div className="text-xs text-muted-foreground">{p.account_name}</div></>,
+            <><RecordIcon kind="investment" />{p.name}<div className="text-xs text-muted-foreground"><RecordIcon kind="investment" account={{ name: p.account_name, account_type: "investment" }} />{p.account_name}</div></>,
             p.quantity, p.current_price ?? '未录入', p.price_date || '未录入',
             amount(p.holding_cost, p.currency), amount(p.market_value, p.currency),
             <span className={gainColor(p.total_gain)}>{amount(p.total_gain, p.currency)}</span>,

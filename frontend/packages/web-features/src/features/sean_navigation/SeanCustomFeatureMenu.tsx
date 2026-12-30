@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { LayoutDashboard, ChartNoAxesCombined, ChevronDown, ChevronRight, Landmark, WalletCards, ChartPie, CreditCard, ShieldCheck, Wallet, TrendingUp } from 'lucide-react'
+import { ChartColumn, Tags, PiggyBank, ScrollText, ChartSpline, BriefcaseBusiness, ArrowRightLeft, Repeat2, ChartCandlestick, LayoutDashboard, ChartNoAxesCombined, ChevronDown, ChevronRight, Landmark, WalletCards, ChartPie, CreditCard, ShieldCheck, Wallet, TrendingUp } from 'lucide-react'
 import { useT } from '@beecount/ui'
 import type { AppSection } from '../../nav'
 
@@ -17,26 +17,26 @@ const GROUPS = [
   {
     id: 'analysis', label: 'nav.group.seanAnalysis', icon: ChartNoAxesCombined,
     items: [
-      ['sean-category-trends', 'nav.seanCategoryTrends'],
-      ['sean-tag-analysis', 'nav.seanTagAnalysis'],
+      ['sean-category-trends', 'nav.seanCategoryTrends', ChartColumn],
+      ['sean-tag-analysis', 'nav.seanTagAnalysis', Tags],
     ],
   },
   {
     id: 'term-deposits', label: 'nav.group.seanTermDeposits', icon: Landmark,
     items: [
-      ['sean-term-deposit-summary', 'nav.seanTermDepositSummary'],
-      ['sean-term-deposits', 'nav.seanTermDeposits'],
-      ['sean-term-trends', 'nav.seanTermTrends'],
+      ['sean-term-deposit-summary', 'nav.seanTermDepositSummary', PiggyBank],
+      ['sean-term-deposits', 'nav.seanTermDeposits', ScrollText],
+      ['sean-term-trends', 'nav.seanTermTrends', ChartSpline],
     ],
   },
   {
     id: 'investments', label: 'nav.group.seanInvestments', icon: TrendingUp,
     items: [
-      ['sean-investment-summary', 'nav.seanInvestmentSummary'],
-      ['sean-investment-positions', 'nav.seanInvestmentPositions'],
-      ['sean-investment-trades', 'nav.seanInvestmentTrades'],
-      ['sean-investment-round-trips', 'nav.seanInvestmentRoundTrips'],
-      ['sean-investment-trends', 'nav.seanInvestmentTrends'],
+      ['sean-investment-summary', 'nav.seanInvestmentSummary', ChartPie],
+      ['sean-investment-positions', 'nav.seanInvestmentPositions', BriefcaseBusiness],
+      ['sean-investment-trades', 'nav.seanInvestmentTrades', ArrowRightLeft],
+      ['sean-investment-round-trips', 'nav.seanInvestmentRoundTrips', Repeat2],
+      ['sean-investment-trends', 'nav.seanInvestmentTrends', ChartCandlestick],
     ],
   },
 ] as const
@@ -73,10 +73,10 @@ export function SeanCustomFeatureMenu({ currentSection, onNavigate }: {
           {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
         </button>
         <div id={`sean-menu-${group.id}`} hidden={!open} className="ml-4 border-l border-border/60 pl-1">
-          {group.items.map(([section, label]) => <button key={section} type="button"
+          {group.items.map(([section, label, ItemIcon]) => <button key={section} type="button"
             aria-current={currentSection === section ? 'page' : undefined}
-            className={`block w-full rounded-lg px-3 min-h-8 py-1.5 md:py-2 text-left text-[12px] hover:bg-muted/60 ${currentSection === section ? 'bg-primary/10 font-medium text-primary' : 'text-muted-foreground'}`}
-            onClick={() => onNavigate(section)}>{t(label)}</button>)}
+            className={`flex items-center gap-2 w-full rounded-lg px-3 min-h-8 py-1.5 md:py-2 text-left text-[12px] hover:bg-muted/60 ${currentSection === section ? 'bg-primary/10 font-medium text-primary' : 'text-muted-foreground'}`}
+            onClick={() => onNavigate(section)}><ItemIcon aria-hidden className="size-3.5 shrink-0" />{t(label)}</button>)}
         </div>
       </div>
     })}

@@ -1,3 +1,4 @@
+import { RecordIcon } from '../sean_shared/RecordIcon'
 import type { WorkspaceTransaction } from '@beecount/api-client'
 import { useMemo, useState } from 'react'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
@@ -68,7 +69,7 @@ function Filters({entries,f,change}:{entries:Entry[];f:Criteria;change:(v:Criter
     </div>
     <div className="flex max-h-36 flex-wrap gap-1 overflow-y-auto overscroll-contain">
       {tags.map(t=><button key={t} className={toggle+' max-w-full break-all border'} aria-pressed={f.include.includes(t)||f.exclude.includes(t)}
-        onClick={()=>select(t)}>{f.exclude.includes(t)?'排除 · ':f.include.includes(t)?'✓ ':''}{t}</button>)}
+        onClick={()=>select(t)}>{f.exclude.includes(t)?'排除 · ':f.include.includes(t)?'✓ ':''}<RecordIcon kind="tag" />{t}</button>)}
       {!tags.length && <span className="text-xs text-muted-foreground">当前范围没有可见标签</span>}
     </div>
     <div className="grid grid-cols-2 gap-2 md:grid-cols-4">

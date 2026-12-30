@@ -1,3 +1,4 @@
+import { RecordIcon } from '../sean_shared/RecordIcon'
 import { financeRequestId } from '../sean_finance/financeRequestId'
 import { useRef, useState } from 'react'
 import type { InvestmentGoalProgress, InvestmentPosition } from '@beecount/api-client'
@@ -26,7 +27,7 @@ export function InvestmentGoalsForm({ row, busy, onSave }: { row: InvestmentPosi
   const [targetAmount, setAmount] = useState(row.target_amount == null ? '' : String(row.target_amount))
   const [targetQuantity, setQuantity] = useState(row.target_quantity == null ? '' : String(row.target_quantity))
   return <form className="space-y-4" onSubmit={event => { event.preventDefault(); if (!busy) onSave(targetAmount || null, targetQuantity || null, request.current) }}>
-    <p className="text-sm">{row.name} · {row.account_name} · {row.currency}</p>
+    <p className="text-sm"><RecordIcon kind="investment" account={{ name: row.account_name, account_type: "investment" }} />{row.name} · {row.account_name} · {row.currency}</p>
     <p className="text-xs text-muted-foreground">当前成本 {amount(row.holding_cost, row.currency)} · 持有 {units(row.quantity)} 股／份</p>
     <label className="block text-sm">持仓金额目标（{row.currency}，按成本）<Input aria-label="持仓金额目标" type="number" min="0.01" step="0.01" placeholder="选填，例如 50000" value={targetAmount} onChange={event => setAmount(event.target.value)} /></label>
     <label className="block text-sm">持仓数量目标（股／份）<Input aria-label="持仓数量目标" type="number" min="0.00000001" step="any" placeholder="选填，例如 1000" value={targetQuantity} onChange={event => setQuantity(event.target.value)} /></label>

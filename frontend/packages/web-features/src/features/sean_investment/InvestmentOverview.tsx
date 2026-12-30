@@ -1,3 +1,4 @@
+import { RecordIcon } from '../sean_shared/RecordIcon'
 import type { InvestmentPosition } from '@beecount/api-client'
 import { SeanLabelBadge } from '../../lib/SeanLabelBadge'
 import { ReportHelp } from '../../lib/ReportHelp'
@@ -30,7 +31,7 @@ export function InvestmentOverview({ positions, onDetails }: {
           {footer ? '合计' : <details>
             <summary className="cursor-pointer"><SeanLabelBadge name={g.label === '未分类' ? null : g.label} /></summary>
             <div className="mt-2 grid gap-2">{positions.filter(p => p.currency === c && (p.label || '未分类') === g.label).map(p =>
-              <button key={p.id} className="text-left text-xs underline underline-offset-4" onClick={() => onDetails?.(p)}>{p.name} · 查看流水</button>)}</div>
+              <button key={p.id} className="text-left text-xs underline underline-offset-4" onClick={() => onDetails?.(p)}><RecordIcon kind="investment" />{p.name} · 查看流水</button>)}</div>
           </details>}
         </th>
         {cells.map((value, i) => <td key={i} className="break-words lg:p-3 lg:text-right">
