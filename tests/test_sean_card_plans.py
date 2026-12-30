@@ -28,12 +28,22 @@ def test_private_card_plans(finance):  # noqa: F811
     assert saved["revision"]
     assert post().status_code == 409
     assert client.get(URL, headers=headers).json() == [saved]
+    with sessions() as db:
+        db.get(UserAccountProjection, (uid, "card")).account_type = "loan"
+        db.commit()
+    assert client.get(URL, headers=headers).json() == [saved]
+    assert post(revision=saved["revision"], due_day=32).status_code == 422
+    saved = post(revision=saved["revision"], due_day=25, corrections={"2026-03": 123}).json()
+    assert saved["plans"][0]["paid"] == 2
+    assert saved["corrections"] == {"2026-03": 123}
+    assert client.get(URL, headers=headers).json() == [saved]
     other = "sean-other-card@example.com"
     _register(client, other)
     h2 = {"Authorization": "Bearer " + _login_web(client, other)["access_token"]}
     assert client.get(URL, headers=h2).json() == []
     assert client.post(URL, headers=h2, json=saved).status_code == 404
     updated = post(mode="mixed", ordinary=123, revision=saved["revision"]).json()
+    assert updated["due_day"] == 25
     assert updated["ordinary"] == 123
     assert post(mode="normal", revision=saved["revision"]).status_code == 409
     assert post(corrections={"2026-13": 50}, revision=updated["revision"]).status_code == 422

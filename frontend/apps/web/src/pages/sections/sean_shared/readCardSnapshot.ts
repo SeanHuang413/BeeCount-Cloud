@@ -25,7 +25,7 @@ export function readCardAccounts(token: string, cache: Cache, active: () => bool
 
 export async function readCardSnapshot(token: string, cache: Cache, all: WorkspaceAccount[],
   active: () => boolean, preview?: (data: CardSnapshot) => void): Promise<CardSnapshot> {
-  const accounts = all.filter(a => a.account_type === 'credit_card')
+  const accounts = all.filter(a => a.account_type === 'credit_card' || a.account_type === 'loan')
   const now = new Date()
   const from = accounts.length ? new Date(now.getFullYear(), now.getMonth() - 11, 1)
     : new Date(now.getFullYear(), now.getMonth(), now.getDate() - 89)

@@ -78,6 +78,7 @@ export { categoryPresetPalette } from './features/sean_category-icons/presetColo
 export { TermTrends } from './features/sean_term-deposits/TermTrends'
 export { readInvestmentInflows } from './features/sean_investment/inflows'
 export { InvestmentHistory } from './features/sean_investment/InvestmentHistory'
+export { readLoanReminders, readMonthlyPlans, type LoanReminders } from './features/sean_credit-cards/loanReminders'
 export { readRepayments } from './features/sean_credit-cards/readRepayments'
 export { SeanCreditCardsPanel } from './features/sean_credit-cards/SeanCreditCardsPanel'
 export * from './features/sean_dashboard'

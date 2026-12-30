@@ -1,3 +1,4 @@
+import type { LoanReminders } from '../sean_credit-cards/loanReminders'
 import type { WorkspaceAccount, WorkspaceTransaction } from '@beecount/api-client'
 import { localReportDay } from '../sean_shared/reportData'
 
@@ -7,7 +8,7 @@ export type CashflowForecastEvent = {
   title: string
   amount: number
   kind: 'income' | 'expense' | 'credit-card'
-  source: 'history' | 'credit-card'
+  source: 'history' | 'credit-card' | 'loan'
   detail: string
   evidence?: Array<{ id: string; date: string; amount: number }>
 }
@@ -79,12 +80,14 @@ export function buildCashflowForecast(
   currency: string,
   days: 30 | 60,
   now = new Date(),
+  loans: LoanReminders = new Map(),
 ): CashflowForecast {
   const base = currency.toUpperCase()
   const ignoredCurrencies = new Set<string>()
   const groups = new Map<string, WorkspaceTransaction[]>()
 
   for (const tx of transactions) {
+    if (tx.tx_type === 'income' && tx.account_id && loans.has(tx.account_id)) continue
     if (tx.tx_type === 'transfer' || tx.exclude_from_stats) continue
     const date = new Date(tx.happened_at)
     if (!Number.isFinite(date.getTime()) || date > now || !Number.isFinite(amountOf(tx)) || amountOf(tx) <= 0) continue
@@ -137,6 +140,15 @@ export function buildCashflowForecast(
   for (const account of accounts) {
     const accountCurrency = (account.currency || base).toUpperCase()
     if (accountCurrency !== base) { ignoredCurrencies.add(accountCurrency); continue }
+    if (loans.has(account.id)) {
+      const end = new Date(now.getFullYear(), now.getMonth(), now.getDate()+days)
+      for (const {date, amount} of loans.get(account.id) ?? []) {
+        if (amount <= 0 || localDate(date) < localDate(now) || date > end) continue
+        events.push({ id: 'loan:' + account.id + ':' + localDate(date), date: localDate(date),
+          title: account.name + '还款', amount, kind: 'credit-card', source: 'loan', detail: '按计划及已匹配还款估算' })
+      }
+      continue
+    }
     if (accountType(account) !== 'credit_card' || !account.payment_due_day) continue
     const owed = Math.max(0, -balanceOf(account))
     if (!owed) continue

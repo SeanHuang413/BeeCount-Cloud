@@ -1,3 +1,4 @@
+import { RecordIcon } from '../sean_shared/RecordIcon'
 import { useState } from 'react'
 import { Button, Dialog, DialogContent, DialogDescription, DialogTitle } from '@beecount/ui'
 import type { AnalyzedCard } from './analysis'
@@ -7,11 +8,11 @@ export function PlanCalendar({cards,start,currency}:{cards:AnalyzedCard[];start:
   const [open,set]=useState(false)
   const [months,range]=useState(12)
   const [limit,show]=useState(24)
-  const groups=new Map<string,{name:string;amount:number}[]>()
+  const groups=new Map<string,{account:AnalyzedCard["account"];name:string;amount:number}[]>()
   if(open) for(const card of cards) for(const r of card.plan?.pending??[]) {
     if(r.unknown || r.month<start || (months && r.month>=shift(start,months))) continue
     const list=groups.get(r.month)??[]
-    list.push({name:card.account.name+' · '+r.name,amount:r.amount})
+    list.push({account:card.account,name:card.account.name+' · '+r.name,amount:r.amount})
     groups.set(r.month,list)
   }
   return <>
@@ -30,7 +31,7 @@ export function PlanCalendar({cards,start,currency}:{cards:AnalyzedCard[];start:
             const list=groups.get(m)!
             return <details key={m} className="border-t py-3">
               <summary className="cursor-pointer">{m} · {list.length} 笔 <b className="float-right text-expense">{money(list.reduce((s,r)=>s+r.amount,0))}</b></summary>
-              {list.map((r,i)=><p key={i} className="mt-2 flex justify-between gap-2"><span className="break-all">{r.name}</span><span className="text-expense">{money(r.amount)}</span></p>)}
+              {list.map((r,i)=><p key={i} className="mt-2 flex justify-between gap-2"><span className="break-all"><RecordIcon kind="credit" account={r.account} />{r.name}</span><span className="text-expense">{money(r.amount)}</span></p>)}
             </details>
           })}
           {groups.size>limit && <Button onClick={()=>show(limit+24)}>再看 24 个月</Button>}

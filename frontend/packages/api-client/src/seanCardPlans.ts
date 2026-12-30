@@ -10,6 +10,7 @@ export type CardPlan = {
 }
 export type CardSettings = {
   account: string; currency: string; revision: string
+  due_day?: number | null
   mode: 'loan' | 'mixed' | 'manual' | 'normal'
   corrections?: Record<string, number>; ordinary_history?: Record<string, number>
   month: string; ordinary: number | null; plans: CardPlan[]

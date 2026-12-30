@@ -185,7 +185,7 @@ const zhTW = {
   'nav.seanAssetTrends': '資產趨勢',
   'nav.seanTermTrends': '定期趨勢',
   'nav.seanInvestmentTrends': '投資趨勢',
-  'nav.seanCreditCards': '信用卡中心',
+  'nav.seanCreditCards': '信用卡與貸款中心',
   'nav.seanAssets': '資產中心',
   'nav.seanBalanceSheets': '月度資產負債表',
   'nav.seanActualSpend': '實際支出',

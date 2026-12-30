@@ -6,7 +6,7 @@ export type HistorySlice = { start: number; rows: WorkspaceTransaction[] }
 type Sources = { now: Date; accounts: WorkspaceAccount[] }
 
 // Include income for loans and spending for mixed cards in the same account scan.
-export async function readRepayments(token: string, snapshot: Sources, settings: CardSettings[], active: () => boolean) {
+export async function readRepayments(token: string, snapshot: Sources, settings: CardSettings[], active: () => boolean, targetMonth?: string) {
   const result = new Map<string,HistorySlice>()
   const end = new Date(+snapshot.now + 1)
   const accounts = new Map(snapshot.accounts.map(a=>[a.id,a]))
@@ -16,12 +16,13 @@ export async function readRepayments(token: string, snapshot: Sources, settings:
       const config = queue.shift()
       if (!config) return
       const account = accounts.get(config.account)!
-      const day = account.payment_due_day
+      const day = account.payment_due_day || config.due_day
       const mixed = config.mode==='mixed'
       const first = config.plans.map(p=>p.start).sort()[0] ?? nextMonth(snapshot.now,day)
-      const dueMonth = mixed && first>nextMonth(snapshot.now,day) ? nextMonth(snapshot.now,day) : first
+      const anchor = targetMonth ?? nextMonth(snapshot.now,day)
+      const dueMonth = (mixed || config.mode==='manual') && first>anchor ? anchor : first
       const paymentStart = cycleStart(dueMonth,day)
-      const billingStart = mixed ? billWindow(account,dueMonth)?.start : null
+      const billingStart = mixed ? billWindow({...account, payment_due_day: day},dueMonth)?.start : null
       const start = billingStart && billingStart<paymentStart ? billingStart : paymentStart
       if (start>=end) {
         result.set(config.account,{start:+cycleStart(nextMonth(snapshot.now,day),day),rows:[]})

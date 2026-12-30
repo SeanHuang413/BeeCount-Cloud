@@ -1,3 +1,4 @@
+import { RecordIcon } from '../sean_shared/RecordIcon'
 import { ChevronRight } from 'lucide-react'
 import type { AnalyzedCard } from './analysis'
 import { methods, money } from './plans'
@@ -8,10 +9,13 @@ export function PlanRows({plan,open}:{plan:NonNullable<AnalyzedCard['plan']>;ope
     const closed=paid===p.terms
     const status=closed?'已结清':!row?'本期无应还':row.unbilled?'未出账':row.partialBill?'账单部分还款':row.unknown?'待核对':
       row.manual?'手动已还':row.paid===row.amount?(row.byBill?'随账单还清':'已还清'):row.paid?'部分还款':'待还款'
+    const remainingPrincipal = !plan.loanCycles || p.method==='fixed' || uncertain || !rows.length ||
+      rows.some(r=>r.paid>0 && r.paid<r.amount) ? null :
+      rows.reduce((sum,r)=>sum+(r.paid===r.amount?0:r.principal),0)
     const button=<button key={index} onClick={()=>open(index)}
       className="block w-full min-w-0 rounded-lg px-2 py-2 text-left hover:bg-muted focus-visible:ring-2">
       <span className="flex items-center gap-1.5">
-        <strong className="min-w-0 flex-1 truncate text-sm" title={p.name}>{p.name}</strong>
+        <strong className="min-w-0 flex-1 truncate text-sm" title={p.name}><RecordIcon kind="plan" />{p.name}</strong>
         {row && <b className="break-all text-sm text-expense">{money(row.amount)}</b>}
         <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground"/>
       </span>
@@ -20,6 +24,9 @@ export function PlanRows({plan,open}:{plan:NonNullable<AnalyzedCard['plan']>;ope
           {!closed && (uncertain ? ' · '+uncertain+' 期待核对' : ' · 剩 '+(p.terms-paid)+' 期')}</span>
         <span className={row?.paid?'text-income':''}>{status}{row?.inferred?' · 推算':''}</span>
       </span>
+      {!closed && remainingPrincipal!==null && <span className="mt-1 block text-xs text-muted-foreground">
+        计划剩余本金 {money(remainingPrincipal)}
+      </span>}
       {!closed && <span className="mt-1.5 block h-1 overflow-hidden rounded bg-muted">
         <span className="block h-full rounded bg-primary" style={{width:paid/p.terms*100+'%'}}/>
       </span>}

@@ -218,7 +218,7 @@ const en = {
   'nav.seanAssetTrends': 'Asset Trends',
   'nav.seanTermTrends': 'Term deposit trends',
   'nav.seanInvestmentTrends': 'Investment trends',
-  'nav.seanCreditCards': 'Credit Card Center',
+  'nav.seanCreditCards': 'Credit Cards & Loans',
   'nav.seanAssets': 'Asset Center',
   'nav.seanBalanceSheets': 'Monthly balance sheets',
   'nav.seanActualSpend': 'Actual Spend',

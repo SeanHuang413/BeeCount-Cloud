@@ -1,3 +1,4 @@
+import { RecordIcon } from '../sean_shared/RecordIcon'
 import { useMemo, useState } from 'react'
 import { Button, Dialog, DialogContent, DialogDescription, DialogTitle } from '@beecount/ui'
 import type { CardPlan, CardSettings } from '@beecount/api-client'
@@ -69,21 +70,21 @@ function Preview({plan, progress, expanded=false, bills}:{
           const status=entry?.manual?'手动已还':entry?.unbilled?'未出账':entry?.partialBill?'账单部分还款':
             settled(r.index-1)?(entry?.byBill?'随账单还清':'已还'):entry?.unknown?'待核对':entry?.paid?'已还 '+money(entry.paid):''
           return <div className="border-t py-2" key={r.month}>
-          <div className="flex flex-wrap justify-between gap-1"><span>{r.month} · 第{r.index}期 {status}</span>
+          <div className="flex flex-wrap justify-between gap-1"><span><RecordIcon kind="month" />{r.month} · 第{r.index}期 {status}</span>
             <b className="text-expense">{money(r.amount)}</b></div>
           {!fixed && <p className="text-xs text-muted-foreground">本金 {money(r.principal)} · 利息/费用 {money(r.interest)} · 余本 {money(r.balance)}</p>}
           {bill && !bill.unknown && <details className="mt-1 text-xs">
             <summary className="cursor-pointer py-1">整单 {money(bill.total)} · 已还 {money(Math.min(bill.total,Math.max(bill.credit,bill.baseline)))}</summary>
             <p>普通净额 {money(bill.ordinary)} · 本期分期 {money(bill.rows.reduce((n,row)=>n+row.amount,0))}</p>
             {bill.records.map(tx=><p className="mt-1 break-all" key={JSON.stringify([tx.ledger_id,tx.id])}>
-              {new Date(tx.happened_at).toLocaleDateString()} · {tx.from_account_name || tx.ledger_name} · {tx.tx_type==='income'?'收入抵扣':'整单转入'} <span className="text-income">{money(Math.round(tx.amount*100))}</span>
+              <RecordIcon kind={tx.tx_type} />{new Date(tx.happened_at).toLocaleDateString()} · {tx.from_account_name || tx.ledger_name} · {tx.tx_type==='income'?'收入抵扣':'整单转入'} <span className="text-income">{money(Math.round(tx.amount*100))}</span>
             </p>)}
           </details>}
           {entry?.corrected && <p className="text-xs text-muted-foreground">手动校正</p>}
           {!!entry?.parts.length && <details className="mt-1 text-xs">
             <summary className="cursor-pointer py-1 text-income">{entry.inferred?'推算分配':'匹配还款'} · {entry.parts.length} 笔</summary>
             {entry.parts.map(({tx,cents})=><div className="mt-1 rounded bg-muted/60 p-2" key={JSON.stringify([tx.ledger_id,tx.id])}>
-              <p className="break-words">{new Date(tx.happened_at).toLocaleDateString()} · {tx.from_account_name || tx.account_name || '转入'} · {tx.ledger_name}</p>
+              <p className="break-words"><RecordIcon kind={tx.tx_type} />{new Date(tx.happened_at).toLocaleDateString()} · {tx.from_account_name || tx.account_name || '转入'} · {tx.ledger_name}</p>
               <p>{tx.tx_type==='income'?'收入':'转入'} {money(Math.round(tx.amount*100))} · 本期抵扣 {money(cents)}</p>
               {tx.note && <p className="break-all text-muted-foreground">{tx.note}</p>}
             </div>)}
@@ -153,8 +154,10 @@ export function PlanDialog({card,now,save,close,initialFocus=null}:{initialFocus
   const cancel=()=>{if(!busy && (!(dirty || editing!==null) || window.confirm('放弃未保存的修改？'))) close()}
   const manual=form.mode==='manual'
   const mixed=form.mode==='mixed'
-  const history=useMemo(()=>card.history ?? transferHistory([],a.id,card.currency,a.payment_due_day,now,NaN),[card,now,a])
-  const projection=useMemo(()=>project(form,now,a.payment_due_day,history),[form,now,a,history])
+  const day=card.officialDay || form.due_day || undefined
+  const changedDay=day!==(a.payment_due_day || undefined)
+  const history=useMemo(()=> (!changedDay && card.history) || transferHistory([],a.id,card.currency,day,now,NaN),[card,now,a,changedDay,day])
+  const projection=useMemo(()=>project(form,now,day,history),[form,now,day,history])
   const {current,paid,due,month}=projection.calendarMonth ?? projection
   const corrected=form.corrections?.[month]
   const correct=(value:number|null)=>{
@@ -165,7 +168,7 @@ export function PlanDialog({card,now,save,close,initialFocus=null}:{initialFocus
   }
   const valid=(corrected===undefined || (Number.isSafeInteger(corrected) && corrected>=0 && corrected<=1e11)) && (manual || form.plans.length>0) && (!manual||(Number.isSafeInteger(form.ordinary) && form.ordinary!>=0 && form.ordinary!<=1e11))
   async function submit(reset=false) {
-    if(reset && !window.confirm('删除这张卡的全部 Web 计划并恢复普通账单？App 数据不变。')) return
+    if(reset && !window.confirm('删除此账户的全部 Web 计划？App 数据不变。')) return
     wait(true)
     try {await save({...form,month,currency:card.currency,mode:reset?'normal':form.mode,plans:reset||manual?[]:form.plans,ordinary:reset||!manual?null:form.ordinary},()=>setSaved(true)); close()}
     catch {fail('保存失败，请检查输入。若其他设备已修改，请关闭后刷新。');wait(false)}
@@ -176,16 +179,23 @@ export function PlanDialog({card,now,save,close,initialFocus=null}:{initialFocus
         <span className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent"/>
         {saved?'已保存，正在核对还款流水…':'正在保存设置…'}
       </div>}
-      <DialogTitle className="pr-7 truncate">{a.name} · {editing!==null?'编辑计划':selected!==null?'分期详情':'还款设置'}</DialogTitle>
-      <DialogDescription>{card.currency || '账户原币'} · {a.payment_due_day?'每月 '+a.payment_due_day+' 日还款':'App 未设置还款日'} · {month}</DialogDescription>
+      <DialogTitle className="pr-7 truncate"><RecordIcon kind="credit" account={a} />{a.name} · {editing!==null?'编辑计划':selected!==null?'分期详情':'还款设置'}</DialogTitle>
+      <DialogDescription>{card.currency || '账户原币'} · {day?'每月 '+day+' 日还款':'未设置还款日'} · {month}</DialogDescription>
       <div ref={el=>el?.toggleAttribute('inert',busy)} key={editing!==null?'edit':selected??'list'} className="min-h-0 space-y-3 overflow-y-auto overscroll-contain text-sm tabular-nums">
         {editing!==null ? <Editor initial={form.plans[editing]??empty(month)} cancel={()=>edit(null)} done={p=>{
           const plans=[...form.plans];plans[editing]=p;change({plans});edit(null)
         }}/> : <>
-          {form.currency!==card.currency && <p role="alert">原计划币种已变化，请恢复普通信用卡后重新配置。</p>}
+          {form.currency!==card.currency && <p role="alert">原计划币种已变化，请清除还款设置后重新配置。</p>}
           {selected!==null ? <button className="py-1 text-xs text-muted-foreground" onClick={()=>select(null)}>‹ 全部计划与设置</button> : <>
+          {!card.officialDay && <label>Web 还款日（官方账户未设置时使用）
+            <select className={control} value={form.due_day ?? ''} onChange={e=>change({due_day:Number(e.target.value)||null})}>
+              <option value="">未设置</option>
+              {Array.from({length:31},(_,i)=><option key={i} value={i+1}>{i+1} 日</option>)}
+            </select>
+          </label>}
+          {changedDay && <p>保存后将按新还款日重新核对流水。</p>}
           <label>还款模式<select className={control} value={form.mode} onChange={e=>change({mode:e.target.value as CardSettings['mode'],ordinary:null})}>
-            <option value="loan">{modes.loan}</option><option value="mixed">{modes.mixed}</option>
+            <option value="loan">{modes.loan}</option>{(a.account_type!=='loan'||mixed) && <option value="mixed">{modes.mixed}</option>}
             <option value="manual" disabled={!!form.plans.length}>{modes.manual}</option>
           </select></label>
           {mixed && <p className="text-xs text-muted-foreground">App 只记普通消费与整笔还款。账单还清后，本期分期一并结清。</p>}
@@ -212,7 +222,7 @@ export function PlanDialog({card,now,save,close,initialFocus=null}:{initialFocus
           </section>}
           </>}
           {!manual && form.plans.map((p,i)=>selected!==null && selected!==i ? null : <div className="space-y-2 rounded-xl border p-3" key={i}>
-            <div className="flex flex-wrap items-center gap-2"><strong className="mr-auto break-all">{p.name}</strong>
+            <div className="flex flex-wrap items-center gap-2"><strong className="mr-auto break-all"><RecordIcon kind="plan" />{p.name}</strong>
               <button className="p-2" onClick={()=>edit(i)}>编辑</button>
               <button className="p-2 text-destructive" onClick={()=>{if(window.confirm('移除此计划？保存后生效。')) {select(null);change({plans:form.plans.filter((_,j)=>i!==j)})}}}>移除</button>
             </div>
@@ -238,7 +248,7 @@ export function PlanDialog({card,now,save,close,initialFocus=null}:{initialFocus
       </div>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {editing===null && (dirty || selected===null) && <div className="flex items-center justify-between gap-2 border-t pt-3">
-        {old && selected===null && <button className="text-xs text-destructive" disabled={busy} onClick={()=>submit(true)}>恢复普通信用卡</button>}
+        {old && selected===null && <button className="text-xs text-destructive" disabled={busy} onClick={()=>submit(true)}>清除还款设置</button>}
         <Button className="ml-auto" disabled={busy||!valid||!dirty||form.currency!==card.currency} onClick={()=>submit()}>{busy?'保存中…':'保存设置'}</Button>
       </div>}
     </DialogContent>

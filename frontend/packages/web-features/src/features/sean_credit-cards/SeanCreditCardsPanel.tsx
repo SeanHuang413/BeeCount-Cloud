@@ -1,3 +1,4 @@
+import { RecordIcon } from '../sean_shared/RecordIcon'
 import { AccountBrand } from '../../components/AccountBrand'
 import { useAccountSort } from './useAccountSort'
 import { compareAccounts, rankAccounts, type Ranks } from './accountSort'
@@ -36,8 +37,11 @@ export function SeanCreditCardsPanel(data: CardData & {save:Save; user?:string; 
     return analyzeCards({ accounts: visible, rows, total, now, from, plans, statementError, repayments })
   }, [accounts, rows, total, now, from, plans, statementError, repayments, data.pending])
   const ranks = useMemo(() => data.pending ? new Map() : rankAccounts(rows, cards, now), [rows, cards, now, data.pending])
+  const [filter, setFilter] = useState('全部')
   const groups = new Map<string, AnalyzedCard[]>()
   for (const c of cards) {
+    const type = c.account.account_type === 'loan' ? '贷款' : '信用卡'
+    if (filter !== '全部' && filter !== type) continue
     const key = c.currency || '币种未设 · ' + c.account.id
     const group = groups.get(key) ?? []
     group.push(c)
@@ -62,9 +66,14 @@ export function SeanCreditCardsPanel(data: CardData & {save:Save; user?:string; 
   const partial = rows.length < total
   const oldest = partial && rows.length ? new Date(rows[rows.length - 1].happened_at) : from
   const labels = Array.from(groups, ([key, list]) => ({
-    key, text: (list[0].currency || name(list[0]) + '（币种未设）') + ' · ' + list.length + ' 张',
+    key, text: (list[0].currency || name(list[0]) + '（币种未设）') + ' · ' + list.length + ' 个账户',
   }))
   return <div className="space-y-2 sm:space-y-4">
+    <div className="flex gap-2">
+      {['全部','信用卡','贷款'].map(type => <Button key={type} size="sm" variant={filter===type?'default':'outline'}
+        aria-pressed={filter===type} onClick={()=>setFilter(type)}>{type}</Button>)}
+    </div>
+    {!selected && <p className={muted}>暂无{filter}账户。</p>}
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex flex-wrap gap-2">
         {labels.map(({ key, text }) => <Button key={key} size="sm" variant={key === selected ? 'default' : 'outline'}
@@ -76,7 +85,7 @@ export function SeanCreditCardsPanel(data: CardData & {save:Save; user?:string; 
     {statementError && <p role="alert" className="text-sm text-destructive">普通账单与消费流水读取失败，请刷新。分期还款单独查询。</p>}
     {plans?.some(s=>accounts.some(a=>a.id===s.account) && !repayments?.has(s.account)) && <p role="alert" className="text-sm text-destructive">部分还款流水读取失败，请刷新。未使用普通账单代替。</p>}
     {partial && <p role="alert" className="text-sm text-expense">流水读取不全（上限 10,000 笔）。消费和费用仅含已读记录，缺失月份不按零计算，普通账期不完整时不估算应还，分期单独查询。</p>}
-    {selected && <Center ranks={ranks} user={data.user} key={selected + monthKey(now)} statementError={statementError} save={save} ready={plans!==null} cards={groups.get(selected)!} now={now} cutoff={oldest} partial={partial} />}
+    {selected && <Center ranks={ranks} user={data.user} key={filter + selected + monthKey(now)} statementError={statementError} save={save} ready={plans!==null} cards={groups.get(selected)!} now={now} cutoff={oldest} partial={partial} />}
   </div>
 }
 
@@ -99,7 +108,8 @@ function Center({ ranks, user, cards, now, cutoff, partial, save, ready, stateme
   const stats = summarize(cards)
   const currency = cards[0].currency || '账户原币'
   const skipped = cards.reduce((n, c) => n + c.skipped, 0)
-  const selected = cardId && cards.some(c => c.account.id === cardId) ? cards.filter(c => c.account.id === cardId) : cards
+  const creditCards = cards.filter(c=>c.account.account_type!=='loan')
+  const selected = cardId && creditCards.some(c => c.account.id === cardId) ? creditCards.filter(c => c.account.id === cardId) : creditCards
   const fees = selected.flatMap(c => c.fees).sort(newest)
   const months = cards[0].months.map(({ date }, i) => ({
     date,
@@ -140,13 +150,13 @@ function Center({ ranks, user, cards, now, cutoff, partial, save, ready, stateme
         </div>)}
       </div>
       {cards.some(c=>c.settings) && <p className={muted}>信用卡分期随账单结清，贷款按转入和收入合计匹配。</p>}
-      {stats.missing > 0 && <p className="mt-2 text-sm text-expense">{stats.missing} 张卡应还未确定，已从应还汇总和日历排除。</p>}
-      {stats.undated > 0 && <p className="text-sm text-expense">{stats.undated} 张有应还金额的卡缺少还款日，未计入近期应还和日历。</p>}
+      {stats.missing > 0 && <p className="mt-2 text-sm text-expense">{stats.missing} 个账户应还未确定，已从应还汇总和日历排除。</p>}
+      {stats.undated > 0 && <p className="text-sm text-expense">{stats.undated} 个待还账户缺少还款日，未计入近期应还和日历。</p>}
       {skipped > 0 && <p className="text-sm text-expense">消费和费用已排除 {skipped} 笔与卡片币种不一致的支出。</p>}
     </Card>
     <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]">
       <section className="min-w-0 space-y-3">
-        <div className="flex items-center justify-between gap-2"><h2 className={heading}>多卡对比</h2>{sort.control}</div>
+        <div className="flex items-center justify-between gap-2"><h2 className={heading}>账户明细</h2>{sort.control}</div>
         <div className="grid gap-3 md:grid-cols-2">
           {[...cards].sort((a,b) => compareAccounts(a.account,b.account,sort.value,ranks)).map(source => {
             const c = displayCard(source)
@@ -156,7 +166,7 @@ function Center({ ranks, user, cards, now, cutoff, partial, save, ready, stateme
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/15"><AccountBrand account={a} size={24}><CreditCard className="h-5 w-5" /></AccountBrand></span>
                 <div className="min-w-0 flex-1">
                   <h3 className="break-words font-semibold">{name(c)}{a.hidden && '（隐藏）'}</h3>
-                  <p className={muted}>{a.bank_name && a.bank_name + ' · '}{c.settings?.mode!=='loan' && <>账单日 {a.billing_day ? a.billing_day + ' 日' : '未设置'} · </>}还款日 {a.payment_due_day ? a.payment_due_day + ' 日' : '未设置'}</p>
+                  <p className={muted}>{a.bank_name && a.bank_name + ' · '}{a.account_type==='loan' ? '贷款 · ' : c.settings?.mode!=='loan' && <>账单日 {a.billing_day ? a.billing_day + ' 日' : '未设置'} · </>}还款日 {a.payment_due_day ? a.payment_due_day + ' 日' : '未设置'}</p>
                 </div>
                 {ready && <button aria-label={name(c)+' 还款设置'} className="shrink-0 rounded-lg p-2 text-muted-foreground hover:bg-muted" onClick={()=>setManage(c)}><Settings2 className="h-4 w-4"/></button>}
               </div>
@@ -165,11 +175,12 @@ function Center({ ranks, user, cards, now, cutoff, partial, save, ready, stateme
                 <div><p className={muted}>{c.plan?.loanCycles?'本月待还':'本期待还'}</p><b className="break-all">{money(c.due)}</b></div>
               </div>
               {c.credit > 0 && <span className="text-sm text-income">{c.plan?.mixed?'App 账面余额 +':'溢缴款 '}{money(c.credit)}</span>}
-              {c.usage === null ? <p className={muted}>未设信用额度</p> : <div>
+              {a.account_type==='loan' ? (ready && !c.settings && <p className={muted}>请在还款设置中添加贷款计划。</p>) : c.usage === null ? <p className={muted}>未设信用额度</p> : <div>
                 <div className={'flex flex-wrap justify-between gap-1 ' + muted}><span>额度 {money(a.credit_limit!)}</span><span>已用 {c.usage.toFixed(1)}%</span></div>
                 <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted"><div className={'h-full rounded-full ' + (c.usage >= 100 ? 'bg-expense' : 'bg-primary')} style={{ width: Math.min(100, c.usage) + '%' }} /></div>
               </div>}
-              {c.settings && !c.plan && <p role="alert">币种已变更，请恢复普通模式后重新设置。</p>}
+              {c.settings && !a.payment_due_day && <p className="text-xs text-expense">缺少还款日，暂按自然月匹配。请在还款设置中补填原还款日，核对进度并启用提醒。</p>}
+              {c.settings && !c.plan && <p role="alert">币种已变更，请先核对原计划币种。</p>}
               {c.ordinary && c.ordinary.paid > 0 && <p className={muted}>
                 原账单 {money(c.statement!.statementDue)} · <span className="text-income">{c.due ? '已还' : '已还清'} {money(c.ordinary.paid)}</span>
               </p>}
@@ -186,7 +197,7 @@ function Center({ ranks, user, cards, now, cutoff, partial, save, ready, stateme
                 <span className="flex items-center">还款明细<ChevronRight className="h-4 w-4"/></span>
               </button> : <>
               {c.plan?.pending.some(r=>r.month<c.plan!.month) && <p className={muted}>往期未结或流水不足，请核对。</p>}
-              {c.statement ? <button className="mt-auto flex items-center justify-between border-t pt-3 text-sm hover:underline" onClick={() => open(c)}>
+              {a.account_type==='loan' ? null : c.statement ? <button className="mt-auto flex items-center justify-between border-t pt-3 text-sm hover:underline" onClick={() => open(c)}>
                 <span>{formatCreditCycleRange(c.statement.cycle)}</span><span className="flex items-center">{c.plan?.mixed?'App 原账单':'账单明细'} <ChevronRight className="h-4 w-4" /></span>
               </button> : <p className="mt-auto border-t pt-3 text-sm text-muted-foreground">{c.reason}{c.settings?'，原账单明细不可用':'，暂无应还金额估算'}</p>}</>}
             </Card>
@@ -196,20 +207,20 @@ function Center({ ranks, user, cards, now, cutoff, partial, save, ready, stateme
       <Card className="p-4">
         <h2 className={'flex items-center gap-2 ' + heading}><CalendarDays className="h-5 w-5" />还款日历</h2>
         {hasPlans && <PlanCalendar cards={cards} start={monthKey(now)} currency={currency}/>}
-        <p className={'mt-1 ' + muted}>按下一次还款日排列，仅列有本期应还的卡</p>
+        <p className={'mt-1 ' + muted}>按下一次还款日排列，仅列有本期应还的账户</p>
         {!stats.scheduled.length && <p className="py-6 text-center text-sm">暂无可列出的还款计划</p>}
         {stats.scheduled.map(c => <button key={c.account.id} onClick={() => c.settings ? setManage(c) : open(c)} className="mt-3 flex w-full flex-wrap items-center justify-between gap-2 border-t pt-3 text-left text-sm hover:underline">
-          <span><b>{day(c.date!)}</b> · {countdown(c.days!)}<span className={'mt-1 block ' + muted}>{name(c)}</span></span>
+          <span><b>{day(c.date!)}</b> · {countdown(c.days!)}<span className={'mt-1 block ' + muted}><RecordIcon kind="credit" account={c.account} />{name(c)}</span></span>
           <strong>{money(c.due)}</strong>
         </button>)}
       </Card>
     </div>
-    {!statementError && <Card className="space-y-4 p-4 sm:p-5">
+    {!statementError && creditCards.length>0 && <Card className="space-y-4 p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className={heading}>近 12 个月消费</h2>
         <select aria-label="消费和费用统计范围" className="max-w-full rounded-md border bg-background px-3 py-2 text-sm" value={cardId} onChange={e => setCardId(e.target.value)}>
           <option value="">全部 {currency} 信用卡</option>
-          {cards.map(c => <option key={c.account.id} value={c.account.id}>{name(c)}</option>)}
+          {creditCards.map(c => <option key={c.account.id} value={c.account.id}>{name(c)}</option>)}
         </select>
       </div>
       <p className={muted}>只统计支出，不含转账、还款和不计入统计的交易。点击月份查看金额及明细，本月尚未结束。</p>
@@ -255,7 +266,7 @@ function Details({ detail, currency }: { detail: Detail; currency: string }) {
   const [limit, setLimit] = useState(50)
   return <>
     <DialogHeader>
-      <DialogTitle>{title}</DialogTitle>
+      <DialogTitle className="break-words pr-6">{card && <RecordIcon kind="credit" account={card.account} />}{title}</DialogTitle>
       <DialogDescription>{s ? formatCreditCycleRange(s.cycle) + (card?.settings?' · 原账单金额（未套用计划） ':' · 原账单 ') + money(s.statementDue)
         : <>支出合计 <span className="text-expense">{money(items.reduce((n, tx) => n + tx.amount, 0))}</span></>} {currency} · {items.length} 笔</DialogDescription>
     </DialogHeader>
@@ -278,7 +289,7 @@ function Details({ detail, currency }: { detail: Detail; currency: string }) {
       {!items.length && <p className="py-4 text-center text-sm">本期没有交易，账单金额来自期初余额。</p>}
       {items.slice(0, limit).map(tx => <div className="flex items-center justify-between gap-3 border-b py-3 text-sm" key={tx.ledger_id + ':' + tx.id}>
         <div className="min-w-0">
-          <p className="break-words">{tx.note || tx.category_name || '未分类'}</p>
+          <p className="break-words"><RecordIcon kind={tx.tx_type} />{tx.note || tx.category_name || '未分类'}</p>
           <p className={muted}>{day(new Date(tx.happened_at))} · {tx.ledger_name} · {card ? entryKind(tx, card.account.id) : tx.account_name}</p>
         </div>
         <strong className={tx.tx_type === 'income' || (tx.tx_type === 'transfer' && card && tx.to_account_id === card.account.id)

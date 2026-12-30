@@ -72,6 +72,7 @@ class Edit(BaseModel):
     account: str = Field(min_length=1, max_length=255)
     currency: str = Field(max_length=16)
     revision: str = Field(max_length=36)
+    due_day: int | None = Field(None, ge=1, le=31)
     mode: Literal["loan", "mixed", "manual", "normal"]
     month: str = Field(pattern=MONTH)
     ordinary: int | None = Field(None, ge=0, le=10**11)
@@ -83,7 +84,7 @@ class Edit(BaseModel):
 @router.get("", dependencies=[Depends(require_scopes(SCOPE_WEB_READ))])
 def read(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     cards = select(UserAccountProjection.sync_id).where(
-        UserAccountProjection.user_id == user.id, UserAccountProjection.account_type == "credit_card"
+        UserAccountProjection.user_id == user.id, UserAccountProjection.account_type.in_(("credit_card", "loan"))
     )
     rows = db.scalars(select(CardPlans).where(CardPlans.user_id == user.id, CardPlans.account.in_(cards)))
     return [dict(**row.data, account=row.account, revision=row.revision) for row in rows]
@@ -94,8 +95,8 @@ def save(body: Edit, user: User = Depends(get_current_user), db: Session = Depen
     lock_user(db, user)
     key = (user.id, body.account)
     card = db.get(UserAccountProjection, key)
-    if not card or card.account_type != "credit_card":
-        raise HTTPException(404, "信用卡不存在")
+    if not card or card.account_type not in ("credit_card", "loan"):
+        raise HTTPException(404, "信用卡或贷款不存在")
     row = db.get(CardPlans, key)
     if (row.revision if row else "") != body.revision:
         raise HTTPException(409, "配置已变更，请刷新")
@@ -114,6 +115,8 @@ def save(body: Edit, user: User = Depends(get_current_user), db: Session = Depen
     if not row:
         row = CardPlans(user_id=user.id, account=body.account)
         db.add(row)
+    if row.data and "due_day" not in body.model_fields_set:
+        body.due_day = row.data.get("due_day")
     # Keep past ordinary amounts separate from the derived transfer totals.
     history = dict((row.data or {}).get("ordinary_history", {}))
     if row.data and row.data["mode"] == "mixed" and row.data["ordinary"] is not None:

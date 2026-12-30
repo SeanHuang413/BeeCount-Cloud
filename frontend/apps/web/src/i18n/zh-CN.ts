@@ -794,7 +794,7 @@ const zhCN = {
   'nav.seanAssetTrends': '资产趋势',
   'nav.seanTermTrends': '定期趋势',
   'nav.seanInvestmentTrends': '投资趋势',
-  'nav.seanCreditCards': '信用卡中心',
+  'nav.seanCreditCards': '信用卡与贷款中心',
   'nav.seanAssets': '资产中心',
   'nav.seanBalanceSheets': '月度资产负债表',
   'nav.seanActualSpend': '实际支出',

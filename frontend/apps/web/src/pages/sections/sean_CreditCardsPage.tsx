@@ -29,7 +29,7 @@ function CreditCardsWorkspace({ token }: { token: string }) {
     try {
       const result = await readCardAccounts(token, cache, active)
       if (!active() || !result) return
-      if (!result.items.some(a => a.account_type === 'credit_card')) {
+      if (!result.items.some(a => a.account_type === 'credit_card' || a.account_type === 'loan')) {
         setData({ accounts: [], now: new Date(), from: new Date(), plans: [], repayments: undefined, rows: [], total: 0, statementError: false, incompleteAccounts: result.truncated })
         return
       }
@@ -60,13 +60,13 @@ function CreditCardsWorkspace({ token }: { token: string }) {
   return <main className="mx-auto max-w-[1440px] space-y-2 sm:space-y-5">
     <header className="flex items-center justify-between gap-3">
       <div>
-        <h1 className="text-xl font-bold sm:text-2xl">信用卡中心</h1>
-        <p className="mt-1 text-xs text-muted-foreground sm:text-sm">全部可见账本 · 含已隐藏的信用卡 · 按账户原币分组</p>
+        <h1 className="text-xl font-bold sm:text-2xl">信用卡与贷款中心</h1>
+        <p className="mt-1 text-xs text-muted-foreground sm:text-sm">全部可见账本 · 含已隐藏的信用卡和贷款 · 按账户原币分组</p>
       </div>
       <Button className="shrink-0" variant="outline" disabled={busy} onClick={() => { clearReportReads(); void load() }}>{busy ? '读取中…' : '刷新'}</Button>
     </header>
-    {error && <p role="alert" className="text-destructive">读取信用卡或交易失败，请刷新重试。</p>}
-    {data?.incompleteAccounts && <p role="alert">账户达到 10,000 条上限，部分信用卡可能未列出。</p>}
+    {error && <p role="alert" className="text-destructive">读取账户或交易失败，请刷新重试。</p>}
+    {data?.incompleteAccounts && <p role="alert">账户达到 10,000 条上限，部分账户可能未列出。</p>}
     {data && (data.accounts.length ? <SeanCreditCardsPanel {...data} user={profileMe?.user_id} save={async (body,saved)=>{
       const before=generation.current
       const result=await saveCardPlans(token,body)
@@ -89,6 +89,6 @@ function CreditCardsWorkspace({ token }: { token: string }) {
       }
       if (active()) setData({...data,now,plans,repayments})
     }} /> :
-      <div className="rounded-xl border p-8 text-center">未找到信用卡。请在官方账户页面将账户类型设为信用卡。</div>)}
+      <div className="rounded-xl border p-8 text-center">未找到信用卡或贷款账户。</div>)}
   </main>
 }

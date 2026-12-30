@@ -40,7 +40,10 @@ export function analyzeCards({ accounts, rows, from, now, total, repayments, sta
     if (transfer && tx.to_account_id && source !== tx.to_account_id) index.get(tx.to_account_id)?.push(tx)
   }
 
-  return accounts.map(account => {
+  return accounts.map(source => {
+    const settings = plans?.find(p => p.account === source.id)
+    const account = source.payment_due_day || !settings?.due_day ? source
+      : { ...source, payment_due_day: settings.due_day }
     const transactions = index.get(account.id)!
     const balance = account.balance ?? account.initial_balance ?? 0
     const debt = round(Math.max(0, -balance))
@@ -52,7 +55,7 @@ export function analyzeCards({ accounts, rows, from, now, total, repayments, sta
     }))
     const fees: Tx[] = []
     let skipped = 0
-    const candidate = computeCreditCardStatementFromBalanceAndRecentRows({
+    const candidate = account.account_type === 'loan' && settings?.mode !== 'mixed' ? null : computeCreditCardStatementFromBalanceAndRecentRows({
       accountSyncId: account.id, currentBalance: balance, initialBalance: account.initial_balance,
       accountTxCount: account.tx_count, billingDay: account.billing_day, paymentDueDay: account.payment_due_day,
       rule: account.billing_day_rule, transactionsSinceCycleStart: transactions, now,
@@ -79,7 +82,7 @@ export function analyzeCards({ accounts, rows, from, now, total, repayments, sta
     if (statementError) reason = "信用卡流水读取失败"
     const statement = reason ? null : candidate
     const limit = account.credit_limit
-    const settings = plans?.find(p => p.account === account.id)
+
     const slice = repayments?.get(account.id)
     const history = settings ? transferHistory(slice?.rows ?? [], account.id, currency, account.payment_due_day,
       now, slice?.start ?? NaN, settings.mode === 'mixed' ? {
@@ -102,7 +105,7 @@ export function analyzeCards({ accounts, rows, from, now, total, repayments, sta
     const extra30 = plan && following && following <= new Date(now.getFullYear(),now.getMonth(),now.getDate()+30)
       ? plan.pending.reduce((sum,row)=>sum+(row.month===next ? row.amount : 0),0)/100 : 0
     return {
-      history, extra30, account, currency, debt, credit, months, statement, entries, fees, reason, skipped,
+      officialDay: source.payment_due_day, history, extra30, account, currency, debt, credit, months, statement, entries, fees, reason, skipped,
       usage: limit && limit > 0 ? debt / limit * 100 : null,
       ordinary, due, days, settings, plan, date,
     }
