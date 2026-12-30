@@ -38,6 +38,9 @@ import {
 } from '@beecount/ui'
 import {
   AccountsPanel,
+  DebtRatio,
+  AccountPayments,
+  useAssetChart,
   Amount,
   AssetsCompositionMini,
   ConfirmDialog,
@@ -265,7 +268,7 @@ export function AccountsPage() {
   const ownerWriteLedgerId = ownerWriteLedger?.ledger_id || ''
   const canManageAccounts = Boolean(ownerWriteLedgerId)
 
-  const { rows, rates, rateOverrides, netWorthHistory, creditStatements, tasks, refresh } =
+  const { rows, rates, rateOverrides, netWorthHistory, creditStatements, paymentInfo, tasks, refresh } =
     useAssetWorkspace(token, base, distinctCountedCurrencies)
   const [form, setForm] = useState<AccountForm>(accountDefaults())
   const [externalEditTrigger, setExternalEditTrigger] = useState<{
@@ -281,6 +284,7 @@ export function AccountsPage() {
 
   // 分币种明细 dialog(折算汇总卡的「详情」入口;单币种时该卡不出详情按钮)。
   const [detailOpen, setDetailOpen] = useState(false)
+  const [chartOpen, setChartOpen] = useAssetChart()
 
   // 资产汇总卡内「构成 / 走势」tab(见 ASSET_VIEW_KEY)。设备级持久化。
   const [trendOrComposition, setTrendOrComposition] = useState<AssetView>(
@@ -699,7 +703,7 @@ export function AccountsPage() {
         </Card>
       ) : (
         <Card className="bc-panel mb-4">
-          <CardContent className="space-y-3 p-5">
+          <CardContent className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-3 sm:p-4 lg:grid-cols-[1fr_2fr_auto_auto] lg:gap-x-4">
             <div className="min-w-0 space-y-1">
               <p className="text-xs text-muted-foreground">
                 {!converted.singleCurrency
@@ -714,7 +718,8 @@ export function AccountsPage() {
                   value={converted.netWorth}
                   currency={converted.base}
                   showCurrency
-                  size="2xl"
+                  size="xl"
+                  className="lg:text-2xl"
                   bold
                   tone={converted.netWorth >= 0 ? 'positive' : 'negative'}
                 />
@@ -723,7 +728,7 @@ export function AccountsPage() {
 
             {/* 资产 / 负债两个小项(与净资产同口径:缺失汇率币种已剔除)。
                 多币种带 ≈,单币种不带。 */}
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="col-span-2 row-start-2 grid grid-cols-2 gap-2 lg:col-span-1 lg:row-start-auto">
               <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 px-3 py-2">
                 <div className="text-[10px] uppercase tracking-wider text-emerald-600/80 dark:text-emerald-400/80">
                   {t('accounts.assets')}
@@ -762,27 +767,36 @@ export function AccountsPage() {
               </div>
             </div>
 
+            <div className="col-start-2 row-start-1 lg:col-start-3">
+              <DebtRatio assets={converted.assetTotal} liabilities={converted.liabilityTotal} />
+            </div>
             {/* 「构成 / 走势」tab —— 构成=各币种分组折算到主币种后按类型聚合
                 (currency=base)的 donut(单币种即本币原值);走势=嵌入式净值走势图。
                 选择设备级持久化(见 ASSET_VIEW_KEY)。无构成数据时构成 tab 退化为空。
                 单币种 approx=false(不显 ≈),多币种 approx=true。 */}
-            <div>
-              <div className="mb-2 flex justify-end gap-1">
+            <div className="contents">
+              <div className="col-span-full flex justify-end gap-1 lg:col-span-1 lg:flex-col">
                 {(['composition', 'trend'] as AssetView[]).map((v) => (
                   <button
                     key={v}
                     type="button"
-                    onClick={() => setTrendOrComposition(v)}
-                    className={`rounded-full px-2 py-0.5 text-[11px] ${
-                      trendOrComposition === v
+                    aria-expanded={chartOpen && trendOrComposition === v}
+                    onClick={() => {
+                      setChartOpen(!chartOpen || trendOrComposition !== v)
+                      setTrendOrComposition(v)
+                    }}
+                    className={`rounded-full px-3 py-1.5 text-xs ${
+                      chartOpen && trendOrComposition === v
                         ? 'bg-primary/15 text-primary'
                         : 'text-muted-foreground'
                     }`}
                   >
                     {t(`accounts.trendOrComposition.${v}`)}
+                    <span aria-hidden> {chartOpen && trendOrComposition === v ? '▴' : '▾'}</span>
                   </button>
                 ))}
               </div>
+              {chartOpen && <div className="col-span-full min-w-0">
               {trendOrComposition === 'trend' ? (
                 <NetWorthTrend data={netWorthHistory} embedded />
               ) : converted.mergedGroups.length > 0 ? (
@@ -794,12 +808,13 @@ export function AccountsPage() {
                   approx={!converted.singleCurrency}
                 />
               ) : null}
+              </div>}
             </div>
 
             {/* 脚注 + 详情:仅多币种折算态出现(单币种 rateDate 为空,
                 既无汇率脚注也无分币种明细可看)。 */}
             {!converted.singleCurrency ? (
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-1">
+              <div className="col-span-full flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-1">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
                   {converted.rateDate ? <span className="text-[11px] text-muted-foreground">
                     {t('accounts.converted.footnote', { date: converted.rateDate })}
@@ -820,6 +835,7 @@ export function AccountsPage() {
           </CardContent>
         </Card>
       )}
+      <AccountPayments.Provider value={paymentInfo}>
       <AccountsPanel
         form={form}
         rows={rows}
@@ -859,6 +875,7 @@ export function AccountsPage() {
           setPendingDelete(ws)
         }}
       />
+      </AccountPayments.Provider>
       <Dialog
         open={balanceAdjustment !== null}
         onOpenChange={(open) => {

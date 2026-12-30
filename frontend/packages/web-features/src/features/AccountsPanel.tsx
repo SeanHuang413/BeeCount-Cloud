@@ -1,4 +1,7 @@
 import { TypeIcon } from './AccountTypeIcon'
+import { AccountLayout } from './sean_account-layout/AccountLayout'
+export { DebtRatio, useAssetChart } from './sean_account-layout/AccountLayout'
+export { AccountPayments } from './sean_account-layout/PaymentDetails'
 import { AccountBrand } from '../components/AccountBrand'
 import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle } from 'lucide-react'
@@ -44,7 +47,7 @@ import {
 import { useSingleFlight } from '../lib/singleFlight'
 
 
-type MobileStyleAssetsProps = {
+export type MobileStyleAssetsProps = {
   /** 按币种切分后的汇总(每币种各自 summary + 构成饼图)。单币种时只有 1 条。 */
   byCurrency: CurrencyBucket[]
   /** 底部分组列表:跨币种按类型分组,每组小计按币种拆。 */
@@ -76,20 +79,9 @@ type MobileStyleAssetsProps = {
  * 卡片：左侧 emoji 类型图标 + 账户名，右侧金额。跟 mobile 上的 ListTile 风格
  * 一致，和标签页的小卡片网格做出明显区分。
  */
-function MobileStyleAssets({
-  byCurrency,
-  listGroups,
-  hiddenRows,
-  canManage,
-  onEdit,
-  onDelete,
-  onAdjustBalance,
-  onClickAccount,
-  onCreate,
-  hideCurrencyCards = false,
-  onRestore,
-  creditStatements
-}: MobileStyleAssetsProps) {
+function MobileStyleAssets(props: MobileStyleAssetsProps) {
+  const { byCurrency, listGroups, hiddenRows, canManage, onEdit, onDelete, onAdjustBalance,
+    onClickAccount, hideCurrencyCards = false, onRestore, creditStatements } = props
   const t = useT()
   // 多币种 → 每币种一张卡;单币种 → 维持原 hero + 饼图。底部列表小计是否带币种
   // 符号也跟这个走(多币种才需要符号消歧)。
@@ -126,13 +118,7 @@ function MobileStyleAssets({
         </div>
       ) : null}
 
-      {onCreate ? (
-        <div className="flex items-center justify-end">
-          <Button size="sm" disabled={!canManage} onClick={onCreate}>
-            {t('accounts.button.create')}
-          </Button>
-        </div>
-      ) : null}
+      <AccountLayout {...props} sections={ACCOUNT_TYPE_GROUPS} collapsed={collapsed} toggle={toggle}>
 
       {/* 下面是 4 大分组 + 真实卡片风格的子项列表 */}
       <div className="space-y-5">
@@ -265,6 +251,7 @@ function MobileStyleAssets({
         })}
       </div>
 
+      </AccountLayout>
       {/* 账户隐藏(issue #240):所有在用分组之后,「已隐藏」折叠分区(默认折叠)。
           净资产/资产构成(上面的 hero + 饼图)已按 D1 用全量 rows 计算,不受此分区影响。 */}
       <HiddenAccountsSection

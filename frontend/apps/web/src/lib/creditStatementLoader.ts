@@ -63,6 +63,7 @@ export async function loadCreditCardStatement(
   token: string,
   account: WorkspaceAccount,
   now: Date = new Date(),
+  onRows?: (account: WorkspaceAccount, rows: WorkspaceTransaction[], truncated: boolean) => void,
 ): Promise<CreditCardStatement | null> {
   if (!isEligibleCreditCard(account)) return null
 
@@ -95,6 +96,7 @@ export async function loadCreditCardStatement(
     cycle.start.toISOString(),
   )
 
+  onRows?.(account, items, truncated)
   return computeCreditCardStatementFromBalanceAndRecentRows({
     accountSyncId: account.id,
     currentBalance,
@@ -116,13 +118,14 @@ export async function loadCreditCardStatementsBatch(
   token: string,
   accounts: WorkspaceAccount[],
   now: Date = new Date(),
+  onRows?: Parameters<typeof loadCreditCardStatement>[3],
 ): Promise<Record<string, CreditCardStatement>> {
   const candidates = accounts.filter((a) => !a.hidden && isEligibleCreditCard(a))
   if (candidates.length === 0) return {}
 
   const settled = await Promise.allSettled(
     candidates.map(async (account) => {
-      const statement = await loadCreditCardStatement(token, account, now)
+      const statement = await loadCreditCardStatement(token, account, now, onRows)
       return [account.id, statement] as const
     }),
   )

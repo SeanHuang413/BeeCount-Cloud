@@ -9,6 +9,7 @@ const labels = {
   transactions: 'nav.transactions', accounts: 'nav.accounts', categories: 'nav.categories',
   tags: 'nav.tags', history: 'home.netWorthTrend.title', rates: 'home.assetComp.loading',
   statements: 'accounts.credit.statement.loading',
+  plans: 'detail.account.paymentDueDay',
 } as const
 type Kind = keyof typeof labels
 
