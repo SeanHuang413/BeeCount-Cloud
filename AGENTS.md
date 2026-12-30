@@ -235,6 +235,24 @@ pnpm -C frontend/apps/web build
 6. **合并后完整验证**。按“修改后必须运行的检查”重跑 Ruff、mypy、后端全量测试、前端单测和构建，并按冲突范围追加专项回归。与合并前基线比较，记录失败、跳过和未验证项。
 7. **静态检查修复单独提交**。获准提交时，将官方更新引入的 Ruff、mypy 问题修复与官方合并、Sean 功能适配分开提交。修复后重新验证，避免在功能提交中夹带无关格式化。
 
+### 2026-12-30 官方 1.13.0 之后的合并预演（待正式版）
+
+- **决定**：暂不合并 `upstream/main`。等官方发布高于 `1.13.0` 的下一个正式版本后，以正式标签指向的提交为目标，重新评估并按上文授权规则处理。预发布标签和主分支提交不作为本次合并目标。
+- **预演基线**：`develop` 为 `38b5cf5`，共同祖先为官方 `1.13.0`（`3576a9f`）。当时 `upstream/main` 新增 `1189273`（#191，AI 服务商、模型检索与场景路由）和 `390e2b9`（#193，移除 Web 皮肤开关、新增 GitHub 社区荣誉和只读令牌同步）。官方改动 71 个文件，`git merge-tree --write-tree --name-only develop upstream/main` 预演发现 6 个文本冲突。未实际合并、升级数据库或运行合并后的测试。
+
+#### 六个冲突文件的处理方案
+
+- `frontend/apps/web/src/components/AvatarDropdown.tsx`：保留 Sean 自定义菜单、受控开关和点击后关闭行为，接入官方社区资料类型与荣誉徽章。检查电脑和手机上的菜单开关、跳转及无徽章状态。
+- `src/routers/ai/parse_tx_image.py`、`src/routers/ai/parse_tx_text.py`：采用官方错误信息脱敏，保留 `raise ... from exc` 异常链。验证图片与文本记账失败时响应不泄露敏感信息。
+- `src/services/ai/__init__.py`、`src/services/ai/provider_client.py`：保留官方预设导出、场景路由和云端对端侧模型的限制，按新配置结构复核空值与类型处理。上述四个 AI 文件与 `f762a4a` 静态检查修复有重叠，后续 Ruff、mypy 修复单独提交。
+- `tests/test_account_exclude_from_total_sync.py`：双方对唯一迁移终点的断言不同。保留已有合流父节点检查，按最终迁移链更新唯一终点断言。
+
+#### 正式版合并前后的验证
+
+1. 用当时的 `develop` 和正式标签重新运行 `git merge-tree`，核对新增冲突和完整迁移链。本次预演中，官方 `0031_github_community` 与 Sean `0038_merge_annual_and_sean` 均为终点，直接执行 `alembic upgrade head` 会因多终点失败。官方 `0031_github_community` 与 `0031_sean_investments` 是不同 revision。
+2. 若届时仍为上述双终点，保留历史迁移，新增以两者为父节点的合流迁移，候选名为 `0039_merge_github_and_sean`。若终点已变化，以实际 revision 为准。升级前备份并校验，确认 `alembic heads` 只有一个终点，在 SQLite 和 PostgreSQL 上验证升级及既有 Sean 数据、贷款计划和还款进度。
+3. 复核自动合并的 `App.tsx`、`AppHeader.tsx`、多语言文件、`src/main.py` 和 `src/models.py`。检查切换账号时模型缓存清理、GitHub 令牌隔离与日志脱敏、Sean 扩展表注册。资产页、四页加载优化、顶部进度条及财务模块本次未发现直接文本冲突，仍需按固定规则回归。
+
 ## 当前 upstream 功能边界
 
 - `develop` 当前已合入官方 `1.13.0`。历史版本 `1.6.3` 的“智能记账支持多币种”仅扩展 AI 文本/图片记账的币种解析和草稿确认，不新增独立页面或普通交易多币种入口。
