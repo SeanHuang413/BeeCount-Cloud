@@ -1,6 +1,6 @@
 import { availableFunds } from './availableFunds'
 import * as api from '@beecount/api-client'
-import { dashboardTermEnd, benefitSummary, dashboardDay, dashboardMoney as money, dashboardAssets, dashboardLiquid, type Period } from '@beecount/web-features'
+import { readMonthlyPlans, sheetSeries, sheetSource, dashboardTermEnd, benefitSummary, dashboardDay, dashboardMoney as money, dashboardAssets, dashboardLiquid, type Period } from '@beecount/web-features'
 import { monthlyCard } from './monthlyCard'
 
 import type { DashboardExtras } from '@beecount/web-features'
@@ -42,6 +42,23 @@ export async function dashboardExtras(token: string, ledger: string, currency: s
     try { return await promise } catch { warnings.add(name + '读取失败'); return null }
   }
 
+  const history = overview ? null : read('月度资产负债表', fetchModule(() => api.fetchBalanceSheets(token)))
+  if (!overview && !p.current) {
+    await job('净资产趋势', async () => {
+      const result = await history
+      if (!result) return
+      const row = result.rows.find(r => r.month === p.bucket && r.month < result.month)
+      state.base = row?.currency || state.base
+      state.series = sheetSeries(result, state.base)
+      state.point = state.series.find(i => i.bucket === p.bucket)
+      state.assetsReady = true
+      state.assetSource = sheetSource(row)
+      if (!row) warnings.add('该月缺少资产负债表，请到月报一键补齐')
+      else if (!state.point) warnings.add('当月资产金额不完整，请核对月报')
+      if (result.stale?.includes(p.bucket)) warnings.add('该月流水已变化，当前仍显示已保存的月报')
+    })
+    return
+  }
   const accountsReady = readCardAccounts(token, cache, valid).then(rows => {
     if (rows?.truncated) warnings.add('账户达到读取上限，资产与账单可能不完整')
     if (!rows) throw new Error('Obsolete account request')
@@ -53,9 +70,8 @@ export async function dashboardExtras(token: string, ledger: string, currency: s
     const codes = new Set(accounts.filter(a => !a.exclude_from_total).map(a => a.currency).filter(Boolean))
     const base = primary || (codes.size <= 1 ? [...codes][0] || currency : '')
     state.base = base
-    return { accounts, base, codes }
+    return { accounts, base, codes, truncated: rows.truncated }
   })
-  const history = overview ? null : read('资产历史', fetchModule(() => api.fetchNetWorthHistory(token, { tzOffsetMinutes: -new Date().getTimezoneOffset() })))
   const assetsReady = job('个人资产', async () => {
     const { accounts, base, codes } = await accountsReady
     if (overview || !valid()) return
@@ -82,24 +98,77 @@ export async function dashboardExtras(token: string, ledger: string, currency: s
       }
     }
   })
-  if (!overview) {
-    const trend = job('净资产趋势', async () => {
-      const [result] = await Promise.all([history, assetsReady])
-      if (result?.multi_currency) warnings.add('多币种资产历史按当前汇率推算')
-      if (!state.assetsReady) return
-      state.series = result?.series ?? []
-      if (!p.current) state.point = state.series.find(i => i.bucket === p.bucket)
-    })
-    emit()
-    await trend
-    return
-  }
-
   const inMonth = (day: string) => day.startsWith(p.bucket + '-')
   function remind(day: string, message: string) {
     if (showReminder && inMonth(day)) reminders.push(day + ' · ' + message)
   }
-  const showReminder = p.current && !hidden.includes('本月资金提醒')
+  const showReminder = p.current && !hidden.includes('本月资金提醒') && (overview || !hidden.includes('本月还款提醒'))
+  const cardsJob = showReminder || (overview && !hidden.includes('信用卡')) ? job(overview ? '信用卡' : '本月还款提醒', async () => {
+    const { accounts, base, truncated } = await accountsReady
+    if (!valid()) return
+    const asOf = p.current ? p.end : new Date(p.end.getTime() - 1)
+    const cards = accounts.filter(a => a.account_type === 'credit_card' || a.account_type === 'loan')
+    const planned = await readMonthlyPlans(token, cards, asOf, valid, !p.current)
+    const rows: NonNullable<DashboardExtras['repayments']> = []
+    let incomplete = truncated
+    function record(card: api.WorkspaceAccount, due: Date, amount: number | null, kind: '贷款' | '信用卡') {
+      const day = dashboardDay(due)
+      if (!inMonth(day) || (amount !== null && amount <= 0)) return
+      const code = (card.currency || base || '').trim().toUpperCase()
+      if (!code || amount === null) incomplete = true
+      if (!code) {
+        warnings.add('部分账户缺少币种，未计入待还合计')
+        return
+      }
+      rows.push({ id: card.id, name: card.name, day, kind, amount, currency: code })
+      const label = kind === '贷款' ? '贷款待还 ' : '预计待还 '
+      remind(day, card.name + ' · ' + (amount === null ? '尚未出账' : label + money(amount, code)))
+    }
+    for (let i = 0; valid() && i < cards.length; i += 2) {
+      await Promise.all(cards.slice(i, i + 2).map(async card => {
+        if (planned.has(card.id)) {
+          const event = planned.get(card.id)
+          if (!event) {
+            incomplete = true
+            warnings.add('部分账户的还款计划、币种、还款日或流水待核对，暂未汇总')
+          }
+          if (event) record(card, event.date, event.amount, event.kind)
+          return
+        }
+        const bill = await read('信用卡账单', monthlyCard(token, card, asOf, !p.current, cache))
+        if (!bill) {
+          incomplete = true
+          warnings.add('部分信用卡账单资料不完整、交易超过 10,000 笔、币种不一致或未设置日期，已排除')
+          return
+        }
+        if (bill.amount === null) warnings.add('部分信用卡尚未出账，待还合计未包含这些账单')
+        record(card, bill.due, bill.amount, '信用卡')
+      }))
+    }
+    state.repayments = rows.sort((a,b) => a.day.localeCompare(b.day) || a.name.localeCompare(b.name))
+    state.incompleteRepayments = incomplete
+    state.cards = rows.flatMap(({ amount, currency }) => amount === null ? [] : [{ amount, currency }])
+  }) : null
+
+  if (!overview) {
+    const trend = job('净资产趋势', async () => {
+      const [result] = await Promise.all([history, assetsReady])
+      if (!result) return
+      state.series = sheetSeries(result, state.base)
+      if (state.point && result.month !== p.bucket) {
+        state.point = state.series.find(row => row.bucket === p.bucket)
+        state.liquid = undefined
+        state.benefits = undefined
+        state.assetSource = sheetSource(result.rows.find(r => r.month === p.bucket))
+        warnings.add('本地与云端月份不同，历史资产按云端月报展示')
+      }
+
+    })
+    emit()
+    await Promise.all([trend, cardsJob])
+    return
+  }
+
   const termsJob = showReminder || !hidden.includes('定期存款') ? job('定期存款', async () => {
     const deposits = await fetchModule(() => api.fetchSeanTermDeposits(token))
     const due = deposits.items.filter(t => t.status !== 'cancelled' && t.start_date <= p.lastDay && inMonth(t.maturity_date))
@@ -121,32 +190,6 @@ export async function dashboardExtras(token: string, ledger: string, currency: s
       remind(t.maturity_date, name + ' 到期 · 本金 ' + money(t.principal, t.currency))
       return { currency: t.currency, amount: t.principal }
     })
-  }) : null
-
-  const cardsJob = showReminder || !hidden.includes('信用卡') ? job('信用卡', async () => {
-    const { accounts, base } = await accountsReady
-    // Historical periods end at the exclusive start of the following month.
-    const asOf = p.current ? p.end : new Date(p.end.getTime() - 1)
-    const cards = accounts.filter(a => a.account_type === 'credit_card')
-    const amounts: NonNullable<DashboardExtras['cards']> = []
-    for (let i = 0; valid() && i < cards.length; i += 2) {
-      await Promise.all(cards.slice(i, i + 2).map(async card => {
-        const bill = await read('信用卡账单', monthlyCard(token, card, asOf, !p.current, cache))
-        if (!bill) {
-          warnings.add('部分信用卡账单资料不完整、交易超过 10,000 笔、币种不一致或未设置日期，已排除')
-          return
-        }
-        const code = card.currency || base
-        if (bill.amount == null) {
-          warnings.add('部分信用卡尚未出账，待还合计未包含这些账单')
-          remind(dashboardDay(bill.due), card.name + ' · 尚未出账')
-        } else if (bill.amount > 0) {
-          amounts.push({ amount: bill.amount, currency: code })
-          remind(dashboardDay(bill.due), card.name + ' · 预计待还 ' + money(bill.amount, code))
-        }
-      }))
-    }
-    state.cards = amounts
   }) : null
 
   const reminderJob = showReminder ? job('本月资金提醒', async () => {

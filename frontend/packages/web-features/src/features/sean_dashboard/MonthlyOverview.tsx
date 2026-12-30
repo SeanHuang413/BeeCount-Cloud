@@ -1,3 +1,4 @@
+import { RecordIcon } from '../sean_shared/RecordIcon'
 import { Card } from '@beecount/ui'
 import { financeMoney } from '../sean_finance/format'
 import type { DashboardExtras } from './Panel'
@@ -27,8 +28,8 @@ export function MonthlySummary({ data, currency, hidden, masked, current }: Prop
   const total = budgets?.length === 1 ? budgets[0] : undefined
   const left = total && remaining(total.limit, total.used)
   const items = [
-    current ? ['信用卡', '本月信用卡待还', totals(data.cards), '估算已出账金额，已扣出账后的转入和收入，请核对银行账单']
-      : ['信用卡', '当月到期账单', totals(data.cards), '按现有账单日和流水推算，未扣出账后还款'],
+    current ? ['信用卡', '本月信用卡与贷款待还', totals(data.cards), '信用卡按已出账金额，贷款按本月计划，扣除已匹配还款后汇总']
+      : ['信用卡', '当月到期账单', totals(data.cards), '按现有账单及贷款计划推算，未扣还款'],
     ['定期存款', current ? '本月定期到期' : '当月定期到期', totals(data.terms), current ? '仍在持有的到期本金' : '含到期续存，排除提前支取'],
     ['预算', '本月预算剩余', left == null ? '—' : financeMoney(left, currency),
       budgets?.length === 0 ? '未设置自然月总预算' : '仅按总预算计算，负数表示超支'],
@@ -54,7 +55,7 @@ export function MonthlyBudgets({ data, currency, masked }: Props) {
         const rate = used != null && limit > 0 ? used / limit * 100 : null
         return <div key={i} className="min-w-0 space-y-2 rounded-lg border p-3 tabular-nums [overflow-wrap:anywhere]">
           <div className="flex flex-wrap justify-between gap-2 font-medium">
-            <span>{name}</span><span className={over ? 'text-red-600 dark:text-red-400' : ''}>
+            <span><RecordIcon kind="plan" />{name}</span><span className={over ? 'text-red-600 dark:text-red-400' : ''}>
               {over && '超预算 · '}使用率 {rate == null ? '—' : rate.toFixed(2) + '%'}
             </span>
           </div>

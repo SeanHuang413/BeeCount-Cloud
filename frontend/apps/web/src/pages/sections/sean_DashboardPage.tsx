@@ -100,7 +100,7 @@ function Dashboard({ storage, overview = false }: { storage: string; overview?: 
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-1">
         <h1 className="text-xl font-semibold md:text-2xl">{title}</h1>
-        <DashboardHelp title="统计口径" text={overview ? "预算和周期支出按当前账本统计。信用卡和定期存款按个人账户、原币分列。预算和资金提醒仅本月可用。" : "收支只统计当前账本，排除转账及不计统计的交易。资产覆盖全部个人账户，历史月末余额为推算值。保障与权益始终展示当前余额。" + reportScopeText(report.metadata)} />
+        <DashboardHelp title="统计口径" text={overview ? "预算和周期支出按当前账本统计。信用卡、贷款和定期存款按个人账户、原币分列。预算和资金提醒仅本月可用。" : "收支只统计当前账本，排除转账及不计统计的交易。历史资产取月度资产负债表，本月取实时账户余额。保障与权益仅在本月展示。" + reportScopeText(report.metadata)} />
       </div>
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" className="max-md:w-10 max-md:px-0" onClick={toggleAmounts} aria-label={masked ? '显示金额' : '隐藏金额'}>

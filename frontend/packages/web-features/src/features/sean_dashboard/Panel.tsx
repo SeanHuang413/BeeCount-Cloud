@@ -1,4 +1,5 @@
-import { AccountBrand } from '../../components/AccountBrand'
+import { RepaymentSummary, type Repayment } from './RepaymentSummary'
+import { RecordIcon } from '../sean_shared/RecordIcon'
 import { useSeanRefresh } from '../../lib/useSeanRefresh'
 import { FlowTrend } from './FlowTrend'
 import { CategoryTrend } from './CategoryTrend'
@@ -15,16 +16,18 @@ import { analyzePeriod, type Period } from './period'
 
 export type DashboardExtras = MonthlyData & {
   benefits?: ReturnType<typeof benefitSummary>
-  pending: string[]; assetsReady?: boolean
+  assetSource?: string; pending: string[]; assetsReady?: boolean
   base: string; point?: Point | null; series: Point[]; liquid?: number | null; warnings: string[]
   reminders: string[]
+  repayments?: Repayment[]
+  incompleteRepayments?: boolean
 }
 type Props = { assetToken?: string; overview?: boolean; p: Period; transactions: Tx[]; truncated: boolean; currency: string; extra?: DashboardExtras; flowReady?: boolean; flowError?: boolean; onBenefits?: () => void
   hidden: string[]; masked: boolean; aligned: boolean }
 
 export function DashboardPanel({ assetToken, overview = false, p, transactions, truncated, currency, extra, flowReady = true, flowError = false, onBenefits, hidden, masked, aligned }: Props) {
   const a = useMemo(() => analyzePeriod(transactions, p, truncated), [transactions, p, truncated])
-  const [detail, open] = useState<{ title: string; lines: string[]; summary?: string } | null>(null)
+  const [detail, open] = useState<{ title: string; lines: React.ReactNode[]; summary?: string } | null>(null)
   const [limit, more] = useState(60)
   useSeanRefresh(() => open(null))
   const money = (v?: number | null, c = currency) => masked ? '••••' : v == null ? '—' : financeMoney(v, c)
@@ -46,20 +49,20 @@ export function DashboardPanel({ assetToken, overview = false, p, transactions, 
   const diff = (value?: number, old?: number, c = currency, label = comparison) =>
     value == null || old == null || masked ? '' : label + ' ' + (value > old ? '+' : '') + money(value - old, c)
   const assetDiff = (v?: number, old?: number) => diff(v, old, x.base, p.annual ? '较上年末' : '较上月末')
-  const txLine = (t: Tx) => [localReportDay(t.happened_at), t.category_name || '未分类', t.account_name,
-    t.note, (t.tx_type === 'income' ? '+' : '−') + money(t.native_amount ?? t.amount)].filter(Boolean).join(' · ')
-  function show(title: string, lines: string[], summary?: string) { more(60); open({ title, lines, summary }) }
+  const txLine = (t: Tx) => <><RecordIcon kind={t.tx_type} />{[localReportDay(t.happened_at), t.category_name || '未分类', t.account_name,
+    t.note, (t.tx_type === 'income' ? '+' : '−') + money(t.native_amount ?? t.amount)].filter(Boolean).join(' · ')}</>
+  function show(title: string, lines: React.ReactNode[], summary?: string) { more(60); open({ title, lines, summary }) }
   function metric(title: string, amount: string, hint: string, rows?: Tx[], color = '') {
     if (['储蓄率', '负债率', '流动净资金'].includes(title)) {
-      return <div className="min-w-0 rounded-xl border bg-card p-3 sm:p-5">
+      return <div className="min-w-0 rounded-xl border bg-card p-2 sm:p-5">
         <div className="flex items-center text-sm text-muted-foreground">{title}<DashboardHelp title={title} text={hint} /></div>
-        <strong className="block break-words text-lg tabular-nums lg:text-2xl">{amount}</strong>
+        <strong className="block break-words text-sm min-[380px]:text-base sm:text-lg tabular-nums lg:text-2xl">{amount}</strong>
       </div>
     }
     return <button disabled={!rows?.length || masked} onClick={() => show(title, rows!.map(txLine))}
-      className="min-w-0 rounded-xl border bg-card p-3 text-left enabled:hover:bg-muted sm:p-5">
+      className="min-w-0 rounded-xl border bg-card p-2 text-left enabled:hover:bg-muted sm:p-5">
       <span className="text-sm text-muted-foreground">{title}</span>
-      <strong className={'my-1 block break-words text-lg tabular-nums lg:text-2xl ' + color}>{amount}</strong>
+      <strong className={'my-1 block break-words text-sm min-[380px]:text-base sm:text-lg tabular-nums lg:text-2xl ' + color}>{amount}</strong>
       <span className="text-xs text-muted-foreground">{hint}</span>
     </button>
   }
@@ -76,7 +79,7 @@ export function DashboardPanel({ assetToken, overview = false, p, transactions, 
   function list(name: string, lines?: string[] | null, subtitle = '', wide = false) {
     return section(name, !lines?.length ? <p className="text-sm text-muted-foreground">{lines ? '暂无记录' : '暂无可用数据'}</p> :
       <button className="w-full divide-y text-left text-sm hover:text-primary" onClick={() => show(name, lines)}>
-        {lines.slice(0, 4).map((line, i) => <span className="block break-words py-2" key={i}>{line}</span>)}
+        {lines.slice(0, 4).map((line, i) => <span className="block break-words py-2" key={i}>{typeof line === 'string' && <RecordIcon kind="account" />}{line}</span>)}
         {lines.length > 4 && <span className="block pt-2">查看全部 {lines.length} 项 →</span>}
       </button>, subtitle, wide)
   }
@@ -89,6 +92,9 @@ export function DashboardPanel({ assetToken, overview = false, p, transactions, 
   const prefix = p.annual ? '年度' : '月度'
   return <div className="space-y-4">
     {x.warnings.length > 0 && <p className="text-sm text-expense">{x.warnings.join(' · ')}</p>}
+    {!overview && p.current && !hidden.includes('本月资金提醒') && !hidden.includes('本月还款提醒') &&
+      (waiting('本月还款提醒') ? placeholder('本月还款提醒') : x.repayments &&
+        <RepaymentSummary rows={x.repayments} incomplete={x.incompleteRepayments} today={p.lastDay} masked={masked} />)}
     {overview && <MonthlySummary current={p.current} data={x} currency={currency} hidden={hidden} masked={masked} />}
     {!overview && <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
       {flowReady ? <>
@@ -102,12 +108,16 @@ export function DashboardPanel({ assetToken, overview = false, p, transactions, 
       {metric('总资产', money(point?.assets, x.base), assetDiff(point?.assets, prior?.assets))}
       {metric('总负债', money(debt, x.base), assetDiff(debt, prior && Math.abs(prior.liabilities)))}
       {metric('负债率', percent(point?.assets ? debt! * 100 / point.assets : null), '负债 / 资产')}
-      {metric('流动净资金', money(x.liquid, x.base), p.current ? '扣除定期本金和信用卡净欠款' : '无历史流动资金快照')}
+      {p.current && !x.assetSource && metric('流动净资金', money(x.liquid, x.base), '扣除定期本金和信用卡净欠款')}
       </>}
+    </div>}
+    {!overview && !masked && !waiting('净资产趋势') && <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+      <span>{p.bucket} · {x.assetSource ?? (p.current ? '实时账户余额' : '月报不可用')} · {x.base}</span>
+      <a className="py-1 font-medium text-foreground underline underline-offset-4" href={'/app/sean-balance-sheets?month=' + p.bucket}>核对当月资产负债表 →</a>
     </div>}
     <div className="grid gap-4 lg:grid-cols-2">
       {overview && p.current && waiting('本月资金提醒') && placeholder('本月资金提醒')}
-      {overview && p.current && !waiting('本月资金提醒') && list('本月资金提醒', x.reminders, '本月 · 信用卡账单、定期到期及下次周期支出计划，实际还款请核对银行记录', true)}
+      {overview && p.current && !waiting('本月资金提醒') && list('本月资金提醒', x.reminders, '本月 · 信用卡账单、贷款还款、定期到期及下次周期支出计划，实际还款请核对银行记录', true)}
       {!overview && <>
       {flowReady && p.annual && !truncated && a.elapsed > 0 && section('年度回顾', <>
         <table aria-label="年度收支回顾" className="w-full table-fixed text-right text-xs tabular-nums sm:text-sm">
@@ -138,7 +148,7 @@ export function DashboardPanel({ assetToken, overview = false, p, transactions, 
           <span className="font-medium tabular-nums hover:underline">{money(a.largest.native_amount ?? a.largest.amount)} <span aria-hidden="true">›</span></span>
         </button> : <p className="text-sm text-muted-foreground">暂无支出</p>}
       </>, '月均按已进入的 ' + a.elapsed + ' 个自然月计算，含零交易月份。单月最高为月合计的最大值，金额相同时显示最早月份。', true)}
-      {!hidden.includes('保障与权益') && (x.benefits ?
+      {p.current && !hidden.includes('保障与权益') && (x.benefits ?
         <Card className="min-w-0 overflow-hidden shadow-sm lg:col-span-2">
           <div className="flex items-center justify-between gap-2 bg-muted/50 px-4 py-2 text-sm">
             <h2 className="inline-flex items-center font-semibold">保障与权益 · 当前余额
@@ -150,7 +160,7 @@ export function DashboardPanel({ assetToken, overview = false, p, transactions, 
           {!masked && (x.benefits.accounts.length ?
             <dl className="grid max-h-60 grid-cols-2 gap-px overflow-y-auto bg-border lg:grid-cols-4">
               {x.benefits.accounts.map(account => <div key={account.id} className="min-w-0 bg-card px-4 py-3">
-                <dt className="break-words text-sm text-muted-foreground"><AccountBrand account={account} />{account.name}</dt>
+                <dt className="break-words text-sm text-muted-foreground"><RecordIcon kind="account" account={account} />{account.name}</dt>
                 <dd className="mt-1 break-words font-semibold tabular-nums">
                   {money(account.balance ?? account.initial_balance ?? 0, account.currency || 'CNY')}
                 </dd>
@@ -209,7 +219,7 @@ export function DashboardPanel({ assetToken, overview = false, p, transactions, 
     {!masked && detail && <Dialog open onOpenChange={v => !v && open(null)}><DialogContent>
       <DialogTitle>{detail.title}</DialogTitle><DialogDescription>{detail.summary && <span className="block break-words">{detail.summary}</span>}共 {detail.lines.length} 项</DialogDescription>
       <div className="max-h-[60vh] divide-y overflow-y-auto text-sm">
-        {detail.lines.slice(0, limit).map((line, i) => <p className="whitespace-pre-line break-words py-3" key={i}>{line}</p>)}
+        {detail.lines.slice(0, limit).map((line, i) => <p className="whitespace-pre-line break-words py-3" key={i}>{typeof line === 'string' && <RecordIcon kind="account" />}{line}</p>)}
         {limit < detail.lines.length && <button className="py-3 text-primary" onClick={() => more(limit + 60)}>加载更多</button>}
       </div>
     </DialogContent></Dialog>}

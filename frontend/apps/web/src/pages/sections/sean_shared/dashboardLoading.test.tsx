@@ -21,8 +21,11 @@ it('separates current benefits from monthly budgets and protects hidden amounts'
     extra: { pending: [], base: 'CNY', series: [], warnings: [], cards: [], terms: [], reminders: [],
       assetsReady: true, benefits: { accounts: [], totals: [] },
       budgets: [{ name: '总预算', total: true, limit: 100, used: 125 }, { name: '餐饮', total: false, limit: 10, used: 0 }] } }
-  const dashboard = renderToStaticMarkup(<DashboardPanel {...props} p={dashboardPeriod('2025-12', true, new Date(2026, 6, 16), true)} />)
+  const dashboard = renderToStaticMarkup(<DashboardPanel {...props} />)
+  const past = renderToStaticMarkup(<DashboardPanel {...props} p={dashboardPeriod('2025-12', true, new Date(2026, 6, 16), true)} />)
   const overview = renderToStaticMarkup(<DashboardPanel {...props} overview />)
+  expect(past).not.toContain('保障与权益 · 当前余额')
+  expect(past).toContain('/app/sean-balance-sheets?month=2025-12')
   expect(dashboard).toContain('保障与权益 · 当前余额')
   expect(dashboard.indexOf('保障与权益 · 当前余额')).toBeLessThan(dashboard.indexOf('净资产趋势'))
   expect(overview).not.toContain('保障与权益')
@@ -30,7 +33,7 @@ it('separates current benefits from monthly budgets and protects hidden amounts'
     expect(dashboard).toContain(title)
     expect(overview).not.toContain(title)
   }
-  for (const title of ['本月资金提醒', '本月信用卡待还', '本月定期到期', '本月预算剩余', '125.00%', '0.00%', '超预算']) {
+  for (const title of ['本月资金提醒', '本月信用卡与贷款待还', '本月定期到期', '本月预算剩余', '125.00%', '0.00%', '超预算']) {
     expect(overview).toContain(title)
     expect(dashboard).not.toContain(title)
   }
@@ -61,4 +64,23 @@ it('shows two default flow series, optional net and monthly data only when unmas
   expect(legend.match(/aria-pressed="true"/g)).toHaveLength(2)
   expect(legend.match(/aria-pressed="false"/g)).toHaveLength(1)
   expect(renderToStaticMarkup(<DashboardPanel {...props} masked />)).not.toContain('逐月数据')
+})
+
+it('groups repayment totals by currency and masks dates and details together', () => {
+  const extra = { base: 'CNY', series: [], pending: [], reminders: [], warnings: [], repayments: [
+    { id: 'a', name: '消费卡', day: '2026-07-14', kind: '信用卡' as const, amount: 100.1, currency: 'CNY' },
+    { id: 'b', name: '住房贷款', day: '2026-07-16', kind: '贷款' as const, amount: 2990, currency: 'CNY' },
+    { id: 'c', name: '外币卡', day: '2026-07-19', kind: '信用卡' as const, amount: 20, currency: 'USD' },
+    { id: 'd', name: '新卡', day: '2026-07-30', kind: '信用卡' as const, amount: null, currency: 'CNY' },
+  ] }
+  const render = (masked: boolean) => renderToStaticMarkup(<DashboardPanel extra={extra} transactions={[]}
+    p={dashboardPeriod('2026-07', false, new Date(2026, 6, 16), true)} currency="CNY"
+    truncated={false} hidden={[]} masked={masked} aligned />)
+  const html = render(false)
+  for (const label of ['本月还款提醒', '3,090.10', '100.10', '2,990.00', 'USD', '已过还款日 2 天', '今天到期', '还剩 3 天', '尚未出账']) {
+    expect(html).toContain(label)
+  }
+  expect(html).not.toContain('3,110.10')
+  const masked = render(true)
+  for (const label of ['3,090.10', '消费卡', '住房贷款', '外币卡', '还剩 3 天']) expect(masked).not.toContain(label)
 })
