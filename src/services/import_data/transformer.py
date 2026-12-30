@@ -7,9 +7,10 @@ from __future__ import annotations
 
 import logging
 import re
+from collections.abc import Iterable
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
-from typing import Iterable
+from typing import Literal
 
 from .schema import (
     ImportError,
@@ -159,7 +160,7 @@ def _transform_row(row: ParsedRow, mapping: ImportFieldMapping) -> ImportTransac
     cat_value = opt(mapping.category_name)         # 一级分类(broad)
     sub_value = opt(mapping.subcategory_name)      # 二级分类(specific)
     if sub_value:
-        tx_category_name = sub_value
+        tx_category_name: str | None = sub_value
         tx_parent_name = cat_value  # 一级作为 parent
     else:
         tx_category_name = cat_value
@@ -195,7 +196,7 @@ def _parse_tx_type(
     expense_is_negative: bool,
     cells: dict[str, str],
     mapping: ImportFieldMapping,
-) -> str | None:
+) -> Literal["expense", "income", "transfer"] | None:
     if not raw:
         # 当用户开了 expense_is_negative 时,即使 type 字段空也允许 — 由 amount
         # 符号决定;但这里我们先返默认 expense,后面会按符号修正
@@ -233,7 +234,7 @@ def _parse_amount(raw: str, strip_currency: bool) -> tuple[Decimal, bool]:
         d = Decimal(cleaned)
     except (InvalidOperation, ValueError) as exc:
         raise _RowError("PARSE_INVALID_FIELD", "amount",
-                        f"invalid amount {raw!r}: {exc}")
+                        f"invalid amount {raw!r}: {exc}") from exc
     return d, is_negative
 
 

@@ -33,7 +33,7 @@ from .schema import (
 
 logger = logging.getLogger(__name__)
 
-_PARSERS = {
+_PARSERS: dict[str, BeeCountParser | GenericParser] = {
     "beecount": BeeCountParser(),
     "generic": GenericParser(),
 }
@@ -164,7 +164,7 @@ def _build_import_data(
                 cells = cells[:expected_cols]
         else:
             cells = list(raw_cells)
-        cell_dict = {h: str(v) if v is not None else "" for h, v in zip(headers, cells)}
+        cell_dict = {h: str(v) if v is not None else "" for h, v in zip(headers, cells, strict=False)}
         parsed_rows.append(
             ParsedRow(
                 row_number=row_number,

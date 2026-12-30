@@ -8,7 +8,10 @@ def lock_sqlite_writer(db: Session) -> None:
     bind = db.get_bind()
     if bind.dialect.name == "sqlite":
         connection = db.connection()
-        if not connection.connection.driver_connection.in_transaction:
+        driver = connection.connection.driver_connection
+        if driver is None:
+            raise RuntimeError("SQLite driver disconnected")
+        if not driver.in_transaction:
             connection.exec_driver_sql("BEGIN IMMEDIATE")
 
 

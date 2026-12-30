@@ -12,15 +12,15 @@ from __future__ import annotations
 
 import json
 import logging
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 from sqlalchemy import and_, delete, event, func, or_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
-from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, SessionTransaction
 
 from .models import (
@@ -185,7 +185,7 @@ def upsert_tx(
         return
     tags_raw = payload.get("tags")
     if isinstance(tags_raw, list):
-        tags_csv = ",".join(str(t).strip() for t in tags_raw if str(t).strip())
+        tags_csv: str | None = ",".join(str(t).strip() for t in tags_raw if str(t).strip())
     else:
         tags_csv = _as_str(tags_raw)
 
@@ -792,7 +792,6 @@ def rebuild_all(db: Session) -> int:
     """遍历所有 ledger,按各自 latest snapshot 重建 projection。
     返回处理的 ledger 个数。救急脚本 `scripts/rebuild_all_projections.py` 用。
     """
-    from sqlalchemy import func
 
     from .models import SyncChange
 

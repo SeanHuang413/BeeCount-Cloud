@@ -173,7 +173,7 @@ def _two_tokens(client, email):
 
 
 def _split_lines(body: str) -> list[str]:
-    return [l for l in body.lstrip("\ufeff").split("\n") if l]
+    return [line for line in body.lstrip("\ufeff").split("\n") if line]
 
 
 # ---------------------------------------------------------------------------
@@ -324,7 +324,7 @@ def test_csv_subcategory_split_for_level2():
         body = r.content.decode("utf-8").lstrip("\ufeff")
         # 找 expense 行(午餐 35.50)
         expense_line = next(
-            (l for l in body.split("\n") if l.startswith("支出,")),
+            (line for line in body.split("\n") if line.startswith("支出,")),
             None,
         )
         assert expense_line is not None, body
@@ -352,7 +352,7 @@ def test_csv_subcategory_empty_for_level1():
         )
         body = r.content.decode("utf-8").lstrip("\ufeff")
         income_line = next(
-            (l for l in body.split("\n") if l.startswith("收入,")),
+            (line for line in body.split("\n") if line.startswith("收入,")),
             None,
         )
         assert income_line is not None, body
@@ -383,7 +383,7 @@ def test_csv_transfer_columns():
         )
         body = r.content.decode("utf-8").lstrip("\ufeff")
         transfer_line = next(
-            (l for l in body.split("\n") if l.startswith("转账,")),
+            (line for line in body.split("\n") if line.startswith("转账,")),
             None,
         )
         assert transfer_line is not None, body
@@ -607,7 +607,7 @@ def test_csv_filter_passthrough_tx_type():
             headers=web_hdr,
         )
         body = r.content.decode("utf-8").lstrip("\ufeff")
-        lines = [l for l in body.split("\n") if l]
+        lines = [line for line in body.split("\n") if line]
         assert len(lines) == 2, f"income only,header + 1 行,实际 {len(lines)} 行:\n{body}"
         # data 行 Type 列应是 收入
         assert lines[1].startswith("收入,")
@@ -630,7 +630,7 @@ def test_csv_filter_passthrough_q():
             headers=web_hdr,
         )
         body = r.content.decode("utf-8").lstrip("\ufeff")
-        lines = [l for l in body.split("\n") if l]
+        lines = [line for line in body.split("\n") if line]
         assert len(lines) == 2, f"q=工资 应 1 行匹配:\n{body}"
         assert "工资" in lines[1]
     finally:

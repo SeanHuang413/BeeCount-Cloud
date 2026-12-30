@@ -25,8 +25,9 @@ from __future__ import annotations
 import json
 import logging
 import re
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
-from typing import Any, AsyncIterator
+from typing import Any
 
 import httpx
 
@@ -137,12 +138,12 @@ def _resolve_provider_by_kind(
     binding_key = "textProviderId" if kind == "text" else "visionProviderId"
     model_key = "textModel" if kind == "text" else "visionModel"
 
-    binding = cfg.get("binding") if isinstance(cfg.get("binding"), dict) else {}
+    binding = cfg["binding"] if isinstance(cfg.get("binding"), dict) else {}
     provider_id = binding.get(binding_key)
     if not provider_id:
         raise not_found_exc(f"{binding_key} not bound")
 
-    providers = cfg.get("providers") if isinstance(cfg.get("providers"), list) else []
+    providers = cfg["providers"] if isinstance(cfg.get("providers"), list) else []
     matched: dict[str, Any] | None = None
     for p in providers:
         if isinstance(p, dict) and p.get("id") == provider_id:

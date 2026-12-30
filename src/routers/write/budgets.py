@@ -7,7 +7,25 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Header, Request
 
-from ._shared import *  # noqa: F401,F403 — 集中从 _shared 取所有 symbol
+from ._shared import (
+    _OWNER_ONLY_ROLES,
+    _WRITE_RESPONSES,
+    _WRITE_SCOPE_DEP,
+    Session,
+    User,
+    WriteBudgetCreateRequest,
+    WriteBudgetUpdateRequest,
+    WriteCommitMeta,
+    WriteEntityDeleteRequest,
+    _commit_write,
+    _payload_with_actor,
+    _prepare_write,
+    create_budget,
+    delete_budget,
+    get_current_user,
+    get_db,
+    update_budget,
+)
 
 router = APIRouter()
 

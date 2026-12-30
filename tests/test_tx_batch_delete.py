@@ -10,10 +10,6 @@
 """
 from __future__ import annotations
 
-import json
-from unittest.mock import patch
-
-import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
@@ -276,7 +272,7 @@ def test_csv_export_by_tx_ids():
         assert r.status_code == 200, r.text
         body = r.text
         # 1 行表头 + 2 行数据(BOM 在第一行 yield)
-        lines = [l for l in body.splitlines() if l.strip()]
+        lines = [line for line in body.splitlines() if line.strip()]
         assert len(lines) == 3, body
     finally:
         app.dependency_overrides.clear()
@@ -299,7 +295,7 @@ def test_csv_export_by_empty_tx_ids_returns_only_header():
             headers={"Authorization": f"Bearer {token}"},
         )
         assert r.status_code == 200, r.text
-        lines = [l for l in r.text.splitlines() if l.strip()]
+        lines = [line for line in r.text.splitlines() if line.strip()]
         assert len(lines) == 1  # 只有表头
     finally:
         app.dependency_overrides.clear()
@@ -324,7 +320,7 @@ def test_csv_export_tx_ids_ignores_other_filters():
             headers={"Authorization": f"Bearer {token}"},
         )
         assert r.status_code == 200, r.text
-        lines = [l for l in r.text.splitlines() if l.strip()]
+        lines = [line for line in r.text.splitlines() if line.strip()]
         assert len(lines) == 4, r.text  # 表头 + 3 条
     finally:
         app.dependency_overrides.clear()

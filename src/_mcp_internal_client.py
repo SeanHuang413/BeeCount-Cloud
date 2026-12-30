@@ -14,13 +14,12 @@ late-binds 到 `src.main:app` —— 因为 main.py 在 startup 时已经把所�
 from __future__ import annotations
 
 import logging
-from typing import Optional
 
 import httpx
 
 logger = logging.getLogger(__name__)
 
-_client: Optional[httpx.AsyncClient] = None
+_client: httpx.AsyncClient | None = None
 
 
 def get_internal_client() -> httpx.AsyncClient:

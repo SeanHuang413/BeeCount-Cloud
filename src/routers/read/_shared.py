@@ -15,6 +15,7 @@ _get_latest_change_id / snapshot_cache 相关 / Flutter ↔ server 字段转换 
 """
 
 import json
+import re as _re
 from datetime import datetime, timedelta, timezone
 from typing import Any, cast
 
@@ -22,6 +23,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import and_, func, or_, select, true
 from sqlalchemy.orm import Session
 
+from ... import snapshot_cache
 from ...config import get_settings
 from ...database import get_db
 from ...deps import get_current_user, require_any_scopes, require_scopes
@@ -59,10 +61,10 @@ from ...schemas import (
     WorkspaceAnalyticsAnomalyAttributionOut,
     WorkspaceAnalyticsAnomalyMonthOut,
     WorkspaceAnalyticsCategoryRankOut,
-    WorkspaceAnalyticsSubCategoryRankOut,
     WorkspaceAnalyticsOut,
     WorkspaceAnalyticsRangeOut,
     WorkspaceAnalyticsSeriesItemOut,
+    WorkspaceAnalyticsSubCategoryRankOut,
     WorkspaceAnalyticsSummaryOut,
     WorkspaceCategoryOut,
     WorkspaceLedgerCountsOut,
@@ -71,7 +73,6 @@ from ...schemas import (
     WorkspaceTransactionPageOut,
 )
 from ...security import SCOPE_APP_WRITE, SCOPE_WEB_READ
-from ... import snapshot_cache
 
 router = APIRouter()
 settings = get_settings()
@@ -99,7 +100,7 @@ def _require_ledger(
     user_id: str,
     ledger_external_id: str,
     is_admin: bool,
-) -> tuple[Ledger, None]:
+) -> tuple[Ledger, str]:
     """Resolve a ledger for the caller.
 
     Returns ``(ledger, None)`` — the second slot used to hold a LedgerMember
@@ -600,7 +601,6 @@ def _analytics_range(
 # CSV 导出辅助
 # ---------------------------------------------------------------------------
 
-import re as _re
 
 _CSV_NEEDS_QUOTE = (",", '"', "\n", "\r")
 _FILENAME_BAD = _re.compile(r'[\\/:*?"<>|\r\n]')

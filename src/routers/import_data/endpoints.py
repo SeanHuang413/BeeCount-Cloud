@@ -25,14 +25,12 @@ from ...database import get_db
 from ...deps import get_current_user
 from ...models import AuditLog, Ledger, User
 from ...routers.write._shared import (
-    _TRANSACTION_WRITE_ROLES,
     _WRITE_SCOPE_DEP,
     _emit_entity_diffs,
     _payload_with_actor,
     get_accessible_ledger_by_external_id,
 )
 from ...services.import_data import (
-    ImportError as ImpError,
     ImportFieldMapping,
     apply_mapping,
     cancel_token,
@@ -195,7 +193,7 @@ async def upload_import(
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail={"error_code": "IMPORT_XLSX_PARSE_FAILED", "message": str(exc)},
-            )
+            ) from exc
     else:
         try:
             text = payload.decode("utf-8-sig")
@@ -206,7 +204,7 @@ async def upload_import(
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail={"error_code": "IMPORT_DECODE_FAILED"},
-                )
+                ) from None
         data = parse_csv_text(raw_text=text)
 
     if not data.rows:
@@ -357,7 +355,6 @@ async def execute_import(
         return StreamingResponse(err_stream(), media_type="text/event-stream")
 
     user_id = current_user.id
-    ledger_id_internal = ledger.id
     ledger_external_id = ledger.external_id
     ledger_user_id = ledger.user_id
     auto_tags = list(entry.auto_tag_names)
@@ -439,7 +436,7 @@ async def _do_execute(
                     field_name="account_name",
                     message=f"create account {name!r} failed: {exc}",
                     raw_line="",
-                )
+                ) from exc
             yield _sse_event(
                 "stage",
                 {"stage": "accounts", "done": i, "total": len(account_diff_names)},
@@ -466,7 +463,7 @@ async def _do_execute(
                     field_name="category_name",
                     message=f"create category {name!r}/{kind!r} failed: {exc}",
                     raw_line="",
-                )
+                ) from exc
             yield _sse_event(
                 "stage",
                 {"stage": "categories", "done": i, "total": len(category_diff)},
@@ -486,7 +483,7 @@ async def _do_execute(
                     field_name="tag",
                     message=f"create tag {name!r} failed: {exc}",
                     raw_line="",
-                )
+                ) from exc
             yield _sse_event(
                 "stage",
                 {"stage": "tags", "done": i, "total": len(all_tag_names)},
@@ -539,7 +536,7 @@ async def _do_execute(
                         field_name=None,
                         message=f"create transaction failed: {exc}",
                         raw_line=tx.source_raw_line,
-                    )
+                    ) from exc
             # 每 100 条 yield 一次进度,避免 SSE 太密
             if idx - last_progress_emit >= 100 or idx == total:
                 last_progress_emit = idx
@@ -616,7 +613,7 @@ async def _do_execute(
             field_name=None,
             message=str(exc),
             raw_line="",
-        )
+        ) from exc
 
 
 # ──────────── cancel ────────────
@@ -655,7 +652,7 @@ class _ImportFailed(Exception):
 
 def _sse_event(event: str, data: dict[str, Any]) -> bytes:
     """SSE wire format。`bytes` 让 StreamingResponse 直传不再 encode。"""
-    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n".encode("utf-8")
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n".encode()
 
 
 def _deep_copy_snapshot(snapshot: dict) -> dict:
@@ -825,7 +822,7 @@ def _collect_new_categories(txs, existing: set[tuple[str, str]]) -> list[tuple[s
                 else:
                     parents.append((tx.category_name, kind, None))
                 seen.add(key)
-    return parents + children
+    return [*parents, *children]
 
 
 def _collect_new_tags(txs, auto_tags: list[str], existing: set[str]) -> list[str]:

@@ -206,7 +206,6 @@ def test_pull_user_global_sentinel_returns_user_scope_only():
         assert r.status_code == 200
         changes = r.json()["changes"]
         # /sync/pull 是 user-wide,会同时返回 scope='ledger' tx 和 scope='user' category
-        scopes = {c.get("scope") for c in changes}
         types = {c["entity_type"] for c in changes}
         assert "category" in types and "transaction" in types
         # category 行的 ledger_id 应为 sentinel __user_global__

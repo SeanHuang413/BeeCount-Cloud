@@ -1,40 +1,52 @@
 import logging
 from pathlib import Path
-
-# !!! 顺序关键 !!!
-# 必须在**任何** `from .routers ...` 之前把 JWT 密钥灌进 env。部分 router
-# 模块(write.py)顶层有 `settings = get_settings()`,`get_settings` 是
-# @lru_cache 的 —— 首次调用会冻结当前 env 里的 JWT_SECRET。若先触发 routers
-# 导入、再 ensure_jwt_secret,settings 已经缓存了默认占位符,后续 env 变更
-# 不再被反映,下面 production 校验就会 raise。
-from .bootstrap import ensure_jwt_secret
-ensure_jwt_secret()
+from typing import cast
 
 from fastapi import FastAPI, HTTPException
+from fastapi import Request as _Request
 from fastapi.middleware.cors import CORSMiddleware
-from starlette.routing import Route
 from fastapi.responses import FileResponse, PlainTextResponse
 from sqlalchemy import text
+from sqlalchemy.engine import CursorResult
+from starlette.routing import Route
 
+from . import _startup_env as _startup_env
+from . import version as _beecount_cloud_version_mod
+from .bootstrap_admin import ensure_admin
 from .config import get_settings
 from .database import SessionLocal, engine
 from .error_handling import register_exception_handlers
 from .logging_ring import install_ring_buffer
+from .mcp import server as mcp_server
 from .metrics import metrics
 from .observability import configure_logging, install_request_middleware
-from .bootstrap_admin import ensure_admin
-from .routers import admin, attachments, auth, devices, pats, profile, read, recurring, sync, write, ws
-from .routers import admin_backup, mcp_calls, notifications, two_factor
+from .routers import (
+    admin,
+    admin_backup,
+    attachments,
+    auth,
+    devices,
+    mcp_calls,
+    notifications,
+    pats,
+    profile,
+    read,
+    recurring,
+    sync,
+    two_factor,
+    write,
+    ws,
+)
 from .routers import ai as ai_router
 from .routers import import_data as import_router
 from .routers import invites as invites_router
-from .routers import members as members_router
 from .routers import member_stats as member_stats_router
+from .routers import members as members_router
 from .routers import shared_resources as shared_resources_router
-from .mcp import server as mcp_server
+from .sean_finance.lifecycle import install as install_sean_finance
+from .sean_investment.router import router as sean_investment_router
+from .version import __version__ as _beecount_cloud_version
 from .websocket_manager import WSConnectionManager
-from .sean_finance.lifecycle import install as install_sean_finance  # noqa: E402 — bootstrap JWT before importing routers
-from .sean_investment.router import router as sean_investment_router  # noqa: E402
 
 # 日志配置提前 —— stdout handler 必须在 ensure_admin() 之前就绪,
 # 否则 bootstrap 打印的"自动创建管理员账号"banner 只进 ring buffer,
@@ -61,8 +73,6 @@ if settings.app_env != "development":
     if settings.has_wildcard_cors:
         raise RuntimeError("CORS_ORIGINS cannot contain wildcard '*' in non-development environments")
 
-from . import version as _beecount_cloud_version_mod
-from .version import __version__ as _beecount_cloud_version
 
 app = FastAPI(
     title=settings.app_name,
@@ -175,7 +185,6 @@ def prometheus_metrics() -> str:
 #
 # 同时为 `/.well-known/oauth-protected-resource/{path:path}` 提供同样响应:
 # 部分 SDK 会按 `oauth-protected-resource/<resource_path>` 形式探测。
-from fastapi import Request as _Request
 
 
 @app.get("/.well-known/oauth-protected-resource", include_in_schema=False)
@@ -324,6 +333,7 @@ if _static_dir.exists():
 @app.on_event("startup")
 async def _start_backup_scheduler() -> None:  # noqa: B008
     import asyncio
+
     from .services.backup.scheduler import get_scheduler
 
     # 让 admin_backup.run-now 的 thread 能用 run_coroutine_threadsafe 把 WS
@@ -448,6 +458,7 @@ async def _start_mcp_log_retention() -> None:  # noqa: B008
 
 def _prune_mcp_logs() -> None:
     from datetime import datetime, timedelta, timezone
+
     from sqlalchemy import delete
 
     from .models import MCPCallLog
@@ -456,7 +467,7 @@ def _prune_mcp_logs() -> None:
     with SessionLocal() as db:
         result = db.execute(delete(MCPCallLog).where(MCPCallLog.called_at < cutoff))
         db.commit()
-        deleted = result.rowcount or 0
+        deleted = cast(CursorResult, result).rowcount or 0
         if deleted:
             logging.getLogger(__name__).info("mcp: retention deleted %d old call logs", deleted)
 

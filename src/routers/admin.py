@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import ColumnElement
 from starlette.concurrency import run_in_threadpool
 
+from .. import projection, snapshot_cache
 from ..concurrency import lock_ledger_for_materialize
 from ..config import get_settings
 from ..database import get_db
@@ -22,7 +23,6 @@ from ..ledger_access import (
 )
 from ..logging_ring import get_ring_buffer
 from ..models import (
-    AttachmentFile,
     AuditLog,
     BackupArtifact,
     BackupSnapshot,
@@ -31,11 +31,11 @@ from ..models import (
     ReadTxProjection,
     RefreshToken,
     SyncChange,
+    User,
     UserAccountProjection,
     UserCategoryProjection,
-    UserTagProjection,
-    User,
     UserProfile,
+    UserTagProjection,
 )
 from ..schemas import (
     AdminBackupArtifactOut,
@@ -51,6 +51,7 @@ from ..schemas import (
     AdminLogListOut,
     AdminOverviewOut,
     BackupArtifactKind,
+    DataCleanupFailure,
     DataCleanupRecord,
     DataCleanupRequest,
     DataCleanupResult,
@@ -61,10 +62,9 @@ from ..schemas import (
     UserAdminPasswordChangeRequest,
     UserAdminPatchRequest,
 )
+from ..security import SCOPE_APP_WRITE, SCOPE_OPS_WRITE, hash_password, verify_password
 from ..services import data_cleanup as data_cleanup_svc
 from ..services.ai.docs_refresh import get_docs_refresh_service
-from ..security import SCOPE_APP_WRITE, SCOPE_OPS_WRITE, hash_password, verify_password
-from .. import projection, snapshot_cache
 
 logger = logging.getLogger(__name__)
 
@@ -571,9 +571,9 @@ def data_cleanup_clean(
     return DataCleanupResult(
         success_count=result.success_count,
         failures=[
-            {"record_key": f.record_key, "error": f.error}
+            DataCleanupFailure(record_key=f.record_key, error=f.error)
             for f in result.failures
-        ],  # type: ignore[arg-type]
+        ],
     )
 
 

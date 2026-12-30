@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
-from typing import Any, Literal
+from typing import Any, Literal, cast
 from uuid import uuid4
 
 from pydantic import Field
 from sqlalchemy import delete, func, select, update
+from sqlalchemy.engine import CursorResult
 from sqlalchemy.exc import IntegrityError
 
 from ..concurrency import lock_ledger_for_materialize, lock_sqlite_writer
@@ -116,7 +117,7 @@ def save_record(
                     next_due_at=next_due_at,
                 )
             )
-            if not changed.rowcount:
+            if not cast(CursorResult, changed).rowcount:
                 raise ValueError("REVISION_CONFLICT: workflow record changed")
             db.expire_all()
             row = db.get(MCPStateRecord, record_id)
@@ -306,7 +307,7 @@ async def preview_import(
         base_revision = revision(db, [ledger.id], ledger.user_id)
         db.expunge(ledger)
     preview, errors, seen_sources = [], [], set()
-    balance_effects = {}
+    balance_effects: dict[str, float] = {}
     for index, candidate in enumerate(candidates):
         item = candidate.model_dump(mode="json")
         item.update(

@@ -248,7 +248,7 @@ async def list_transactions(
         q: Substring match against note.
         limit: Max items returned (1..200, default 50).
     """
-    kw = dict(
+    kw: dict[str, Any] = dict(
         ledger_id=ledger_id, date_from=date_from, date_to=date_to,
         category=category, account=account, min_amount=min_amount,
         max_amount=max_amount, q=q, limit=limit, cursor=cursor, tx_type=tx_type,
@@ -339,7 +339,7 @@ async def get_analytics_summary(
         period: For month: 'YYYY-MM'. For year: 'YYYY'. Defaults to current.
         ledger_id: Optional, uses active ledger if omitted.
     """
-    kw = {"scope": scope, "period": period, "ledger_id": ledger_id, "tz_offset_minutes": tz_offset_minutes}
+    kw: dict[str, Any] = {"scope": scope, "period": period, "ledger_id": ledger_id, "tz_offset_minutes": tz_offset_minutes}
     return await _logged_call(
         ctx, name="get_analytics_summary", scope=SCOPE_MCP_READ, kwargs=kw,
         body=lambda user: asyncio.to_thread(read_tools.get_analytics_summary, user, **kw),
@@ -378,7 +378,7 @@ async def upload_attachment(
     transaction: pass the returned file_id to create/update_transaction's
     ordered attachments list, using the same ledger.
     """
-    kw = dict(file_name=file_name, content_base64=content_base64,
+    kw: dict[str, Any] = dict(file_name=file_name, content_base64=content_base64,
               ledger_id=ledger_id, mime_type=mime_type)
     return await _logged_call(
         ctx, name="upload_attachment", scope=SCOPE_MCP_WRITE, kwargs=kw,
@@ -461,7 +461,7 @@ async def create_category(
     ledger_id: str | None = None,
 ) -> dict[str, Any]:
     """Create a new category. Usually unnecessary — prefer existing categories."""
-    kw = dict(name=name, kind=kind, parent_name=parent_name, icon=icon, ledger_id=ledger_id)
+    kw: dict[str, Any] = dict(name=name, kind=kind, parent_name=parent_name, icon=icon, ledger_id=ledger_id)
     return await _logged_call(
         ctx, name="create_category", scope=SCOPE_MCP_WRITE, kwargs=kw,
         body=lambda user: write_tools.create_category(user, **kw),
@@ -471,7 +471,7 @@ async def create_category(
 @mcp.tool()
 async def update_budget(ctx: Context, budget_id: str, amount: float) -> dict[str, Any]:
     """Update a budget's amount."""
-    kw = {"budget_id": budget_id, "amount": amount}
+    kw: dict[str, Any] = {"budget_id": budget_id, "amount": amount}
     return await _logged_call(
         ctx, name="update_budget", scope=SCOPE_MCP_WRITE, kwargs=kw,
         body=lambda user: write_tools.update_budget(user, **kw),
@@ -488,7 +488,7 @@ async def parse_and_create_from_text(
     BeeCount's own AI prompt + ledger context to do the heavy lifting. Requires
     the user to have configured an AI chat provider in their profile.
     """
-    kw = {"text": text, "ledger_id": ledger_id}
+    kw: dict[str, Any] = {"text": text, "ledger_id": ledger_id}
     return await _logged_call(
         ctx, name="parse_and_create_from_text", scope=SCOPE_MCP_WRITE, kwargs=kw,
         body=lambda user: write_tools.parse_and_create_from_text(user, **kw),

@@ -58,7 +58,7 @@ from ...time_utils import as_utc as _to_utc
 
 logger = logging.getLogger(__name__)
 
-# Router 在这里创建一次,各 endpoint 子模块 `from ._shared import *` 拉到
+# Router 在这里创建一次,各 endpoint 子模块 `from ._shared import router` 拉到
 # 同一个实例,装饰器挂在同一个 router 上。__init__.py re-export。
 router = APIRouter()
 

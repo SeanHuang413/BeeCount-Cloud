@@ -4,7 +4,6 @@
 """
 from __future__ import annotations
 
-import io
 import json
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -24,9 +23,7 @@ from src.services.import_data import (
     parse_csv_text,
 )
 from src.services.import_data.cache import clear_all
-from src.services.import_data.parsers.beecount import BeeCountParser
 from src.services.import_data.parsers.generic import GenericParser
-
 
 # ──────────────────── infra ────────────────────
 
@@ -264,8 +261,9 @@ def test_expense_is_negative_option():
 
 def test_xlsx_parse():
     """openpyxl 解析 .xlsx → 跟 CSV 走同一条路径,headers + rows 等价。"""
-    from openpyxl import Workbook
     import io as _io
+
+    from openpyxl import Workbook
 
     wb = Workbook()
     ws = wb.active

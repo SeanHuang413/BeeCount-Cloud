@@ -281,11 +281,6 @@ async def remove_member(
     db.delete(target)
     db.commit()
 
-    remaining = db.scalar(
-        select(func.count(LedgerMember.user_id)).where(
-            LedgerMember.ledger_id == ledger.id
-        )
-    ) or 0
 
     metrics.inc_labeled(
         "beecount_shared_ledger_member_removed_total",

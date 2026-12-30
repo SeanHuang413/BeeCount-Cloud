@@ -6,7 +6,31 @@
 from __future__ import annotations
 
 from ... import snapshot_builder
-from ._shared import *  # noqa: F401,F403 — 拉取所有 imports / helpers / router / constants
+from ._shared import (
+    SCOPE_APP_WRITE,
+    SCOPE_WEB_READ,
+    Depends,
+    Request,
+    Session,
+    SyncChange,
+    SyncChangeOut,
+    SyncFullResponse,
+    User,
+    _max_cursor_for_ledgers,
+    datetime,
+    get_accessible_ledger_by_external_id,
+    get_current_user,
+    get_db,
+    json,
+    list_accessible_ledgers,
+    require_any_scopes,
+    router,
+    select,
+    snapshot_cache,
+    sync_client_version_check,
+    timezone,
+)
+
 
 @router.get("/full", response_model=SyncFullResponse)
 def full_snapshot(
@@ -92,7 +116,7 @@ def full_snapshot(
             ledger_id=ledger_id,
             entity_type="ledger_snapshot",
             entity_sync_id=ledger.external_id,
-            action=cast("Any", "upsert"),
+            action="upsert",
             payload=payload_json,
             updated_at=datetime.now(timezone.utc),
             updated_by_device_id=None,

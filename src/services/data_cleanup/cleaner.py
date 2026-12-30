@@ -8,8 +8,8 @@ from __future__ import annotations
 import json
 import logging
 import os
+from collections.abc import Callable, Iterable
 from pathlib import Path
-from typing import Iterable
 
 from sqlalchemy import update
 from sqlalchemy.orm import Session
@@ -83,7 +83,7 @@ def clean(
     success = 0
     failures: list[CleanFailure] = []
     for record in records:
-        pending_file_ops: list[callable] = []  # type: ignore[type-arg]
+        pending_file_ops: list[Callable[[], object]] = []
         try:
             _dispatch(db, record, pending_file_ops, actor_user_id=actor_user_id)
             db.commit()

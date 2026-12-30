@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Literal, cast
 
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
@@ -33,8 +33,14 @@ from ...routers.read._category_hierarchy import (
     expand_category_sync_ids,
     load_owner_hierarchies,
 )
-from ...routers.read._shared import _is_ledger_deleted
-from ..query_context import date_boundary, decode_cursor, encode_cursor, fingerprint, revision, visible_ledgers
+from ..query_context import (
+    date_boundary,
+    decode_cursor,
+    encode_cursor,
+    fingerprint,
+    revision,
+    visible_ledgers,
+)
 
 # 复用 read 端的唯一权威"软删除"判定 —— 保证 MCP 与 web/mobile 账本可见性口径
 # 一致(issue #31)。read._shared 不依赖 mcp,无循环 import。
@@ -414,7 +420,8 @@ def list_tags(user: User, *, ledger_id: str | None = None) -> list[dict[str, Any
 
 def list_budgets(user: User, *, ledger_id: str | None = None) -> list[dict[str, Any]]:
     """Use the production budget usage calculation, including parent categories and flags."""
-    from ...routers.read.ledgers import list_budgets as budgets, list_budgets_usage
+    from ...routers.read.ledgers import list_budgets as budgets
+    from ...routers.read.ledgers import list_budgets_usage
     with SessionLocal() as db:
         led = _resolve_ledger(db, user.id, ledger_id)
         if not led:
@@ -427,7 +434,7 @@ def list_budgets(user: User, *, ledger_id: str | None = None) -> list[dict[str, 
             data = value.model_dump(mode="json")
             identifier = data.get("id") or data.get("sync_id")
             amount = float(data["amount"])
-            spent = used.get(identifier, 0.0)
+            spent = used.get(identifier, 0.0) if identifier is not None else 0.0
             out.append({**data, "id": identifier, "ledger_id": led.external_id, "currency": led.currency,
                         "spent": spent, "remaining": max(0, amount - spent),
                         "percent_used": round(spent / amount * 100, 1) if amount else 0,
@@ -485,7 +492,7 @@ def get_analytics_summary(
         led = _resolve_ledger(db, user.id, ledger_id)
         if not led:
             return {}
-        result = workspace_analytics(scope=scope, metric="expense", period=period,
+        result = workspace_analytics(scope=cast(Literal["month", "year", "all"], scope), metric="expense", period=period,
                    ledger_id=led.external_id, user_id=led.user_id, tz_offset_minutes=tz_offset_minutes,
                    natural_month=False, _scopes=set(), current_user=user, db=db)
         summary = result.summary

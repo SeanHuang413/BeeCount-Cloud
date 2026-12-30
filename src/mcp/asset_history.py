@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from typing import TypedDict
 
 from sqlalchemy import select
 
@@ -15,6 +16,11 @@ from ..models import (
 )
 from .query_context import revision, zone
 from .tools import read_tools as rt
+
+
+class _Snapshot(TypedDict):
+    bucket: str
+    by_currency: dict[str, dict[str, float]]
 
 
 def history(user, *, ledger_id=None, time_zone=None, tz_offset_minutes=0, base_currency=None):
@@ -82,10 +88,10 @@ def history(user, *, ledger_id=None, time_zone=None, tz_offset_minutes=0, base_c
                     rates[override.quote_currency.upper()] = rate
             except (TypeError, ValueError):
                 continue
-        raw_series = []
+        raw_series: list[_Snapshot] = []
 
         def snapshot(bucket):
-            totals = {}
+            totals: dict[str, dict[str, float]] = {}
             for key, balance in balances.items():
                 account = account_map[key]
                 currency = (account.currency or "CNY").strip().upper() or "CNY"
@@ -96,7 +102,7 @@ def history(user, *, ledger_id=None, time_zone=None, tz_offset_minutes=0, base_c
                 else:
                     slot["assets"] += balance
                 slot["net_worth"] = slot["assets"] - slot["liabilities"]
-            raw_series.append(dict(bucket=bucket, by_currency=totals))
+            raw_series.append(_Snapshot(bucket=bucket, by_currency=totals))
 
         bucket = None
         for tx in txs:
@@ -111,7 +117,7 @@ def history(user, *, ledger_id=None, time_zone=None, tz_offset_minutes=0, base_c
                 else [(tx.account_sync_id, amount if tx.tx_type == "income" else -amount)]
             )
             for aid, delta in effects:
-                if (owner, aid) in balances:
+                if aid is not None and (owner, aid) in balances:
                     balances[owner, aid] += delta
             bucket = current
         snapshot(bucket or datetime.now(timezone.utc).astimezone(tz).strftime("%Y-%m"))
@@ -120,12 +126,13 @@ def history(user, *, ledger_id=None, time_zone=None, tz_offset_minutes=0, base_c
         first = min(sparse)
         last = max(max(sparse), datetime.now(timezone.utc).astimezone(tz).strftime("%Y-%m"))
         y, m = map(int, first.split("-"))
-        filled, previous = [], None
+        filled: list[_Snapshot] = []
+        previous = None
         while f"{y:04d}-{m:02d}" <= last:
             key = f"{y:04d}-{m:02d}"
             if key in sparse:
                 previous = sparse[key]["by_currency"]
-            filled.append(dict(bucket=key, by_currency=previous or {}))
+            filled.append(_Snapshot(bucket=key, by_currency=previous or {}))
             m += 1
             if m == 13:
                 y, m = y + 1, 1

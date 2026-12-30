@@ -6,10 +6,27 @@ WRITE 响应表。Endpoint 自身只管参数校验 + mutate lambda 的构造。
 """
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
-from ...schemas import WriteTransactionDeleteRequest
+from fastapi import APIRouter, Depends, Header, Request
 
-from ._shared import *  # noqa: F401,F403 — 集中从 _shared 取所有 symbol
+from ...schemas import WriteTransactionDeleteRequest
+from ._shared import (
+    _TRANSACTION_WRITE_ROLES,
+    _WRITE_RESPONSES,
+    _WRITE_SCOPE_DEP,
+    Session,
+    User,
+    WriteCommitMeta,
+    WriteTransactionCreateRequest,
+    WriteTransactionUpdateRequest,
+    _assert_can_modify_entity,
+    _commit_create_tx_fast,
+    _commit_write_fast_tx,
+    _payload_with_actor,
+    _prepare_write,
+    _validate_shared_ledger_tx_references,
+    get_current_user,
+    get_db,
+)
 
 router = APIRouter()
 

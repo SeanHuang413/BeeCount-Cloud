@@ -6,12 +6,14 @@
 """
 from __future__ import annotations
 
+from typing import cast
+
 from starlette.concurrency import run_in_threadpool
 
 from ...concurrency import lock_sync_writer
 from ...models import SyncOperationReceipt, TransactionMoveRetirement
 from ...recurring_handoff import check_mobile_push
-from ...schemas import SyncChangeOut, SyncPushItemResult
+from ...schemas import SyncAction, SyncChangeOut, SyncPushItemResult
 from ...services.category_icon import ensure_material_category_icon
 from ...services.sync_health import observe_server_errors, record_failure, record_recovery
 from ...sync_applier import (
@@ -72,7 +74,7 @@ def _winner(db: Session, row: SyncChange, ledger: Ledger | None) -> SyncChangeOu
             payload.update(merge_with_existing(db, row.entity_type, ledger.id, row.entity_sync_id, {}))
     return SyncChangeOut(
         change_id=row.change_id, ledger_id=ledger.external_id if ledger else "__user_global__",
-        entity_type=row.entity_type, entity_sync_id=row.entity_sync_id, action=row.action,
+        entity_type=row.entity_type, entity_sync_id=row.entity_sync_id, action=cast(SyncAction, row.action),
         payload=payload, updated_at=_to_utc(row.updated_at),
         updated_by_device_id=row.updated_by_device_id, scope=row.scope,
     )
@@ -367,7 +369,7 @@ async def _push_for_device(
                 "existingChangeId": latest_entity_change.change_id,
             }
             receipt.status = "conflict"
-            receipt.reason = sample["reason"]
+            receipt.reason = conflict_reason
             receipt.change_id = latest_entity_change.change_id
             if req.return_results:
                 receipt.winner = _winner(db, latest_entity_change, ledger)
@@ -401,7 +403,7 @@ async def _push_for_device(
             )
             continue
 
-        if not change.operation_id and existing_tuple is not None and existing_tuple == incoming_tuple:
+        if not change.operation_id and latest_entity_change is not None and existing_tuple is not None and existing_tuple == incoming_tuple:
             # Legacy clients identify retries by device and modification time.
             receipt.status = "accepted"
             receipt.change_id = latest_entity_change.change_id
@@ -660,7 +662,7 @@ async def _push_for_device(
 
         from ...models import Ledger as _L
         from ...models import LedgerMember as _LM
-        rows = db.execute(
+        shared_rows = db.execute(
             select(_L.id, _L.external_id)
             .join(_LM, _LM.ledger_id == _L.id)
             .where(_L.user_id == current_user.id)
@@ -668,7 +670,7 @@ async def _push_for_device(
             .having(_func.count(_LM.user_id) > 1)
         ).all()
         from ...ledger_access import list_ledger_members
-        for ledger_id, ledger_external_id in rows:
+        for ledger_id, ledger_external_id in shared_rows:
             for member_user_id, role in list_ledger_members(db, ledger_id=ledger_id):
                 if role == "owner":
                     continue

@@ -21,7 +21,8 @@ from __future__ import annotations
 
 import logging
 import threading
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from apscheduler.schedulers.background import BackgroundScheduler
@@ -32,15 +33,14 @@ from ...database import SessionLocal
 from ...models import BackupSchedule
 from .runner import run_backup
 
-
 logger = logging.getLogger(__name__)
 
 
-_singleton: "BackupScheduler | None" = None
+_singleton: BackupScheduler | None = None
 _lock = threading.Lock()
 
 
-def get_scheduler() -> "BackupScheduler":
+def get_scheduler() -> BackupScheduler:
     global _singleton
     with _lock:
         if _singleton is None:

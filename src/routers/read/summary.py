@@ -2,7 +2,21 @@
 避免跟 ledgers / workspace 混淆。"""
 from __future__ import annotations
 
-from ._shared import *  # noqa: F401,F403 — imports + helpers + router
+from ._shared import (
+    _READ_SCOPE_DEP,
+    Depends,
+    Query,
+    ReadSummaryOut,
+    Session,
+    User,
+    _is_admin,
+    _projection_totals,
+    _require_ledger,
+    get_current_user,
+    get_db,
+    router,
+)
+
 
 @router.get("/summary", response_model=ReadSummaryOut)
 def get_summary(

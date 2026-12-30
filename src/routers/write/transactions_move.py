@@ -282,7 +282,8 @@ def _commit_move(
                     copy = _copy_attachment(
                         db, target=target, source=original, created_files=created_files
                     )
-                    attachments[original.id] = copy.id
+                    old_id = original.id
+                    attachments[old_id] = copy.id
                 item["cloudFileId"] = attachments[old_id]
             targets.append((row, payload))
 

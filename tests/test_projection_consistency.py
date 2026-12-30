@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, select, text
+from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -531,7 +531,8 @@ def test_web_delete_tx_removes_projection_row():
         r = client.post("/api/v1/write/ledgers/wlg2/transactions", headers=hdr,
                         json={"base_change_id": base, "tx_type": "income", "amount": 1,
                               "happened_at": _iso()})
-        tx_id = r.json()["entity_id"]; base = r.json()["new_change_id"]
+        tx_id = r.json()["entity_id"]
+        base = r.json()["new_change_id"]
         lid = _get_ledger_internal_id(sf, "wlg2")
         with sf() as db:
             assert db.scalar(select(ReadTxProjection).where(
@@ -582,9 +583,8 @@ def test_projection_count_matches_snapshot_after_mixed_writes():
     client, engine, sf = _make_client()
     try:
         app_tok = _register_and_login(client, "mix@t.com", device_id="m1", client_type="app")
-        web_tok = _register_and_login(client, "mix@t.com", device_id="w1", client_type="web")
+        _register_and_login(client, "mix@t.com", device_id="w1", client_type="web")
         app_hdr = {"Authorization": f"Bearer {app_tok}"}
-        web_hdr = {"Authorization": f"Bearer {web_tok}", "X-Device-ID": "w1"}
 
         # mobile 推 3 个 tx
         _push(client, app_hdr, "m1", "lg_mix", [

@@ -11,10 +11,9 @@ import json
 import logging
 import subprocess
 import threading
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable
-
 
 logger = logging.getLogger(__name__)
 
@@ -147,7 +146,7 @@ class RcloneRunner:
             proc.kill()
             t_out.join(timeout=2)
             t_err.join(timeout=2)
-            raise RcloneError("rclone timed out")
+            raise RcloneError("rclone timed out") from None
         t_out.join(timeout=2)
         t_err.join(timeout=2)
         return rc, "".join(captured)

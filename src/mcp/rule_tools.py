@@ -7,6 +7,7 @@ import calendar
 import hashlib
 import json
 import logging
+from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from typing import Any, Literal, cast
 from uuid import NAMESPACE_URL, uuid5
@@ -864,7 +865,7 @@ async def run_due_recurring_rules(user: User, ledger_id: str) -> dict[str, Any]:
     return dict(results=outcomes)
 
 
-READ_FUNCTIONS = []
+READ_FUNCTIONS: list[Callable[..., object]] = []
 WRITE_FUNCTIONS = [
     save_review_item,
     save_classification_rule,

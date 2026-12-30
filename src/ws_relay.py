@@ -2,8 +2,9 @@
 
 import json
 from datetime import datetime, timedelta, timezone
+from typing import cast
 
-from sqlalchemy import create_engine, delete, func, or_, select, text
+from sqlalchemy import Table, create_engine, delete, func, or_, select, text
 from sqlalchemy.engine import URL
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import QueuePool
@@ -29,7 +30,7 @@ class WebSocketRelay:
             return connection.scalar(select(func.max(WebSocketFrame.id))) or 0
 
     def publish(self, user_id: str, payload: str, shared_owner_id: str | None = None) -> None:
-        frame = WebSocketFrame.__table__
+        frame = cast(Table, WebSocketFrame.__table__)
         now = datetime.now(timezone.utc)
         with self.engine.begin() as connection:
             if connection.dialect.name == "postgresql":
@@ -75,7 +76,10 @@ class WebSocketRelay:
                     "created_at": now,
                 },
             )
-            last_id = result.inserted_primary_key[0]
+            key = result.inserted_primary_key
+            if key is None:
+                raise RuntimeError("Missing frame ID")
+            last_id = key[0]
             connection.execute(
                 delete(frame).where(
                     or_(
@@ -86,7 +90,7 @@ class WebSocketRelay:
             )
 
     def read_after(self, cursor: int) -> list:
-        frame = WebSocketFrame.__table__
+        frame = cast(Table, WebSocketFrame.__table__)
         with self.engine.connect() as connection:
             return list(
                 connection.execute(

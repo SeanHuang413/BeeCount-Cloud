@@ -39,7 +39,6 @@ from ...models import (
     User,
     UserTagProjection,
 )
-from ...security import SCOPE_APP_WRITE, SCOPE_WEB_WRITE
 from ...services.ai.image_cache import consume_image
 from ...snapshot_mutator import create_tag, create_transaction
 from ._shared import (
@@ -238,7 +237,8 @@ async def create_tx_batch(
         # 5. 循环 mutate snapshot,创建 N 笔
         created_sync_ids: list[str] = []
         try:
-            for i, item in enumerate(req.transactions):
+            for index, item in enumerate(req.transactions):
+                failed_index = index
                 tx_payload = _build_tx_payload(
                     item=item,
                     auto_tag_names=auto_tag_names,
@@ -256,11 +256,11 @@ async def create_tx_batch(
                 if sync_id:
                     created_sync_ids.append(sync_id)
         except (KeyError, ValueError, PermissionError) as exc:
-            logger.warning("tx.batch mutate failed at idx=%d: %s", i, exc)
+            logger.warning("tx.batch mutate failed at idx=%d: %s", failed_index, exc)
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail={"error_code": "BATCH_TX_INVALID", "message": str(exc), "failed_index": i},
-            )
+                detail={"error_code": "BATCH_TX_INVALID", "message": str(exc), "failed_index": failed_index},
+            ) from exc
 
         # 6. emit 整批 diffs(_emit_entity_diffs 已经支持多 entity)
         now = datetime.now(timezone.utc)

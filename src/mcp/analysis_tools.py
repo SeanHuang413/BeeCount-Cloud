@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from datetime import timezone
 from typing import Any, Literal
 
@@ -125,13 +126,14 @@ def analyze_transactions(
         baseline = revision(db, [ledger.id], ledger.user_id)
         hierarchies = load_owner_hierarchies(db, [ledger.user_id])
         owner_hierarchy = hierarchies.get(ledger.user_id)
-        account_currencies = dict(
-            db.execute(
+        account_currencies = {
+            key: value
+            for key, value in db.execute(
                 select(UserAccountProjection.sync_id, UserAccountProjection.currency).where(
                     UserAccountProjection.user_id == ledger.user_id
                 )
             ).all()
-        )
+        }
 
         def collect(criteria):
             query = filtered_query(ledger, criteria, str(tz), hierarchies=hierarchies)
@@ -146,14 +148,14 @@ def analyze_transactions(
                         set(json.loads(row.tag_sync_ids_json or "[]"))
                     )
                 ]
-            totals = dict(
+            totals: dict[str, Any] = dict(
                 income=0.0,
                 expense=0.0,
                 transfer=0.0,
                 transaction_count=len(rows),
                 transfer_by_currency={},
             )
-            groups = {}
+            groups: dict[str, dict[str, Any]] = {}
             top_sub_maps: dict[str, dict[str, dict[str, Any]]] = {}
             first, last = None, None
             for row in rows:
@@ -162,7 +164,7 @@ def analyze_transactions(
                 )
                 transfer_currency = (
                     row.currency_code
-                    or account_currencies.get(row.from_account_sync_id)
+                    or account_currencies.get(row.from_account_sync_id or "")
                     or ledger.currency
                 )
                 if row.tx_type == "transfer":
@@ -176,7 +178,7 @@ def analyze_transactions(
                 local = row.happened_at.replace(tzinfo=timezone.utc).astimezone(tz)
                 first, last = first or local.isoformat(), local.isoformat()
                 resolved_display_name = row.category_name
-                resolved_child: tuple[str, str] | None = None
+                resolved_child: tuple[str, str | None] | None = None
                 if group_by == "day":
                     keys = [local.strftime("%Y-%m-%d")]
                 elif group_by == "week":
@@ -331,4 +333,4 @@ def analyze_transactions(
 
 
 READ_FUNCTIONS = [analyze_transactions]
-WRITE_FUNCTIONS = []
+WRITE_FUNCTIONS: list[Callable[..., object]] = []

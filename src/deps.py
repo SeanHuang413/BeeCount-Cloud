@@ -260,7 +260,7 @@ def require_ledger_role(*roles: str) -> Callable:
         request: Request,
         current_user: User = Depends(get_current_user),
         db: Session = Depends(get_db),
-    ) -> tuple[Ledger, None]:
+    ) -> tuple[Ledger, str]:
         ledger_external_id = (
             request.path_params.get("ledger_external_id")
             or request.path_params.get("ledger_id")

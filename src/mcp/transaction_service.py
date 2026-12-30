@@ -150,14 +150,15 @@ async def prepare_transaction(
             )
         explicit_ids = raw.get("tag_ids")
         if explicit_ids is not None:
-            current_tags = dict(
-                db.execute(
+            current_tags = {
+                key: value
+                for key, value in db.execute(
                     select(UserTagProjection.sync_id, UserTagProjection.name).where(
                         UserTagProjection.user_id == ledger.user_id,
                         UserTagProjection.sync_id.in_(explicit_ids),
                     )
                 ).all()
-            )
+            }
             ids = [tag_id for tag_id in dict.fromkeys(explicit_ids) if current_tags.get(tag_id)]
             names = [current_tags[tag_id] for tag_id in ids]
             body["tag_ids"] = ids
@@ -245,6 +246,8 @@ async def create_many(
         led, status = wt._resolve_write_ledger(db, user, ledger_id)
         if status:
             return status
+        if led is None:
+            raise ValueError("Ledger unavailable")
         # Keep the ledger scalar attributes accessible after the session closes.
         db.expunge(led)
     if prior:
@@ -335,6 +338,8 @@ async def create_many(
     if single and outcome["sync_ids"]:
         with wt.SessionLocal() as db:
             tx = db.get(ReadTxProjection, (led.id, outcome["sync_ids"][0]))
+            if tx is None:
+                raise ValueError("Created transaction unavailable")
             outcome.update(
                 sync_id=tx.sync_id,
                 amount=tx.amount,

@@ -61,7 +61,7 @@ _ScopeName = Literal["mcp:read", "mcp:write"]
 class PatCreateRequest(BaseModel):
     name: str = Field(..., min_length=1, max_length=128, description="给这个 token 起的标识名,如 'Claude Desktop'")
     scopes: list[_ScopeName] = Field(
-        default_factory=lambda: ["mcp:read"],
+        default_factory=lambda: list[_ScopeName](["mcp:read"]),
         description="授权范围。mcp:read 让 LLM 查数据,mcp:write 让 LLM 改数据。",
     )
     expires_in_days: int | None = Field(

@@ -8,3 +8,5 @@ ignore = ["B008", "E501", "UP017"]
 [lint.per-file-ignores]
 "alembic/env.py" = ["I001"]
 "alembic/versions/*.py" = ["E501", "I001"]
+# 已发布的 0002 迁移保持原文，循环解包的 change_id 未参与回填。
+"alembic/versions/0002_backfill_category_icons.py" = ["B007", "E501", "I001"]

@@ -82,7 +82,7 @@ def test_list_ledgers_returns_user_ledgers(monkeypatch) -> None:
 
         ledgers = read_tools.list_ledgers(user)
         assert len(ledgers) == 2
-        names = {l["name"] for l in ledgers}
+        names = {ledger_row["name"] for ledger_row in ledgers}
         assert names == {"Family", "Personal"}
         for led in ledgers:
             assert led["id"]
@@ -258,12 +258,13 @@ def test_get_analytics_summary_empty_ledger(monkeypatch) -> None:
 def test_mcp_currency_fields_base_currency_no_fields(monkeypatch) -> None:
     """交易币种==账本本位币 → 不产生两字段(server 落 NULL,统计 COALESCE 回退)。"""
     import asyncio
+
     from src.mcp.tools import write_tools
 
     client, sm = _make_client_and_engine(monkeypatch)
     monkeypatch.setattr(write_tools, "SessionLocal", sm)
     try:
-        reg = _register(client)
+        _register(client)
         user = _fetch_user(sm, "tools@example.com")
         fields = asyncio.run(write_tools._build_currency_fields(
             user, ledger_base="CNY", account_currency="CNY",
@@ -278,6 +279,7 @@ def test_mcp_currency_fields_foreign_auto_rate(monkeypatch) -> None:
     """外币无 override、走自动源:1 CNY = 0.14 USD(fetcher base→quote) →
     12 USD 折 CNY = 12 / 0.14 ≈ 85.7(方向:quote 金额折 base 要除)。"""
     import asyncio
+
     from src.mcp.tools import write_tools
     from src.services.exchange_rate import fetcher as rate_fetcher
 
@@ -309,6 +311,7 @@ def test_mcp_currency_fields_missing_rate_falls_back_to_amount(monkeypatch) -> N
     """外币且拉不到汇率 → native=amount(1:1),currency_code 仍落
     (Web 改主币种重算 / App L11 横幅可捞回,绝不丢币种)。"""
     import asyncio
+
     from src.mcp.tools import write_tools
     from src.services.exchange_rate import fetcher as rate_fetcher
 

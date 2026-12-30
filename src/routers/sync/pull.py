@@ -137,7 +137,7 @@ def _pull_for_device(
     # 段,mobile pull 拿到 null。这里从 read_tx_projection(server 端那张表
     # 数据 sync_applier 历史就一直写对)按 (ledger_id, sync_id) 批量回填,
     # 单次查询覆盖整批,开销可忽略。enrichment 返新列表,不动原 ORM 对象。
-    rows = _enrich_tx_payloads_with_user_ids(db, rows)
+    rows = _enrich_tx_payloads_with_user_ids(db, list(rows))
 
     changes: list[SyncChangeOut] = []
     server_cursor = since

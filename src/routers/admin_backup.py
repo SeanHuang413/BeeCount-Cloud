@@ -11,7 +11,7 @@ from __future__ import annotations
 import logging
 import threading
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, overload
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import PlainTextResponse
@@ -42,16 +42,15 @@ from ..schemas import (
     BackupScheduleUpdateRequest,
 )
 from ..services.backup import RcloneConfigManager
-from ..services.backup.rclone_config import reveal_password
 from ..services.backup.rclone_config import (
     AGE_PASSPHRASE_KEY,
     ALLOWED_BACKEND_FIELDS,
     SENSITIVE_FIELDS,
+    reveal_password,
     sanitize_config_summary,
 )
 from ..services.backup.runner import run_backup
 from ..services.backup.scheduler import get_scheduler
-
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -59,6 +58,14 @@ router = APIRouter()
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
+
+
+@overload
+def _utc(dt: datetime) -> datetime: ...
+
+
+@overload
+def _utc(dt: None) -> None: ...
 
 
 def _utc(dt: datetime | None) -> datetime | None:
@@ -278,7 +285,6 @@ def create_remote(
     admin_user: User = Depends(require_admin_user),
     db: Session = Depends(get_db),
 ) -> BackupRemoteOut:
-    settings = get_settings()
     if req.backend_type not in ALLOWED_BACKEND_FIELDS and req.backend_type != "crypt":
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -359,7 +365,6 @@ def update_remote(
     admin_user: User = Depends(require_admin_user),
     db: Session = Depends(get_db),
 ) -> BackupRemoteOut:
-    settings = get_settings()
     row = db.get(BackupRemote, remote_id)
     if row is None or row.user_id != admin_user.id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="remote not found")
@@ -598,7 +603,7 @@ def create_schedule(
 
         CronTrigger.from_crontab(req.cron_expr)
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"invalid cron: {exc}")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"invalid cron: {exc}") from exc
 
     # 校验 remote_ids 都是当前 user 的
     rs = (
@@ -661,7 +666,7 @@ def update_schedule(
 
             CronTrigger.from_crontab(req.cron_expr)
         except ValueError as exc:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"invalid cron: {exc}")
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"invalid cron: {exc}") from exc
         s.cron_expr = req.cron_expr
     if req.retention_days is not None:
         s.retention_days = req.retention_days
@@ -854,7 +859,7 @@ def _status_to_out(status: dict[str, Any]) -> BackupRestoreOut:
     return BackupRestoreOut(
         run_id=int(status.get("run_id") or 0),
         phase=str(status.get("phase") or "unknown"),
-        started_at=status.get("started_at"),
+        started_at=status["started_at"],
         finished_at=status.get("finished_at"),
         bytes_total=status.get("bytes_total"),
         bytes_downloaded=status.get("bytes_downloaded"),

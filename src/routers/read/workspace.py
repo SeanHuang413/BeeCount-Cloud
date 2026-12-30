@@ -11,13 +11,64 @@ import statistics as _stats
 from pydantic import BaseModel
 from sqlalchemy import false as sa_false
 
-from ._shared import *  # noqa: F401,F403 — imports + helpers + router
-from ._category_hierarchy import (
-    workspace_category_filter_clause,
-    load_owner_hierarchies,
-)
 from ...models import ExchangeRateCache, UserExchangeRateProjection
 from ...money import round_currency_amount
+from ._category_hierarchy import (
+    load_owner_hierarchies,
+    workspace_category_filter_clause,
+)
+from ._shared import (
+    _READ_SCOPE_DEP,
+    AnalyticsMetric,
+    AnalyticsScope,
+    Any,
+    Depends,
+    Query,
+    ReadTxProjection,
+    Session,
+    SyncChange,
+    User,
+    UserAccountProjection,
+    UserCategoryProjection,
+    UserProfile,
+    UserTagProjection,
+    WorkspaceAccountOut,
+    WorkspaceAnalyticsAnomalyAttributionOut,
+    WorkspaceAnalyticsAnomalyMonthOut,
+    WorkspaceAnalyticsCategoryRankOut,
+    WorkspaceAnalyticsOut,
+    WorkspaceAnalyticsRangeOut,
+    WorkspaceAnalyticsSeriesItemOut,
+    WorkspaceAnalyticsSubCategoryRankOut,
+    WorkspaceAnalyticsSummaryOut,
+    WorkspaceCategoryOut,
+    WorkspaceLedgerCountsOut,
+    WorkspaceTagOut,
+    WorkspaceTransactionOut,
+    WorkspaceTransactionPageOut,
+    _analytics_range,
+    _bucket_key,
+    _csv_field,
+    _get_latest_change_id,
+    _is_admin,
+    _owner_map_for_ledgers,
+    _resolve_ledger_name,
+    _sanitize_filename,
+    _tags_list,
+    _to_utc,
+    _user_info_map,
+    _visible_workspace_ledgers,
+    datetime,
+    func,
+    get_current_user,
+    get_db,
+    json,
+    or_,
+    router,
+    select,
+    timedelta,
+    timezone,
+)
 
 # ---------------------------------------------------------------------------
 # 净值历史 — 响应 schema
@@ -67,14 +118,14 @@ def list_workspace_transactions(
     if not ledgers:
         return WorkspaceTransactionPageOut(items=[], total=0, limit=limit, offset=offset)
 
-    ledger_internal_ids = [l.id for l in ledgers]
+    ledger_internal_ids = [ledger_row.id for ledger_row in ledgers]
     ledger_meta: dict[str, tuple[str, str]] = {
-        l.id: (l.external_id, _resolve_ledger_name(db, ledger=l)) for l in ledgers
+        ledger_row.id: (ledger_row.external_id, _resolve_ledger_name(db, ledger=ledger_row)) for ledger_row in ledgers
     }
     # 各账本的最新 change_id —— 客户端比对用
     change_id_by_ledger: dict[str, int] = {}
-    for l in ledgers:
-        change_id_by_ledger[l.id] = _get_latest_change_id(db, ledger_id=l.id)
+    for ledger_row in ledgers:
+        change_id_by_ledger[ledger_row.id] = _get_latest_change_id(db, ledger_id=ledger_row.id)
 
     owner_map = _owner_map_for_ledgers(db, ledgers)
 
@@ -176,7 +227,7 @@ def list_workspace_transactions(
         change_id = change_id_by_ledger.get(row.ledger_id, 0)
         owner_info = owner_map.get(led_ext_id) or (None, None)
         hierarchy = category_hierarchies.get(owner_by_ledger[row.ledger_id])
-        category = hierarchy.by_sync_id.get(row.category_sync_id) if hierarchy else None
+        category = hierarchy.by_sync_id.get(row.category_sync_id) if hierarchy and row.category_sync_id is not None else None
 
         tag_ids: list[str] = []
         if row.tag_sync_ids_json:
@@ -342,7 +393,7 @@ def export_workspace_transactions_csv(
     - 文件名:`beecount-<ledger>-<date_from>_<date_to>.csv`,中文走 RFC 5987
     """
     from urllib.parse import quote
-    from sqlalchemy.orm import aliased
+
     from fastapi.responses import StreamingResponse
 
     is_admin = _is_admin(current_user)
@@ -357,13 +408,13 @@ def export_workspace_transactions_csv(
     )
 
     if ledgers:
-        ledger_internal_ids = [l.id for l in ledgers]
+        ledger_internal_ids = [ledger_row.id for ledger_row in ledgers]
         primary_name = _sanitize_filename(_resolve_ledger_name(db, ledger=ledgers[0]))
     else:
         ledger_internal_ids = []
         primary_name = "ledger"
     # v30 多币种:currency_code NULL 的历史行按其账本本位币兜底(导出自包含)
-    ledger_currency_by_id = {l.id: (l.currency or "CNY") for l in ledgers}
+    ledger_currency_by_id = {ledger_row.id: (ledger_row.currency or "CNY") for ledger_row in ledgers}
 
     owner_by_ledger = {ledger.id: ledger.user_id for ledger in ledgers}
     hierarchies = load_owner_hierarchies(db, owner_by_ledger.values())
@@ -450,7 +501,7 @@ def export_workspace_transactions_csv(
             category_col = ""
             sub_category_col = ""
             if not is_transfer:
-                hierarchy = hierarchies.get(owner_by_ledger.get(tx.ledger_id))
+                hierarchy = hierarchies.get(owner_by_ledger.get(tx.ledger_id, ""))
                 category, parent = (
                     hierarchy.resolve_tx_category(
                         category_sync_id=tx.category_sync_id,
@@ -460,7 +511,7 @@ def export_workspace_transactions_csv(
                     if hierarchy is not None
                     else (None, None)
                 )
-                name = tx.category_name or (category.name if category else "")
+                name = tx.category_name or (category.name if category else None) or ""
                 parent_name = parent.name if parent else None
                 if not parent_name and category is not None and category.level == 2:
                     parent_name = category.parent_name
@@ -574,9 +625,7 @@ def list_workspace_accounts(
         ledgers = [lg for lg in ledgers if lg.user_id == target_user_id]
     if not ledgers:
         return []
-    ledger_internal_ids = [l.id for l in ledgers]
-    ledger_meta = {l.id: (l.external_id, _resolve_ledger_name(db, ledger=l)) for l in ledgers}
-    change_id_by_ledger = {l.id: _get_latest_change_id(db, ledger_id=l.id) for l in ledgers}
+    ledger_internal_ids = [ledger_row.id for ledger_row in ledgers]
 
     # account 是 **user-global** 实体(Flutter 侧 Accounts 表没 ledger_id),但
     # projection 历史上 per-ledger 重复存(snapshot 每 ledger 各一份)。所以 tx
@@ -671,7 +720,7 @@ def list_workspace_accounts(
             continue
         sync_id = acct.sync_id
         init_bal = float(acct.initial_balance or 0.0)
-        bucket = stats.get(sync_id)
+        bucket = stats.get(sync_id, {})
         # 尾差修整(issue #165):上面 4 路 SQLite REAL SUM + float 合并会产生
         # 分以下尾差(如 -7.275957614183426e-12 / 368.03000000000003),输出前
         # 按账户币种精度舍入并归一负零。
@@ -734,7 +783,7 @@ def list_workspace_categories(
     )
     if not ledgers:
         return []
-    ledger_internal_ids = [l.id for l in ledgers]
+    ledger_internal_ids = [ledger_row.id for ledger_row in ledgers]
 
     # user-global 重构:category 是 per-user 表。target_user 跟 accounts 一致。
     target_user_id = user_id if (is_admin and user_id) else current_user.id
@@ -841,7 +890,7 @@ def list_workspace_tags(
     all_tags: list[WorkspaceTagOut] = []
     # user-global 重构:tag 是 per-user。即便用户无 ledger,标签仍可存在(协议层
     # 允许);但 tx 聚合需要 ledger 才有意义,所以 stats 阶段空集即可。
-    ledger_internal_ids = [l.id for l in ledgers]
+    ledger_internal_ids = [ledger_row.id for ledger_row in ledgers]
 
     target_user_id = user_id if (is_admin and user_id) else current_user.id
     target_email = db.scalar(select(User.email).where(User.id == target_user_id))
@@ -957,7 +1006,7 @@ def workspace_ledger_counts(
         db, current_user=current_user, is_admin=is_admin,
         ledger_id=ledger_id, user_id=user_id,
     )
-    ledger_internal_ids = [l.id for l in ledgers]
+    ledger_internal_ids = [ledger_row.id for ledger_row in ledgers]
     if not ledger_internal_ids:
         return WorkspaceLedgerCountsOut(
             tx_count=0, days_since_first_tx=0, distinct_days=0, first_tx_at=None,
@@ -1027,7 +1076,7 @@ def workspace_analytics(
         scope=scope, period=period, tz_offset_minutes=tz_offset_minutes,
         month_start_day=month_start_day,
     )
-    ledger_internal_ids = [l.id for l in ledgers]
+    ledger_internal_ids = [ledger_row.id for ledger_row in ledgers]
 
     transaction_count = 0
     income_total = 0.0
@@ -1043,7 +1092,7 @@ def workspace_analytics(
     last_tx_at: datetime | None = None
 
     if ledger_internal_ids:
-        ledger_owner_by_id = {l.id: l.user_id for l in ledgers}
+        ledger_owner_by_id = {ledger_row.id: ledger_row.user_id for ledger_row in ledgers}
         hierarchies = load_owner_hierarchies(db, set(ledger_owner_by_id.values()))
 
         tx_query = select(
@@ -1362,7 +1411,7 @@ def workspace_net_worth_history(
     )
     if not ledger_id:
         ledgers = [lg for lg in ledgers if lg.user_id == target_user_id]
-    ledger_internal_ids = [l.id for l in ledgers]
+    ledger_internal_ids = [ledger_row.id for ledger_row in ledgers]
     if not ledger_internal_ids:
         return NetWorthHistoryOut(series=[], multi_currency=False)
 
@@ -1487,9 +1536,9 @@ def workspace_net_worth_history(
         ha = _to_utc(tx.happened_at)
         bucket = (ha + timedelta(minutes=tz_offset_minutes)).strftime("%Y-%m")
         if last_bucket is not None and bucket != last_bucket:
-            a, l = _net()
+            a, liabilities = _net()
             series.append(NetWorthHistorySeriesItemOut(
-                bucket=last_bucket, net_worth=a + l, assets=a, liabilities=l,
+                bucket=last_bucket, net_worth=a + liabilities, assets=a, liabilities=liabilities,
             ))
         _apply(
             tx.tx_type, float(tx.amount or 0.0),
@@ -1497,15 +1546,15 @@ def workspace_net_worth_history(
         )
         last_bucket = bucket
     if last_bucket is not None:
-        a, l = _net()
+        a, liabilities = _net()
         series.append(NetWorthHistorySeriesItemOut(
-            bucket=last_bucket, net_worth=a + l, assets=a, liabilities=l,
+            bucket=last_bucket, net_worth=a + liabilities, assets=a, liabilities=liabilities,
         ))
     if not series and init_by_acc:
-        a, l = _net()
+        a, liabilities = _net()
         series.append(NetWorthHistorySeriesItemOut(
             bucket=datetime.now(timezone.utc).strftime("%Y-%m"),
-            net_worth=a + l, assets=a, liabilities=l,
+            net_worth=a + liabilities, assets=a, liabilities=liabilities,
         ))
 
     # 补齐稀疏 series 为连续月序列:缺月沿用上月末值(净值存量,无交易即持平)。

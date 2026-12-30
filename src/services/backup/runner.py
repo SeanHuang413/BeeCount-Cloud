@@ -20,13 +20,12 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import shutil
-import threading
-from concurrent.futures import ThreadPoolExecutor, Future
+from collections.abc import Callable
+from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from sqlalchemy.orm import Session
 
@@ -47,13 +46,12 @@ from .rclone_config import (
     remote_path,
     remote_root,
 )
-from .rclone_runner import RcloneRunner, RcloneError
+from .rclone_runner import RcloneError, RcloneRunner
 from .retention import (
     compute_retention_deletes,
     filter_backup_files,
 )
 from .tar_builder import build_encrypted_zip, build_targz, hardlink_tree
-
 
 logger = logging.getLogger(__name__)
 
@@ -94,7 +92,6 @@ def run_backup(
     """
     settings = get_settings()
     db = SessionLocal()
-    run_id: int | None = None
     log_lines: list[str] = []
 
     def _log(msg: str) -> None:
@@ -339,6 +336,8 @@ def _run_with_remotes(
             zip_path: Path | None = None
             try:
                 target_db = sub.get(BackupRunTarget, target.id)
+                if target_db is None:
+                    raise RuntimeError("Backup target disappeared")
                 target_db.status = "running"
                 target_db.started_at = _now()
                 sub.commit()
@@ -386,6 +385,8 @@ def _run_with_remotes(
                     on_progress=_on_p,
                 )
                 target_db = sub.get(BackupRunTarget, target.id)
+                if target_db is None:
+                    raise RuntimeError("Backup target disappeared")
                 target_db.finished_at = _now()
                 target_db.bytes_transferred = last_progress["bytes"] or upload_size
                 if rc == 0:
@@ -397,6 +398,8 @@ def _run_with_remotes(
             except Exception as exc:
                 logger.exception("push to %s failed", remote.name)
                 target_db = sub.get(BackupRunTarget, target.id)
+                if target_db is None:
+                    raise RuntimeError("Backup target disappeared") from exc
                 target_db.status = "failed"
                 target_db.finished_at = _now()
                 target_db.error_message = str(exc)[:500]
@@ -452,12 +455,12 @@ def _run_with_remotes(
                     to_delete = compute_retention_deletes(
                         files, retention_days=retention_days
                     )
-                    for f in to_delete:
+                    for remote_file in to_delete:
                         try:
-                            runner.deletefile(remote_path(remote, f.name))
-                            log_fn(f"retention deleted {remote_path(remote, f.name)}")
+                            runner.deletefile(remote_path(remote, remote_file.name))
+                            log_fn(f"retention deleted {remote_path(remote, remote_file.name)}")
                         except RcloneError as exc:
-                            log_fn(f"retention delete failed {remote_path(remote, f.name)}: {exc}")
+                            log_fn(f"retention delete failed {remote_path(remote, remote_file.name)}: {exc}")
                 except RcloneError as exc:
                     log_fn(f"retention list failed on {remote.name}: {exc}")
 

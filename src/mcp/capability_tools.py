@@ -308,6 +308,8 @@ async def retry_operation(user: User, operation_id: str) -> dict[str, Any]:
         if not row or row.user_id != user.id:
             raise ValueError("Operation not found")
         ledger = db.get(Ledger, row.ledger_id)
+        if ledger is None:
+            raise ValueError("Ledger unavailable")
         require_ledger(db, user, ledger.external_id, write=True)
         db.expunge(row)
     return await execute_operation(wt.SessionLocal, row, user, wt._self_call)
@@ -414,7 +416,7 @@ def get_account_balances(
         else:
             rows = []
         ledger_owners = {ledger.id: ledger.user_id for ledger in ledgers}
-        slots = {
+        slots: dict[tuple[str, str], dict[str, Any]] = {
             (account.user_id, account.sync_id): dict(
                 account_id=account.sync_id,
                 owner_user_id=account.user_id,
@@ -443,14 +445,14 @@ def get_account_balances(
                 else [(row.account_sync_id, row.tx_type)]
             )
             for identifier, key in effects:
-                if (owner, identifier) in slots and key in {
+                if identifier is not None and (owner, identifier) in slots and key in {
                     "income",
                     "expense",
                     "transfer_in",
                     "transfer_out",
                 }:
                     slots[owner, identifier][key] += amount
-        totals = {}
+        totals: dict[str, dict[str, float]] = {}
         for slot in slots.values():
             slot["balance"] = (
                 slot["initial_balance"]

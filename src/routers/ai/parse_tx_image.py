@@ -99,7 +99,7 @@ async def parse_tx_image(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail={"error_code": "AI_NO_VISION_PROVIDER", "message": str(exc)},
-        )
+        ) from exc
 
     # 3. 取 ledger 上下文(categories + hierarchy + accounts 给 LLM 选)
     # 开放有二级子分类的一级父分类记账：所有一级父分类和二级子分类均作为候选提供给 LLM
@@ -142,12 +142,12 @@ async def parse_tx_image(
                 "message": str(exc)[:200],
                 "raw": exc.raw_content[:1000],
             },
-        )
+        ) from exc
     except ChatProviderError as exc:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail={"error_code": "AI_PROVIDER_ERROR", "message": str(exc)[:200]},
-        )
+        ) from exc
 
     try:
         drafts = _normalize_drafts(result)
@@ -166,7 +166,7 @@ async def parse_tx_image(
                 "message": str(exc),
                 "raw": raw_dump,
             },
-        )
+        ) from exc
 
     # 5. 缓存 image bytes(就算识别空也缓存,user 可能想保留作附件)
     image_id = store_image(
@@ -206,8 +206,8 @@ def _build_category_hierarchy_hint(
         )
         for child in children:
             attached_child_sync_ids.add(child.sync_id)
-        child_names = [c.name.strip() for c in children]
-        grouped.setdefault(kind, []).append((root.name.strip(), child_names))
+        child_names = [(c.name or "").strip() for c in children]
+        grouped.setdefault(kind, []).append(((root.name or "").strip(), child_names))
 
     # 兜底未挂在已知根上的历史孤立行
     for row in sorted(cat_rows, key=_sort_key):
@@ -218,7 +218,7 @@ def _build_category_hierarchy_hint(
         if row in roots:
             continue
         kind = (row.kind or "expense").strip() or "expense"
-        grouped.setdefault(kind, []).append((row.name.strip(), []))
+        grouped.setdefault(kind, []).append(((row.name or "").strip(), []))
 
     return grouped
 
@@ -245,7 +245,7 @@ def _load_ledger_context_with_hierarchy(
         ledger_currency = (ledger.currency or fallback_currency).strip().upper()
     else:
         all_ledgers = db.scalars(select(Ledger).where(Ledger.user_id == user_id)).all()
-        ledger_int_ids = [l.id for l in all_ledgers]
+        ledger_int_ids = [ledger_row.id for ledger_row in all_ledgers]
         ledger_currency = (
             (all_ledgers[0].currency or fallback_currency).strip().upper()
             if len(all_ledgers) == 1

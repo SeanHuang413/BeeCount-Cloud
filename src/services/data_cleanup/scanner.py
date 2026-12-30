@@ -7,9 +7,10 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable
 
 from sqlalchemy import literal_column, or_, select
 from sqlalchemy.orm import Session, aliased
@@ -25,9 +26,6 @@ from ...models import (
 )
 from .category_orphans import scan_categories_missing_parent
 from .models import OrphanRecord, OrphanType, ScanReport
-
-
-import logging
 
 logger = logging.getLogger("beecount.data_cleanup")
 

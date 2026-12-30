@@ -7,18 +7,51 @@ WRITE 响应表。Endpoint 自身只管参数校验 + mutate lambda 的构造。
 from __future__ import annotations
 
 import os
+from typing import cast
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
-
+from sqlalchemy.engine import CursorResult
+from sqlalchemy.exc import IntegrityError
 from starlette.concurrency import run_in_threadpool
 
 from ...concurrency import lock_sync_writer
-from ._shared import *  # noqa: F401,F403 — 集中从 _shared 取所有 symbol
 from ...models import AttachmentFile, SyncPushIdempotency
-from sqlalchemy.exc import IntegrityError
+from ...services.data_cleanup.cleaner import _remove_empty_parents
 from ...services.exchange_rate import fetcher as _rate_fetcher
 from ...snapshot_mutator import _to_float as _snap_to_float
-from ...services.data_cleanup.cleaner import _remove_empty_parents
+from ._shared import (
+    _OWNER_ONLY_ROLES,
+    _WRITE_RESPONSES,
+    _WRITE_SCOPE_DEP,
+    AuditLog,
+    Ledger,
+    LedgerMember,
+    Session,
+    SyncChange,
+    User,
+    WriteCommitMeta,
+    WriteLedgerCreateRequest,
+    WriteLedgerMetaUpdateRequest,
+    _commit_write,
+    _hash_request,
+    _load_idempotent_response,
+    _normalize_currency,
+    _normalize_ledger_name,
+    _prepare_write,
+    _utcnow,
+    delete,
+    ensure_snapshot_v2,
+    get_accessible_ledger_by_external_id,
+    get_current_user,
+    get_db,
+    lock_ledger_for_materialize,
+    logger,
+    projection,
+    select,
+    snapshot_cache,
+    timedelta,
+    uuid4,
+)
 
 router = APIRouter()
 
@@ -121,7 +154,7 @@ async def create_ledger(
                 idempotency_key=idempotency_key, request_hash=request_hash)
             if replay:
                 return replay
-        raise HTTPException(status_code=409, detail='Ledger or idempotency key already exists')
+        raise HTTPException(status_code=409, detail='Ledger or idempotency key already exists') from None
 
     await request.app.state.ws_manager.broadcast_to_user(
         current_user.id,
@@ -379,8 +412,8 @@ async def delete_ledger(
         row.storage_path for row in attachment_rows if row.storage_path
     ]
     attachment_count = len(attachment_rows)
-    for row in attachment_rows:
-        db.delete(row)
+    for attachment in attachment_rows:
+        db.delete(attachment)
 
     # 2) 删 sync_changes 历史 — 只保留刚写的 tombstone。tombstone 是单一权威
     #    "ledger 已删除"事件,clients pull 到它就走 _purgeLocalLedger;
@@ -393,7 +426,7 @@ async def delete_ledger(
             SyncChange.change_id != tombstone.change_id,
         )
     )
-    sync_changes_pruned = int(sync_changes_pruned_result.rowcount or 0)
+    sync_changes_pruned = int(cast(CursorResult, sync_changes_pruned_result).rowcount or 0)
 
     db.add(
         AuditLog(

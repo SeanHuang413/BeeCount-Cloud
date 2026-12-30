@@ -40,9 +40,12 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from typing import Any, Generic, TypeVar, cast
 
-from sqlalchemy import and_, delete as sa_delete, func, or_, select
+from sqlalchemy import and_, func, or_, select
+from sqlalchemy import delete as sa_delete
+from sqlalchemy.engine import CursorResult
 from sqlalchemy.orm import Session
 
 from . import projection
@@ -97,7 +100,7 @@ def _json_loads_safe(value: Any) -> Any:
         return None
 
 
-def _isoformat_or_none(value: Any) -> Optional[str]:
+def _isoformat_or_none(value: Any) -> str | None:
     """Projection timestamps must identify the same instant on every device."""
     return as_utc(value).isoformat() if value is not None else None
 
@@ -108,18 +111,21 @@ def _isoformat_or_none(value: Any) -> Optional[str]:
 _FieldSpec = tuple  # 运行时就是元组,类型系统上表达不了两种 arity
 
 
-class _MergeSpec:
+_Projection = TypeVar("_Projection")
+
+
+class _MergeSpec(Generic[_Projection]):
     """每个 entity_type 的 projection 字段映射 + 对应的 SQLAlchemy model。"""
 
     __slots__ = ("model", "fields")
 
-    def __init__(self, model: type, fields: list[_FieldSpec]):
+    def __init__(self, model: type[_Projection], fields: list[_FieldSpec]):
         self.model = model
         self.fields = fields
 
 
 # user-scope merge specs:用 (user_id, sync_id) 当主键检 existing row。
-_USER_MERGE_SPECS: dict[str, _MergeSpec] = {
+_USER_MERGE_SPECS: dict[str, _MergeSpec[UserAccountProjection | UserCategoryProjection | UserTagProjection | UserExchangeRateProjection]] = {
     "account": _MergeSpec(UserAccountProjection, [
         ("syncId", "sync_id"),
         ("name", "name"),
@@ -173,7 +179,7 @@ _USER_MERGE_SPECS: dict[str, _MergeSpec] = {
 
 
 # ledger-scope merge specs:用 (ledger_id, sync_id) 当主键检 existing row。
-_LEDGER_MERGE_SPECS: dict[str, _MergeSpec] = {
+_LEDGER_MERGE_SPECS: dict[str, _MergeSpec[ReadBudgetProjection | ReadTxProjection]] = {
     "budget": _MergeSpec(ReadBudgetProjection, [
         ("syncId", "sync_id"),
         ("type", "budget_type"),
@@ -277,7 +283,7 @@ def _compact_entity_upsert_events(
             SyncChange.action != "delete",
         )
     )
-    return result.rowcount or 0
+    return cast(CursorResult, result).rowcount or 0
 
 
 def _delete_tx(db: Session, ledger_id: str, sync_id: str, user_id: str) -> None:
@@ -394,29 +400,29 @@ def _detect_and_run_rename_cascade_user(
                 db, user_id=user_id, account_sync_id=sync_id, new_name=new_name,
             )
     elif entity_type == "category":
-        prev_row = db.scalar(
+        previous_category = db.scalar(
             select(UserCategoryProjection).where(
                 UserCategoryProjection.user_id == user_id,
                 UserCategoryProjection.sync_id == sync_id,
             )
         )
-        old_name = (prev_row.name or "").strip() if prev_row is not None else ""
-        if old_name and old_name != new_name:
+        old_name = (previous_category.name or "").strip() if previous_category is not None else ""
+        if previous_category is not None and old_name and old_name != new_name:
             projection.rename_cascade_category(
                 db, user_id=user_id, category_sync_id=sync_id,
                 new_name=new_name,
                 new_kind=str(payload.get("kind") or "").strip() or None,
                 old_name=old_name,
-                old_kind=prev_row.kind,
+                old_kind=previous_category.kind,
             )
     elif entity_type == "tag":
-        prev_row = db.scalar(
+        previous_tag = db.scalar(
             select(UserTagProjection).where(
                 UserTagProjection.user_id == user_id,
                 UserTagProjection.sync_id == sync_id,
             )
         )
-        old_name = (prev_row.name or "").strip() if prev_row is not None else ""
+        old_name = (previous_tag.name or "").strip() if previous_tag is not None else ""
         if old_name and old_name != new_name:
             projection.rename_cascade_tag(
                 db, user_id=user_id, tag_sync_id=sync_id,
@@ -879,7 +885,7 @@ def apply_user_change_to_projection(
         )
 
 
-def _parse_payload(raw: Any) -> Optional[dict]:
+def _parse_payload(raw: Any) -> dict | None:
     """把 ``SyncChange.payload_json`` 归一成 dict。非法 JSON / 非 dict 返回 None。
 
     DB 里这列声明成 JSON,但 SQLAlchemy 对 SQLite 的 JSON 类型存进去是字符串,

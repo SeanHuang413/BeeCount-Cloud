@@ -20,7 +20,7 @@ import base64
 import binascii
 import logging
 import mimetypes
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 from typing import Any
 
 from sqlalchemy import select
@@ -30,7 +30,6 @@ from ...database import SessionLocal
 from ...models import (
     Ledger,
     ReadBudgetProjection,
-    ReadTxProjection,
     User,
     UserAccountProjection,
     UserCategoryProjection,
@@ -38,9 +37,7 @@ from ...models import (
     UserTagProjection,
 )
 from ...security import SCOPE_APP_WRITE, _create_token
-from ..attachments import resolve_transaction_attachments
-from ..datetime_utils import parse_transaction_datetime
-from ..schemas import BatchTransactionItem, positive_amount
+from ..schemas import BatchTransactionItem
 from .read_tools import _resolve_ledger, live_ledgers
 
 logger = logging.getLogger(__name__)
@@ -181,6 +178,8 @@ async def upload_attachment(
         if ledger_status is not None:
             return ledger_status
         assert led is not None
+        if led is None:
+            raise ValueError("Ledger unavailable")
         ledger_external_id = led.external_id
     content_type = mime_type or mimetypes.guess_type(file_name)[0] or "application/octet-stream"
     return await _self_call(
@@ -262,6 +261,8 @@ async def create_category(
         led, ledger_status = _resolve_write_ledger(db, user, ledger_id)
         if ledger_status is not None:
             return ledger_status
+        if led is None:
+            raise ValueError("Ledger unavailable")
         ledger_external_id = led.external_id
 
     body: dict[str, Any] = {
@@ -308,6 +309,8 @@ async def update_budget(
         led = db.scalar(select(Ledger).where(Ledger.id == existing.ledger_id))
         if led is None:
             raise ValueError("Ledger missing for this budget")
+        if led is None:
+            raise ValueError("Ledger unavailable")
         ledger_external_id = led.external_id
 
     settings = get_settings()

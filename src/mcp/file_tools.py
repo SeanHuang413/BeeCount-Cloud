@@ -7,12 +7,13 @@ import csv
 import hashlib
 import io
 import json
+from collections.abc import Sequence
 from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from mcp.types import CallToolResult, ImageContent, ResourceLink, TextContent
+from mcp.types import CallToolResult, ContentBlock, ImageContent, ResourceLink, TextContent
 from pydantic import Field
 from sqlalchemy import select
 
@@ -79,7 +80,7 @@ def attachment_bytes(user, file_id):
 def read_attachment(user: User, file_id: str) -> CallToolResult:
     """Read an original receipt image or small text attachment after checking current ledger membership. Large/binary files return an authenticated MCP resource link; bytes are never resized or transcoded."""
     metadata, raw = attachment_bytes(user, file_id)
-    content = [TextContent(type="text", text=json.dumps(metadata, ensure_ascii=False))]
+    content: list[ContentBlock] = [TextContent(type="text", text=json.dumps(metadata, ensure_ascii=False))]
     if (
         metadata["mime_type"] in {"image/png", "image/jpeg", "image/webp", "image/gif"}
         and len(raw) <= 8 * 1024 * 1024
@@ -353,7 +354,7 @@ def export_transactions(
             )
         if tag_id:
             # Exact JSON membership is checked without SQL wildcard interpolation.
-            rows = [
+            rows: Sequence[ReadTxProjection] = [
                 row
                 for row in db.scalars(query).all()
                 if tag_id in json.loads(row.tag_sync_ids_json or "[]")
@@ -405,21 +406,21 @@ def export_transactions(
     from ..models import MCPStateRecord
 
     with rt.SessionLocal() as db:
-        row = MCPStateRecord(
+        export_record = MCPStateRecord(
             user_id=user.id,
             ledger_id=ledger.id,
             kind="export",
             status="ready",
             data_json=dict(csv=csv_data, row_count=len(rows), dataset_revision=baseline),
         )
-        db.add(row)
+        db.add(export_record)
         db.commit()
         return dict(
-            export_id=row.id,
+            export_id=export_record.id,
             row_count=len(rows),
             revision=baseline,
             sha256=hashlib.sha256(csv_data.encode()).hexdigest(),
-            resource_uri="beecount://exports/" + row.id,
+            resource_uri="beecount://exports/" + export_record.id,
         )
 
 

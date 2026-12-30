@@ -33,7 +33,7 @@ def adapter(fn, readonly, public_sig, logged_call):
             body=body,
         )
 
-    wrapped.__signature__ = public_sig
+    vars(wrapped)["__signature__"] = public_sig
     wrapped.__annotations__ = {
         param.name: param.annotation for param in public_sig.parameters.values()
     }

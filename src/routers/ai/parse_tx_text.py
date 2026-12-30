@@ -66,7 +66,7 @@ async def parse_tx_text(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail={"error_code": "AI_NO_CHAT_PROVIDER", "message": str(exc)},
-        )
+        ) from exc
 
     cats, cat_hierarchy, accts, ledger_currency = _load_ledger_context_with_hierarchy(
         db, req.ledger_id, current_user.id
@@ -103,12 +103,12 @@ async def parse_tx_text(
                 "message": str(exc)[:200],
                 "raw": exc.raw_content[:1000],
             },
-        )
+        ) from exc
     except ChatProviderError as exc:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail={"error_code": "AI_PROVIDER_ERROR", "message": str(exc)[:200]},
-        )
+        ) from exc
 
     try:
         drafts = _normalize_drafts(result)
@@ -126,5 +126,5 @@ async def parse_tx_text(
                 "message": str(exc),
                 "raw": raw_dump,
             },
-        )
+        ) from exc
     return {"tx_drafts": drafts}

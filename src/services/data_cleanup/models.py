@@ -6,13 +6,13 @@ Pydantic 模型直接复用为 FastAPI router 的 response/request schema。Orph
 """
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 from pydantic import BaseModel, Field
 
 
-class OrphanType(str, Enum):
+class OrphanType(StrEnum):
     """孤儿数据类型。值用 snake_case 字符串,FastAPI 序列化 JSON 时为字符串。
 
     A 类 = DB 引用断链;B 类 = 文件/DB 一致性;C 类 = sync_changes 异常。

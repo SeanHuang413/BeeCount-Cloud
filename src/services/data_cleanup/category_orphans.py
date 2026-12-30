@@ -2,9 +2,10 @@
 
 from collections.abc import Sequence
 from datetime import datetime, timezone
+from typing import cast
 
 from sqlalchemy import and_, delete, func, or_, select
-from sqlalchemy.engine import Row
+from sqlalchemy.engine import CursorResult, Row
 from sqlalchemy.orm import Session, aliased
 
 from ...concurrency import lock_sync_writer
@@ -156,7 +157,7 @@ def delete_orphan_category(db: Session, record: OrphanRecord, *, actor_user_id: 
     candidate = _orphan_categories(user_id=key[0], sync_id=key[1]).subquery()
     category = UserCategoryProjection
     # DELETE 自身复核依赖关系和扫描版本，避免用过期的扫描结果删掉已修复的分类。
-    deleted = db.execute(
+    result = db.execute(
         delete(category).where(
             category.user_id == key[0],
             category.sync_id == key[1],
@@ -169,7 +170,8 @@ def delete_orphan_category(db: Session, record: OrphanRecord, *, actor_user_id: 
             )
             .exists(),
         )
-    ).rowcount
+    )
+    deleted = cast(CursorResult, result).rowcount
     if not deleted:
         if db.get(category, key) is not None:
             raise ValueError("分类已变化、父分类删除未确认或仍有引用，请重新扫描")

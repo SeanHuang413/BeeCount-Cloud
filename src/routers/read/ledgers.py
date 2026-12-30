@@ -4,6 +4,7 @@
 都是以账本为主键的 projection 查询,不做跨账本聚合。"""
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import timedelta, timezone
 from typing import Annotated
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -13,7 +14,47 @@ from sqlalchemy import false as sa_false
 
 from ...money import round_currency_amount
 from ...schemas import ReadBudgetUsageOut
-from ._shared import *  # noqa: F401,F403 — imports + helpers + router
+from ._shared import (
+    _READ_SCOPE_DEP,
+    Any,
+    AttachmentFile,
+    Depends,
+    Ledger,
+    LedgerMember,
+    ReadAccountOut,
+    ReadBudgetOut,
+    ReadBudgetProjection,
+    ReadBudgetUsageItemOut,
+    ReadCategoryOut,
+    ReadLedgerDetailOut,
+    ReadLedgerOut,
+    ReadTagOut,
+    ReadTransactionOut,
+    ReadTxProjection,
+    Session,
+    User,
+    UserAccountProjection,
+    UserCategoryProjection,
+    UserTagProjection,
+    _get_latest_change_id,
+    _is_admin,
+    _is_ledger_deleted,
+    _load_owner_identity,
+    _projection_totals,
+    _require_ledger,
+    _resolve_ledger_name,
+    _tags_list,
+    _to_utc,
+    cast,
+    datetime,
+    func,
+    get_current_user,
+    get_db,
+    json,
+    or_,
+    router,
+    select,
+)
 
 
 def _dedupe_by_sync_id(rows):
@@ -35,11 +76,11 @@ def list_ledgers(
 ) -> list[ReadLedgerOut]:
     # 共享账本 Phase 1:走 LedgerMember 表拿 caller 能访问的全部 ledger(含
     # 自己 owner 的 + 加入的共享账本)。admin 用户直接看所有(管理后台需求)。
-    from ...ledger_access import list_accessible_memberships, count_ledger_members
+    from ...ledger_access import count_ledger_members, list_accessible_memberships
 
     if _is_admin(current_user):
         rows = list(db.scalars(select(Ledger).order_by(Ledger.created_at.desc())).all())
-        memberships: list[tuple[Ledger, str | None]] = [(lg, None) for lg in rows]
+        memberships: Sequence[tuple[Ledger, str | None]] = [(lg, None) for lg in rows]
     else:
         memberships = list_accessible_memberships(db, user_id=current_user.id)
 

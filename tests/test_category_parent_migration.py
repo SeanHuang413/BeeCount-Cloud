@@ -28,7 +28,7 @@ def test_parent_backfill_repairs_only_unambiguous_owned_links():
         ]
         for row in rows:
             db.execute(text('INSERT INTO user_category_projection VALUES (:u,:id,:name,:kind,:level,:pn,:pid)'),
-                       dict(zip(('u','id','name','kind','level','pn','pid'), row)))
+                       dict(zip(('u','id','name','kind','level','pn','pid'), row, strict=True)))
         def read():
             return {r.sync_id: (r.parent_name, r.parent_sync_id) for r in db.execute(text('SELECT * FROM user_category_projection'))}
         before = read()

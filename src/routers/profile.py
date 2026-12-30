@@ -358,7 +358,7 @@ def download_avatar(
     db: Session = Depends(get_db),
 ) -> FileResponse:
     profile = db.scalar(select(UserProfile).where(UserProfile.user_id == user_id))
-    if profile is None or not (profile.avatar_file_id or "").strip():
+    if profile is None or not profile.avatar_file_id or not profile.avatar_file_id.strip():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profile avatar not found")
 
     path = _avatar_root() / user_id / profile.avatar_file_id

@@ -7,10 +7,16 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-assert os.environ['DATABASE_URL'].endswith('/layout-demo.db'), 'Dedicated demo database required'
-from src.main import app
 
-client = TestClient(app)
+def demo_client():
+    if not os.environ['DATABASE_URL'].endswith('/layout-demo.db'):
+        raise RuntimeError('Dedicated demo database required')
+    from src.main import app
+
+    return TestClient(app)
+
+
+client = demo_client()
 base = '/api/v1'
 headers = {}
 

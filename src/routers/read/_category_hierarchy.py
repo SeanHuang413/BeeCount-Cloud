@@ -8,8 +8,8 @@ so transactions, CSV exports, attachments, analytics, and MCP stay consistent.
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Iterable
 
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session

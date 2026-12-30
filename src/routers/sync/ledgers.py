@@ -5,7 +5,27 @@
 """
 from __future__ import annotations
 
-from ._shared import *  # noqa: F401,F403 — 拉取所有 imports / helpers / router / constants
+from ._shared import (
+    SCOPE_APP_WRITE,
+    SCOPE_WEB_READ,
+    Depends,
+    ReadTxProjection,
+    Session,
+    SyncChange,
+    SyncLedgerOut,
+    User,
+    datetime,
+    func,
+    get_current_user,
+    get_db,
+    list_accessible_ledgers,
+    require_any_scopes,
+    router,
+    select,
+    snapshot_builder,
+    timezone,
+)
+
 
 @router.get("/ledgers", response_model=list[SyncLedgerOut])
 def list_ledgers(
@@ -58,7 +78,7 @@ def list_ledgers(
                 updated_at=latest_updated or datetime.now(timezone.utc),
                 size=size,
                 metadata={"source": "lazy_rebuild"},
-                role=cast("Any", "owner"),
+                role="owner",
             )
         )
     return out
