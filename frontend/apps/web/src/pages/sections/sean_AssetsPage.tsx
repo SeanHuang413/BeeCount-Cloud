@@ -9,10 +9,10 @@ import { useNavigate } from 'react-router-dom'
 import {
   fetchExchangeRateOverrides,
   fetchExchangeRates,
-  fetchNetWorthHistory,
+  fetchBalanceSheets,
   type ExchangeRateOverride,
   type ExchangeRatesResponse,
-  type NetWorthHistory,
+  type SheetHistory,
   type WorkspaceAccount,
 } from '@beecount/api-client'
 import { SeanAssetsCenterPanel } from '@beecount/web-features'
@@ -30,7 +30,7 @@ export function SeanAssetsPage() {
   const baseCurrency = profileMe?.primary_currency || ''
   const [accounts, setAccounts] = useState<WorkspaceAccount[]>([])
   const funds = useAvailableFunds(token, accounts)
-  const [history, setHistory] = useState<NetWorthHistory | null>(null)
+  const [history, setHistory] = useState<SheetHistory | null>(null)
   const [rates, setRates] = useState<ExchangeRatesResponse | null>(null)
   const [overrides, setOverrides] = useState<ExchangeRateOverride[]>([])
   const [loading, setLoading] = useState(false)
@@ -47,7 +47,7 @@ export function SeanAssetsPage() {
     setLoading(true)
     setError(false)
     try {
-      const historyRequest = fetchNetWorthHistory(token, { tzOffsetMinutes: -new Date().getTimezoneOffset() })
+      const historyRequest = fetchBalanceSheets(token)
         .catch(() => null).then(history => { if (current()) setHistory(history) })
       const accountRows = await readCardAccounts(token, cache, current)
       if (!current() || !accountRows) return

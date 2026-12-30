@@ -16,7 +16,7 @@ it('replays same-day entries before filtering and keeps annual and monthly total
   const h = benefitHistory(account, '2026-02')
   expect(h.entries.map(e => e.balance)).toEqual([13500, 14000, 13000])
   expect(h).toMatchObject({ up: 1000, down: 500, annual: 1000, increase: 4000, decrease: 500 })
-  expect(benefitSeries([h], '2026-02', 4).map(p => p.balances[0])).toEqual([null, 130, 130, 135])
+  expect(benefitSeries([h], '2026-02', 4).map(p => p.balances[0])).toEqual([null, null, null, 135])
   expect(benefitSeries([h], '2026-02', -1).map(p => p.net)).toEqual([0, 5])
   expect(benefitSeries([h], '2026-02', 0)).toHaveLength(3)
 })
@@ -36,7 +36,7 @@ it('uses the official opening once for insurance', () => {
     ] }, '2026-03')
   expect(h).toMatchObject({ opening: 13500, up: 2000, down: 500, annual: 2000, consistent: true })
   expect(h.entries.map(row => row.balance)).toEqual([15000, 15500])
-  expect(benefitSeries([h], '2026-04', 3).map(p => p.balances[0])).toEqual([null, 150, 150])
+  expect(benefitSeries([h], '2026-04', 3).map(p => p.balances[0])).toEqual([null, null, 150])
 })
 
 it('shows both individual effects but no net, incoming or outgoing group flow from internal transfers', () => {
@@ -58,4 +58,17 @@ it('ignores legacy fields even if the official feed is empty', () => {
   const h = benefitHistory(mixed, '2026-02')
   expect(h).toMatchObject({ entries: [], annual: 0, up: 0, down: 0, increase: 0, decrease: 0 })
   expect(benefitSeries([h], '2026-02', 2).map(p => p.balances[0])).toEqual([null, 100])
+})
+
+it('uses monthly statements before official activity without inventing movements', () => {
+  const row = benefitHistory({ ...account, official_entries: [] }, '2026-02')
+  const saved = { ...account, rate: 1, principal: 0, balance: 72 }
+  const series = benefitSeries([row], '2026-02', 0, [
+    { month: '2025-10', accounts: [saved] },
+    { month: '2025-11', accounts: [{ ...saved, balance: 0 }] },
+    { month: '2025-12', accounts: [{ ...saved, currency: 'USD' }] },
+    { month: '2026-02', accounts: [saved] },
+  ])
+  expect(series.map(p => p.balances[0])).toEqual([72, 0, null, null, 135])
+  expect(series[0].net).toBeNull()
 })

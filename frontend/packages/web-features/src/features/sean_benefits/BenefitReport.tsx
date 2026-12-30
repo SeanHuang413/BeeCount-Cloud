@@ -1,8 +1,8 @@
-import { AccountBrand } from '../../components/AccountBrand'
+import { RecordIcon } from '../sean_shared/RecordIcon'
 import { useMemo, useState } from 'react'
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Button } from '@beecount/ui'
-import type { BenefitAccount } from '@beecount/api-client'
+import type { BenefitAccount, SheetHistory } from '@beecount/api-client'
 import { DashboardHelp } from '../sean_dashboard/Help'
 import { financeMoney } from '../sean_finance/format'
 import { localDay } from './summary'
@@ -22,7 +22,7 @@ function Figures({ values, code }: { values: [string, number, number?][]; code: 
   </dl>
 }
 
-function Trends({ rows, month }: { rows: History[]; month: string }) {
+function Trends({ rows, month, history }: { rows: History[]; history?: SheetHistory | null; month: string }) {
   const [range, setRange] = useState(6)
   const [flow, setFlow] = useState(false)
   const palette = ['#0d9488', '#3b82f6', '#d97706', '#8b5cf6', '#e11d48', '#0891b2']
@@ -30,7 +30,7 @@ function Trends({ rows, month }: { rows: History[]; month: string }) {
     <div className="flex flex-wrap items-center justify-between gap-1">
       <div className="flex items-center">
         <h2 className="font-semibold">保障趋势</h2>
-        <DashboardHelp title="保障趋势说明" text="本月取当前余额。历史余额按期初和当前来源的流水回算，首笔流水前或账户待核对时不推算。汇总变动排除同币种保障账户间互转，减少按正数展示。保险以现金价值为准。" />
+        <DashboardHelp title="保障趋势说明" text="本月取当前余额。历史余额取月度资产负债表，含补齐和修正记录，缺失时留空。变动取官方流水。汇总变动排除同币种保障账户间互转，减少按正数展示。保险以现金价值为准。" />
       </div>
       <div className="flex items-center gap-1">
         {['余额', '变动'].map((name, i) => <Button key={name} size="sm" className="px-2 text-xs"
@@ -42,10 +42,10 @@ function Trends({ rows, month }: { rows: History[]; month: string }) {
     </div>
     {[...new Set(rows.map(r => r.account.currency))].map(code => {
       const group = rows.filter(r => r.account.currency === code)
-      const series = benefitSeries(group, month, range)
-      if (!group.some(r => r.first)) return <p key={code} className="text-xs text-muted-foreground">{code} · 暂无官方流水，App 同步后可查看变化趋势。</p>
+      const series = benefitSeries(group, month, range, history?.rows)
+      if (flow && !group.some(r => r.first)) return <p key={code} className="text-xs text-muted-foreground">{code} · 暂无官方流水，App 同步后可查看变化趋势。</p>
       return <div key={code}>
-        <p className="text-xs text-muted-foreground">{code} · {flow ? '账户变动' : '月末余额推算'}</p>
+        <p className="text-xs text-muted-foreground">{code} · {flow ? '账户变动' : '月末余额（本月实时）'}</p>
         <div className="h-60 overflow-hidden text-xs">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={series}>
@@ -101,8 +101,8 @@ function Entries({ rows }: { rows: History[] }) {
           {filtered.slice((current - 1) * 15, current * 15).map(({ account, entry, balance }) =>
             <tr key={entry.id} className="grid grid-cols-2 items-center gap-1 break-all py-3 md:table-row md:[&>td]:p-2">
               <td className="col-start-1 row-start-2 text-xs text-muted-foreground md:whitespace-nowrap">{entry.day}</td>
-              <td className="col-start-1 row-start-1 font-medium">{account.name} <small>{account.currency}</small></td>
-              <td className="break-all">{entry.internal && rows.length > 1 ? '内部转账 · ' : ''}{entry.label}</td>
+              <td className="col-start-1 row-start-1 font-medium"><RecordIcon kind="account" account={account} />{account.name} <small>{account.currency}</small></td>
+              <td className="break-all"><RecordIcon kind={entry.cents > 0 ? "income" : "expense"} />{entry.internal && rows.length > 1 ? '内部转账 · ' : ''}{entry.label}</td>
               <td className={'col-start-2 row-start-1 text-right font-semibold tabular-nums ' + color(entry.cents)}>
                 {entry.cents > 0 ? '+' : ''}{cash(entry.cents, account.currency)}</td>
               <td className="col-start-2 row-start-2 text-right tabular-nums max-md:text-xs">
@@ -119,10 +119,10 @@ function Entries({ rows }: { rows: History[] }) {
   </section>
 }
 
-export function BenefitReport({ accounts }: { accounts: BenefitAccount[] }) {
+export function BenefitReport({ accounts, history }: { history?: SheetHistory | null; accounts: BenefitAccount[] }) {
   const [selected, select] = useState('')
   const [expanded, expand] = useState(false)
-  const month = localDay().slice(0, 7)
+  const month = history?.month ?? localDay().slice(0, 7)
   const all = useMemo(() => accounts.map(a => benefitHistory(a, month)), [accounts, month])
   const active = all.find(r => r.account.id === selected)
   const visible = useMemo(() => active ? [active] : all, [active, all])
@@ -155,7 +155,7 @@ export function BenefitReport({ accounts }: { accounts: BenefitAccount[] }) {
       <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
         {list.map(({ account: a, up, down }) => <button key={a.id} aria-pressed={a.id === selected} onClick={() => select(a.id)}
           className="min-w-0 space-y-1 break-all rounded-xl border bg-card p-3 text-left hover:border-primary/60 aria-pressed:border-primary aria-pressed:bg-primary/5">
-          <span className="block font-medium"><AccountBrand account={a} size={20} />{a.name} · {a.currency}</span>
+          <span className="block font-medium"><RecordIcon kind="account" account={a} />{a.name} <small className="inline-block text-muted-foreground">{a.currency}</small></span>
           <strong className="block tabular-nums md:text-lg">{cash(a.balance, a.currency)}</strong>
           <span className={'text-xs ' + color(up - down)}>本月 {up > down ? '+' : ''}{cash(up - down, a.currency)}</span>
         </button>)}
@@ -164,7 +164,7 @@ export function BenefitReport({ accounts }: { accounts: BenefitAccount[] }) {
     </section>
     {active && <section className={panel}>
       <div className="flex items-center">
-        <h2 className="break-all font-semibold"><AccountBrand account={active.account} size={20} />{active.account.name} · {active.account.currency}</h2>
+        <h2 className="break-all font-semibold"><RecordIcon kind="account" account={active.account} />{active.account.name} · {active.account.currency}</h2>
         <DashboardHelp title="账户余额说明" text="期初余额取自官方账户。保险按现金价值记账，其他账户记录实际划入与支取。" />
       </div>
       <Figures code={active.account.currency} values={[
@@ -173,9 +173,9 @@ export function BenefitReport({ accounts }: { accounts: BenefitAccount[] }) {
       ]} />
     </section>}
     {visible.filter(r => !r.consistent).map(({ account: a }) => <p key={a.id} role="alert" className="text-expense">
-      {a.name} 的流水与账户余额不一致，暂不显示推算余额，请同步后刷新。
+      {a.name} 的流水与账户余额不一致，暂不显示流水推算的变动后余额，请同步后刷新。
     </p>)}
-    <Trends rows={visible} month={month} />
+    <Trends history={history} rows={visible} month={month} />
     <Entries key={active?.account.id ?? ''} rows={visible} />
   </>
 }

@@ -122,3 +122,105 @@ def test_restart_after_missing_month_uses_frozen_observation(finance, monkeypatc
     assert row["values"]["assets"] == 1110
     assert any(a["name"] == "renamed" for a in row["accounts"])
     assert client.post(URL + "/check", headers=headers).json()["created"] == 0
+
+
+def test_history_workflow(finance):  # noqa: F811
+    client, sessions, headers, uid, lid = finance
+
+    def post(**body):
+        return client.post(URL + "/history", headers=headers, json=body)
+
+    plan = post(mode="fill").json()
+    assert plan["first"] == "2026-01-10"
+    assert plan["rows"][0]["after"]["values"]["net"] == 900
+    assert plan["rows"][1]["after"]["values"]["net"] == 910
+    assert not client.get(URL, headers=headers).json()["rows"]
+    assert post(mode="fill", confirm=plan["version"]).status_code == 200
+    assert not post(mode="fill").json()["rows"]
+    assert not client.get(ROOT + "/assets/captures", headers=headers).json()
+    op = dict(mode="range", start="2026-01", end="2026-01")
+    version = post(**op).json()["version"]
+    with sessions() as db:
+        db.scalar(select(ReadTxProjection).where(ReadTxProjection.ledger_id == lid,
+                                                  ReadTxProjection.sync_id == "expense")).amount = 200
+        db.commit()
+    assert post(**op, confirm=version).status_code == 409
+    assert client.get(URL, headers=headers).json()["stale"][:2] == ["2026-01", "2026-02"]
+    plan = post(**op).json()
+    assert plan["rows"][0]["after"]["values"]["net"] == 800
+    assert post(**op, confirm=plan["version"]).status_code == 200
+    assert client.get(URL, headers=headers).json()["stale"][0] == "2026-02"
+    assert post(mode="range", start="9999-01").status_code == 422
+
+
+def test_restore_original(finance):  # noqa: F811
+    client, sessions, headers, uid, _ = finance
+    with sessions() as db:
+        db.add(AssetCapture(id="original", user_id=uid, capture_key="statement:2026-01",
+                            month="2026-01", timezone="UTC", captured_at=datetime(2026, 2, 1),
+                            payload={"month": "2026-01", "currency": "CNY", "values": None, "warnings": []}))
+        db.commit()
+    for mode in ("adjust", "restore"):
+        body = dict(mode=mode, start="2026-01")
+        plan = client.post(URL + "/history", headers=headers, json=body).json()
+        body["confirm"] = plan["version"]
+        assert client.post(URL + "/history", headers=headers, json=body).status_code == 200
+        row = client.get(URL, headers=headers).json()["rows"][0]
+        assert bool(row.get("correction")) == (mode == "adjust")
+        with sessions() as db:
+            assert db.get(AssetCapture, "original").payload["values"] is None
+
+
+def test_history_account_brand_snapshot(finance):  # noqa: F811
+    client, sessions, headers, uid, _ = finance
+    with sessions() as db:
+        account = db.get(UserAccountProjection, (uid, "cash"))
+        account.bank_name = "招商银行"
+        account.card_last_four = "1234"
+        db.commit()
+    plan = client.post(URL + "/history", headers=headers, json={"mode": "fill"}).json()
+    assert client.post(URL + "/history", headers=headers,
+                       json={"mode": "fill", "confirm": plan["version"]}).status_code == 200
+    with sessions() as db:
+        db.get(UserAccountProjection, (uid, "cash")).bank_name = "工商银行"
+        db.commit()
+    saved = client.get(URL, headers=headers).json()["rows"][-1]["accounts"][0]
+    assert saved["bank_name"] == "招商银行" and saved["card_last_four"] == "1234"
+    current = client.get(URL + "/preview", headers=headers).json()["accounts"]
+    assert next(a for a in current if a["id"] == "cash")["bank_name"] == "工商银行"
+
+
+def test_preview_matches_live_account_balance(finance):  # noqa: F811
+    client, sessions, headers, uid, lid = finance
+    with sessions() as db:
+        db.add(ReadTxProjection(ledger_id=lid, user_id=uid, sync_id="future", tx_type="income",
+                                amount=25, happened_at=datetime(2090, 1, 1, tzinfo=timezone.utc),
+                                account_sync_id="cash", currency_code="CNY"))
+        db.commit()
+        from src.models import User
+        expected = {a["id"]: a["balance"] for a in sheets.account_rows(db, db.get(User, uid))}
+    live = client.get(URL + "/preview", headers=headers).json()
+    assert {a["id"]: a["balance"] for a in live["accounts"]} == expected
+
+
+def test_linked_investment_only_reclassifies_estimates(finance):  # noqa: F811
+    from src.sean_investment.models import InvestmentAccount
+
+    client, sessions, headers, uid, _ = finance
+    body = {"mode": "fill"}
+    body["confirm"] = client.post(URL + "/history", headers=headers, json=body).json()["version"]
+    assert client.post(URL + "/history", headers=headers, json=body).status_code == 200
+    with sessions() as db:
+        db.add(InvestmentAccount(id="link", user_id=uid, account_id="cash", account_name="现金",
+                                 currency="CNY", created_at=datetime.now(timezone.utc)))
+        db.commit()
+    jan = client.get(URL, headers=headers).json()["rows"][-1]
+    assert jan["values"]["investment"] == jan["values"]["net"] == 900
+    assert jan["values"]["other"] == 0
+    live = client.get(URL + "/preview", headers=headers).json()
+    assert live["values"]["investment"] == 860
+    with sessions() as db:
+        saved = db.scalar(select(AssetCapture).where(AssetCapture.month == "2026-01"))
+        assert saved.payload["values"]["investment"] == 0
+    rows = [dict(id="cash", currency="USD"), dict(id="cash", currency="CNY", account_type="bank_card")]
+    assert sheets.classify_accounts(rows, {("cash", "CNY")}) == rows

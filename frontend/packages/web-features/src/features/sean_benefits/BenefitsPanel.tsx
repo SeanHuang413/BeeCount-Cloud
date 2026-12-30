@@ -2,7 +2,7 @@ import { clearReportReads } from '@beecount/api-client'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { RefreshCw, ShieldCheck } from 'lucide-react'
 import { Button, Card } from '@beecount/ui'
-import { fetchBenefits, type BenefitAccount } from '@beecount/api-client'
+import { fetchBalanceSheets, type SheetHistory, fetchBenefits, type BenefitAccount } from '@beecount/api-client'
 import { DashboardHelp } from '../sean_dashboard/Help'
 import { BenefitReport } from './BenefitReport'
 
@@ -10,6 +10,7 @@ const benefitsHelp = '公积金、社保、医保和保险统一读取本人账�
 
 export function BenefitsPanel({ token, version }: { token: string; version: number }) {
   const [accounts, setAccounts] = useState<BenefitAccount[]>()
+  const [history, setHistory] = useState<SheetHistory | null>()
   const [error, fail] = useState('')
   const [loading, setLoading] = useState(true)
   const generation = useRef(0)
@@ -18,8 +19,13 @@ export function BenefitsPanel({ token, version }: { token: string; version: numb
     setLoading(true)
     fail('')
     try {
-      const data = await fetchBenefits(token)
-      if (generation.current === id) setAccounts(data)
+      const [data, sheets] = await Promise.all([
+        fetchBenefits(token), fetchBalanceSheets(token).catch(() => null),
+      ])
+      if (generation.current === id) {
+        setAccounts(data)
+        setHistory(sheets)
+      }
     } catch (e) {
       if (generation.current === id) fail(e instanceof Error ? e.message : '读取失败，请刷新重试')
     } finally {
@@ -50,6 +56,7 @@ export function BenefitsPanel({ token, version }: { token: string; version: numb
     {!accounts && loading && <p role="status">正在读取保障账户…</p>}
     {accounts?.length === 0 && <Card className="space-y-2 p-6"><h2 className="font-semibold">还没有保障账户</h2>
       <p className="text-sm text-muted-foreground">请先在官方「账户」中创建社会保障或保险类型的账户，填写现有余额。社保、医保和公积金可分别建户。</p></Card>}
-    {!!accounts?.length && <BenefitReport accounts={accounts} />}
+    {history === null && <p role="alert" className="text-expense">月度资产负债表读取失败，历史余额暂时留空，请刷新重试。</p>}
+    {!!accounts?.length && <BenefitReport accounts={accounts} history={history} />}
   </main>
 }

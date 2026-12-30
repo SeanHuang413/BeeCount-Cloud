@@ -1,4 +1,4 @@
-import type { BenefitAccount } from '@beecount/api-client'
+import type { BalanceSheet, BenefitAccount } from '@beecount/api-client'
 
 export function benefitHistory(account: BenefitAccount, month: string) {
   const opening = account.official_opening
@@ -45,12 +45,23 @@ export function internalTransfers(rows: History[]) {
   return amounts
 }
 
-export function benefitSeries(rows: History[], month: string, range: number) {
+export function benefitSeries(rows: History[], month: string, range: number,
+  sheets: Pick<BalanceSheet, 'month' | 'accounts'>[] = []) {
+  const monthly = new Map<string, (number | null)[]>()
+  for (const sheet of sheets) {
+    if (sheet.month >= month) continue
+    const accounts = new Map(sheet.accounts.map(a => [a.id, a]))
+    const balances = rows.map(({ account }) => {
+      const saved = accounts.get(account.id)
+      return saved && saved.currency === account.currency && saved.account_type === account.account_type
+        ? saved.balance : null
+    })
+    if (balances.some(value => value != null)) monthly.set(sheet.month, balances)
+  }
   const first = rows.map(r => r.first).filter(Boolean).sort()[0]
   const index = (key: string) => Number(key.slice(0, 4)) * 12 + Number(key.slice(5)) - 1
   const end = index(month)
-  const start = range === -1 ? end - end % 12 : range ? end - range + 1 : index(first || month)
-  const current = rows.map(r => r.account.balance)
+  const start = range === -1 ? end - end % 12 : range ? end - range + 1 : index([first || month, ...monthly.keys()].sort()[0])
   const internal = rows.length > 1 ? internalTransfers(rows) : new Map<string, number>()
   const result = []
   for (let i = end; i >= start; i--) {
@@ -59,12 +70,7 @@ export function benefitSeries(rows: History[], month: string, range: number) {
     let up = -(internal.get(key) ?? 0), down = up
     rows.forEach((r, j) => {
       const bucket = r.months.get(key)
-      const delta = (bucket?.increase ?? 0) - (bucket?.decrease ?? 0)
-      const known = r.first && key >= r.first
-      const actual = r.account.balance
-      const consistent = r.consistent
-      balances.push(i === end ? actual / 100 : known && consistent ? current[j] / 100 : null)
-      current[j] -= delta
+      balances.push(i === end ? r.account.balance / 100 : monthly.get(key)?.[j] ?? null)
       up += bucket?.increase ?? 0
       down += bucket?.decrease ?? 0
     })

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { fetchReadBudgetUsage, fetchSeanAssetTrace, fetchSeanClaims, type ReadBudgetUsage, type SeanAssetTrace, type SeanReimbursementClaim } from '@beecount/api-client'
-import { SeanMonthlyReviewPanel } from '@beecount/web-features'
+import { fetchReadBudgetUsage, fetchSeanClaims, type ReadBudgetUsage, type SeanReimbursementClaim } from '@beecount/api-client'
+import { SeanMonthlyReviewPanel, fetchSheetComparison, type SheetComparison } from '@beecount/web-features'
 import { useSeanRefresh } from '@beecount/web-features'
 import { useAuth } from '../../context/AuthContext'
 import { useLedgers } from '../../context/LedgersContext'
@@ -14,7 +14,7 @@ export function SeanMonthlyReviewPage() {
   const [month, setMonth] = useState(monthKey)
   const [refresh, setRefresh] = useState(0)
   useSeanRefresh(() => setRefresh(v => v + 1))
-  const [extra, setExtra] = useState<{ key: string; trace: SeanAssetTrace | null; claims: SeanReimbursementClaim[] | null; usage: ReadBudgetUsage | null; error: boolean; pending: number } | null>(null)
+  const [extra, setExtra] = useState<{ key: string; trace: SheetComparison | null; claims: SeanReimbursementClaim[] | null; usage: ReadBudgetUsage | null; error: boolean; pending: number } | null>(null)
   const key = JSON.stringify([token, activeLedgerId, month, refresh])
   const report = useSeanReportData({ token, ledgerId: activeLedgerId, currency, independentFlow: true, budgets: true, periodKey: month, range: () => { const [y, m] = month.split('-').map(Number); return { dateFrom: new Date(y, m - 13, 1).toISOString(), dateTo: new Date(y, m, 1).toISOString() } } })
   useEffect(() => {
@@ -25,7 +25,7 @@ export function SeanMonthlyReviewPage() {
       if (live) setExtra(old => old?.key === key ? { ...old, ...patch, pending: old.pending - 1 } : old)
     }
     const failed = () => publish({ error: true })
-    void fetchSeanAssetTrace(token, month).then(trace => publish({ trace }), failed)
+    void fetchSheetComparison(token, month).then(trace => publish({ trace }), failed)
     void fetchSeanClaims(token, activeLedgerId).then(claims => publish({ claims }), failed)
     if (month === monthKey()) void fetchReadBudgetUsage(token, activeLedgerId).then(usage => publish({ usage }), failed)
     else publish({})

@@ -20,6 +20,7 @@ from ..time_utils import as_utc
 from .assets import account_rows, conversion, money, observation_zone, totals
 from .locking import lock_user
 from .models import AssetCapture, TermDeposit
+from .sheet_history import EST, classify_accounts, history, investment_links, listing, signature
 
 router = APIRouter(prefix="/balance-sheets")
 PREFIX = "statement:"
@@ -49,7 +50,7 @@ def movements(db, user, start, end=None):
     return changes
 
 
-def observe(db, user, local):
+def observe(db, user, local, *, live=False):
     accounts = account_rows(db, user)
     base, rates = conversion(db, user, [a for a in accounts if not a.get("exclude_from_total")])
     terms: defaultdict[tuple[str, str], Decimal] = defaultdict(Decimal)
@@ -61,7 +62,7 @@ def observe(db, user, local):
     # Workspace balances also include future-dated entries. Strip the whole
     # observation day and later entries; replay just this day at finalization.
     day = local.replace(hour=0, minute=0, second=0, microsecond=0)
-    changes = movements(db, user, day)
+    changes = {} if live else movements(db, user, day)
     rows = []
     for a in accounts:
         currency = (a.get("currency") or "CNY").upper()
@@ -70,9 +71,11 @@ def observe(db, user, local):
             continue
         rows.append({
             "id": a["id"], "name": a["name"], "currency": currency, "account_type": a["account_type"],
-            "opening": str(Decimal(str(a["balance"])) - changes[a["id"]]),
+            "bank_name": a.get("bank_name"), "card_last_four": a.get("card_last_four"),
+            "opening": str(Decimal(str(a["balance"])) - changes.get(a["id"], 0)),
             "principal": float(terms.pop((a["id"], currency), 0)),
         })
+    rows = classify_accounts(rows, investment_links(db, user))
     return {"accounts": rows, "currency": base, "rates": rates, "unmatched": bool(terms)}
 
 
@@ -108,6 +111,8 @@ def statement(payload, changes=None):
         principal = a.get("principal")
         row = {"id": a["id"], "name": a["name"], "currency": code, "balance": balance,
                "rate": rate, "principal": principal, "account_type": kind}
+        if "bank_name" in a:
+            row.update(bank_name=a["bank_name"], card_last_four=a.get("card_last_four"))
         accounts.append(row)
         if not rate or rate <= 0:
             missing.add(code)
@@ -161,7 +166,7 @@ def archive(db: Session, user: User, local: datetime) -> int:
     for row in db.execute(select(AssetCapture.id, AssetCapture.month, AssetCapture.captured_at,
                                  AssetCapture.timezone, AssetCapture.capture_key).where(
         AssetCapture.user_id == user.id, AssetCapture.month < cutoff.strftime("%Y-%m"),
-        ~AssetCapture.capture_key.startswith(PREFIX),
+        ~AssetCapture.capture_key.startswith(PREFIX), ~AssetCapture.capture_key.startswith(EST),
     ).order_by(AssetCapture.captured_at.desc(), AssetCapture.id.desc())):
         if row.month in known:
             continue
@@ -172,6 +177,8 @@ def archive(db: Session, user: User, local: datetime) -> int:
                 candidates[row.month] = (row.id, stamp)
                 if row.capture_key.startswith("closing:"):
                     known.add(row.month)
+    if candidates:
+        _, months, _, _ = history(db, user, local)
     for month, (source_id, stamp) in candidates.items():
         source = db.get(AssetCapture, source_id)
         if source is None:
@@ -188,7 +195,7 @@ def archive(db: Session, user: User, local: datetime) -> int:
         data = statement(source.payload, changes)
         if delayed:
             data["warnings"].append("延迟补档，采用月末原始快照，采集后至午夜的变动待核对")
-        data.update(month=month, observed_at=stamp.isoformat(), timezone=source.timezone,
+        data.update(fingerprint=signature(months, month), month=month, observed_at=stamp.isoformat(), timezone=source.timezone,
                     archived_at=local.isoformat())
         db.add(AssetCapture(id=str(uuid4()), user_id=user.id, capture_key=PREFIX + month, month=month,
                             captured_at=source.captured_at, timezone=source.timezone, payload=data))
@@ -199,10 +206,7 @@ def archive(db: Session, user: User, local: datetime) -> int:
 @router.get("", dependencies=[Depends(require_scopes(SCOPE_WEB_READ))])
 def read_sheets(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     now = datetime.now(timezone.utc).astimezone(observation_zone())
-    rows = list(db.scalars(select(AssetCapture.payload).where(
-        AssetCapture.user_id == user.id, AssetCapture.capture_key.startswith(PREFIX),
-    ).order_by(AssetCapture.month.desc())))
-    return {"timezone": str(now.tzinfo), "month": now.strftime("%Y-%m"), "rows": rows}
+    return {"timezone": str(now.tzinfo), "month": now.strftime("%Y-%m"), **listing(db, user, now)}
 
 
 @router.post("/check", dependencies=[Depends(require_scopes(SCOPE_WEB_WRITE))])
@@ -217,7 +221,6 @@ def check_sheets(user: User = Depends(get_current_user), db: Session = Depends(g
 @router.get("/preview", dependencies=[Depends(require_scopes(SCOPE_WEB_READ))])
 def preview(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     now = datetime.now(timezone.utc).astimezone(observation_zone())
-    day = now.replace(hour=0, minute=0, second=0, microsecond=0)
-    return {**statement(observe(db, user, now), movements(db, user, day, now)),
+    return {**statement(observe(db, user, now, live=True), {}),
             "month": now.strftime("%Y-%m"), "observed_at": now.isoformat(),
             "timezone": str(now.tzinfo), "archived_at": None}

@@ -97,3 +97,5 @@ export { analyzeCards as analyzeSortCards } from './features/sean_credit-cards/a
 
 export { ordinaryRepayment, uniqueCardRows } from './features/sean_credit-cards/ordinaryRepayment'
 export { AccountBrand, BrandedAccountName } from './components/AccountBrand'
+
+export { sheetSeries, sheetSource, compareSheets, fetchSheetComparison, type SheetComparison } from './features/sean_balance-sheets/history'

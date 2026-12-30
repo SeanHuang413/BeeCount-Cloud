@@ -1,3 +1,4 @@
+import { RecordIcon } from '../sean_shared/RecordIcon'
 import { useId, useMemo, useState } from 'react'
 import type { NetWorthHistorySeriesItem as Point } from '@beecount/api-client'
 import { Card, Dialog, DialogContent, DialogDescription, DialogTitle } from '@beecount/ui'
@@ -48,7 +49,7 @@ export function SeanAssetTrendsPanel({ token, period, series, point, currency, m
   return <Card className="min-w-0 space-y-2 p-3 md:p-5">
     <div className="flex flex-wrap items-center justify-between">
       <h2 className="inline-flex items-center font-semibold">净资产趋势
-        <DashboardHelp title="净资产趋势" text="按个人账户月末余额推算，本月截至目前。增长率以区间首月净资产绝对值为分母，缺少首末数据或首月为零时不计算。年度模式限所选年份。负债曲线显示欠款绝对值，点月份核对明细。" />
+        <DashboardHelp title="净资产趋势" text="历史取月度资产负债表，本月取实时账户余额。增长率以区间首月净资产绝对值为分母，缺少首末数据或首月为零时不计算。年度模式限所选年份。负债曲线显示欠款绝对值，点月份核对明细。" />
       </h2>
       {!masked && <div className="flex rounded-lg bg-muted p-1">
         {[3, 6, 12].map(n => <button key={n} type="button" aria-pressed={range === n}
@@ -59,11 +60,11 @@ export function SeanAssetTrendsPanel({ token, period, series, point, currency, m
     {masked ? <p>••••</p> : <>
       <div className="flex flex-wrap items-center justify-between text-xs text-muted-foreground">
         <span>{span} · {currency}{current && ' · 本月未结束'}</span>
-        {rows.length !== data.length && <span>仅有 {rows.length} 个月数据，缺失月份留空</span>}
+        {rows.length !== data.length && <span>仅有 {rows.length} 个月数据，缺失或异币月份留空，可到月报补齐</span>}
       </div>
       {rows.length > 0 && <>
-        <div className="grid grid-cols-[0.8fr_1fr_1fr] gap-1 rounded-lg bg-muted/50 px-2 py-2 text-xs tabular-nums [overflow-wrap:anywhere]">
-          <div><span className="text-muted-foreground">增长率</span>
+        <div className="grid grid-cols-2 sm:grid-cols-[0.8fr_1fr_1fr] gap-1 rounded-lg bg-muted/50 px-2 py-2 text-xs tabular-nums [overflow-wrap:anywhere]">
+          <div className="max-sm:col-span-2 max-sm:flex max-sm:items-center max-sm:justify-between"><span className="text-muted-foreground">增长率</span>
             <strong className="mt-1 block text-sm">{growth == null ? '—' : (growth > 0 ? '+' : '') + growth.toFixed(1) + '%'}</strong>
           </div>
           {[highest, lowest].map((row, i) => <div key={i}>
@@ -106,9 +107,9 @@ export function SeanAssetTrendsPanel({ token, period, series, point, currency, m
       {dialog && <Dialog open onOpenChange={v => !v && setDialog(null)}>
         <DialogContent className="max-h-[85dvh] min-w-0 overflow-y-auto p-4 sm:max-w-3xl">
           <DialogTitle>{dialog === 'months' ? '月末累计资产' : '资产快照'}</DialogTitle>
-          <DialogDescription>{dialog === 'months' ? span + ' · 点击月份核对期初、增减及期末余额。' : '真实采集记录，独立于推算曲线。'}</DialogDescription>
+          <DialogDescription>{dialog === 'months' ? span + ' · 点击月份核对期初、增减及期末余额。' : '真实采集记录，独立于月报曲线。'}</DialogDescription>
           {dialog === 'snapshots' && token ? <SeanAssetSnapshots token={token} /> : <>
-<div className="space-y-2 md:hidden">{[...rows].reverse().map((row) => <button type="button" onClick={() => selectMonth(row.bucket)} key={row.bucket} className="w-full rounded-xl border bg-muted/15 p-3 text-left [overflow-wrap:anywhere] hover:bg-muted/30"><p className="font-semibold">{row.bucket}{row.bucket === current && " · 未结束"}</p><div className="mt-1 border-b pb-3"><p className="text-xs text-muted-foreground">净资产</p><p className="mt-1 break-all font-mono font-semibold text-foreground">{money(row.net_worth, currency)}</p></div><div className="mt-1 grid grid-cols-2 gap-4"><div className="min-w-0"><p className="text-xs text-muted-foreground">资产</p><p className="mt-1 break-all font-mono text-income">{money(row.assets, currency)}</p></div><div className="min-w-0 text-right"><p className="text-xs text-muted-foreground">负债</p><p className="mt-1 break-all font-mono text-expense">-{money(Math.abs(row.liabilities), currency)}</p></div></div></button>)}</div><div className="hidden md:block"><div className="grid grid-cols-4 gap-3 border-b pb-2 text-xs font-medium text-muted-foreground"><span>月份</span><span className="text-foreground">净资产</span><span className="text-income">资产</span><span className="text-expense">负债</span></div>{[...rows].reverse().map((row) => <button type="button" onClick={() => selectMonth(row.bucket)} key={row.bucket} className="grid w-full grid-cols-4 gap-3 border-b py-3 text-left text-sm [overflow-wrap:anywhere] hover:bg-muted/30"><span>{row.bucket}{row.bucket === current && " · 未结束"}</span><span className="text-foreground">{money(row.net_worth, currency)}</span><span className="text-income">{money(row.assets, currency)}</span><span className="text-expense">-{money(Math.abs(row.liabilities), currency)}</span></button>)}</div>
+<div className="space-y-2 md:hidden">{[...rows].reverse().map((row) => <button type="button" onClick={() => selectMonth(row.bucket)} key={row.bucket} className="w-full rounded-xl border bg-muted/15 p-3 text-left [overflow-wrap:anywhere] hover:bg-muted/30"><p className="font-semibold"><RecordIcon kind="month" />{row.bucket}{row.bucket === current && " · 未结束"}</p><div className="mt-1 border-b pb-3"><p className="text-xs text-muted-foreground">净资产</p><p className="mt-1 break-all font-mono font-semibold text-foreground">{money(row.net_worth, currency)}</p></div><div className="mt-1 grid grid-cols-2 gap-4"><div className="min-w-0"><p className="text-xs text-muted-foreground">资产</p><p className="mt-1 break-all font-mono text-income">{money(row.assets, currency)}</p></div><div className="min-w-0 text-right"><p className="text-xs text-muted-foreground">负债</p><p className="mt-1 break-all font-mono text-expense">-{money(Math.abs(row.liabilities), currency)}</p></div></div></button>)}</div><div className="hidden md:block"><div className="grid grid-cols-4 gap-3 border-b pb-2 text-xs font-medium text-muted-foreground"><span>月份</span><span className="text-foreground">净资产</span><span className="text-income">资产</span><span className="text-expense">负债</span></div>{[...rows].reverse().map((row) => <button type="button" onClick={() => selectMonth(row.bucket)} key={row.bucket} className="grid w-full grid-cols-4 gap-3 border-b py-3 text-left text-sm [overflow-wrap:anywhere] hover:bg-muted/30"><span><RecordIcon kind="month" />{row.bucket}{row.bucket === current && " · 未结束"}</span><span className="text-foreground">{money(row.net_worth, currency)}</span><span className="text-income">{money(row.assets, currency)}</span><span className="text-expense">-{money(Math.abs(row.liabilities), currency)}</span></button>)}</div>
           </>}
         </DialogContent>
       </Dialog>}

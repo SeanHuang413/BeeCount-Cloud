@@ -1,3 +1,4 @@
+import { previousMonth } from '../sean_balance-sheets/history'
 import type { NetWorthHistory, NetWorthHistorySeriesItem } from '@beecount/api-client'
 
 export type SeanAssetTrendRow = NetWorthHistorySeriesItem & {
@@ -9,7 +10,7 @@ export type SeanAssetTrendRow = NetWorthHistorySeriesItem & {
 export function buildSeanAssetTrendRows(history: NetWorthHistory | null): SeanAssetTrendRow[] {
   const chronological = (history?.series ?? []).slice(-12)
   return chronological.map((item, index) => {
-    const previous = chronological[index - 1]
+    const previous = chronological[index - 1]?.bucket === previousMonth(item.bucket) ? chronological[index - 1] : undefined
     return {
       ...item,
       netWorthChange: previous ? item.net_worth - previous.net_worth : null,

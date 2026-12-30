@@ -19,6 +19,7 @@ from .card_plans import router as card_plans_router
 from .locking import lock_user
 from .models import AssetCapture, ReimbursementClaim, ReimbursementReceipt
 from .schemas import CaptureRequest, ClaimRequest, ReceiptRequest
+from .sheet_history import router as history_router
 from .term_reports import router as term_reports_router
 from .term_router import router as term_router
 from .transfer import router as transfer_router
@@ -26,6 +27,7 @@ from .transfer import router as transfer_router
 router = APIRouter(prefix="/sean-finance", tags=["Sean finance"])
 router.include_router(term_router)
 router.include_router(balance_sheet_router)
+router.include_router(history_router)
 router.include_router(budget_router)
 router.include_router(card_plans_router)
 router.include_router(term_reports_router)
@@ -73,6 +75,7 @@ def captures(user: User = Depends(get_current_user), db: Session = Depends(get_d
     # One latest immutable observation per month, with the exact observation time.
     rows = db.scalars(select(AssetCapture).where(AssetCapture.user_id == user.id,
                       ~AssetCapture.capture_key.startswith("statement:"),
+                      ~AssetCapture.capture_key.startswith("estimate:"),
                       ~AssetCapture.capture_key.startswith("closing:"))
                       .order_by(AssetCapture.captured_at.desc(), AssetCapture.id.desc()))
     latest: dict[str, dict] = {}
