@@ -10,13 +10,13 @@ import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from category_icon_additions import additions_art
 from category_icon_benefits import benefit_art
 from category_icon_brands import merchant_art
-from category_icon_additions import additions_art
-from category_icon_finance_transport import finance_transport_art
-from category_icon_family_digital import family_digital_art
-from category_icon_extended import extended_art
 from category_icon_everyday import everyday_art
+from category_icon_extended import extended_art
+from category_icon_family_digital import family_digital_art
+from category_icon_finance_transport import finance_transport_art
 from category_icon_home_health import home_health_art
 
 ROOT = Path(__file__).resolve().parents[1]

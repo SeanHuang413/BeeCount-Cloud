@@ -117,8 +117,10 @@ def test_targets_are_validated_private_and_conflict_safe(investment):  # noqa: F
 
 def test_rounding_cannot_mark_an_unfinished_goal_complete():
     result = goal_progress(Decimal("99.99999999"), Decimal("100"))
+    assert result is not None
     assert result["percent"] == 99.99 and not result["met"] and result["remaining"] > 0
-    assert goal_progress(Decimal("110"), Decimal("100"))["percent"] == 110
+    exceeded = goal_progress(Decimal("110"), Decimal("100"))
+    assert exceeded is not None and exceeded["percent"] == 110
 
 
 def test_sale_edits_deletions_and_rebuy_recalculate_holding_goals(investment):  # noqa: F811

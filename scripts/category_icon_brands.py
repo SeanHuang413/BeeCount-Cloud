@@ -82,7 +82,7 @@ def merchant_art():
     music = p('M35 8h9q0 13 13 14v9q-9 0-13-5v18q0 15-16 15-16-1-14-15 2-13 16-11v10q-8-1-7 5 0 6 7 4 5-1 5-9Z', WHITE)
     camera = r(6, 13, 42, 39, WHITE, 9) + c(27, 33, 12, '#FF761C') + c(27, 33, 6, WHITE) + p('M48 26l13-9v32l-13-9Z', WHITE) + c(15, 7, 6, WHITE) + c(32, 7, 6, WHITE)
     mi = p('M8 49V17h28q10 0 10 10v22h-9V29q0-4-4-4H17v24ZM23 31h8v18h-8ZM51 17h8v32h-8Z', WHITE)
-    spark = ''.join(tag('path', d=f'M32 7v10', fill='none', stroke='#FFD13C', stroke_width='5', stroke_linecap='round', transform=f'rotate({angle} 32 32)') for angle in range(0, 360, 60))
+    spark = ''.join(tag('path', d='M32 7v10', fill='none', stroke='#FFD13C', stroke_width='5', stroke_linecap='round', transform=f'rotate({angle} 32 32)') for angle in range(0, 360, 60))
     fish = (p('M13 30q16-21 32-1l13-7v25l-13-8q-16 19-32-1Z', '#FFFFFF')
             + r(16, 25, 13, 10, '#302E27') + r(31, 25, 13, 10, '#302E27')
             + p('m29 29 2 0', '#302E27'))

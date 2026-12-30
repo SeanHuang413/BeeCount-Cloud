@@ -85,12 +85,13 @@ def test_old_capture_and_missing_month(finance):  # noqa: F811
 
 
 def test_conversion_and_incomplete_data():
+    rates = {"CNY": 1}
     data = {"accounts": [
         dict(id="invest", name="ETF", currency="USD", opening="100", account_type="investment"),
         dict(id="card", name="card", currency="CNY", opening="-200", account_type="credit_card"),
-    ], "currency": "CNY", "rates": {"CNY": 1}}
+    ], "currency": "CNY", "rates": rates}
     assert sheets.statement(data, {})["values"] is None
-    data["rates"]["USD"] = 7
+    rates["USD"] = 7
     assert sheets.statement(data, {})["values"] == dict(
         assets=700, investment=700, debt=200, net=500, term=0, liquid=0, other=0, ratio=28.57)
 
